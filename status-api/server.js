@@ -10,8 +10,8 @@ const STATUSES = ["Available", "On a Call", "Unavailable", "Standby"];
 const KEY = "pvwc:unit-status";
 const attempts = new Map();
 const redis = createClient({ url: process.env.REDIS_URL });
-redis.on("error", err => console.error("Key Value connection error:", err.message));
-await redis.connect();
+redis.on("error", err => console.error("Key Value connection error:", err));
+redis.connect().catch(err => console.error("Initial Key Value connection failed:", err));
 
 const defaultState = () => Object.fromEntries(UNITS.map(unit => [unit, { status: "Available", updatedAt: null }]));
 const send = (res, code, data, origin) => {
@@ -54,11 +54,12 @@ const app = http.createServer(async (req, res) => {
     return res.end();
   }
   const url = new URL(req.url, "http://localhost");
-  if (url.pathname === "/health") return send(res, 200, { ok: true }, origin);
+  if (url.pathname === "/health") return send(res, 200, { ok: true, storageReady: redis.isReady }, origin);
   if (url.pathname !== "/api/status") return send(res, 404, { error: "Not found" }, origin);
   if (origin && origin !== ORIGIN) return send(res, 403, { error: "Origin not allowed" }, origin);
   try {
     if (req.method === "GET") {
+      if (!redis.isReady) return send(res, 503, { error: "Shared status storage is starting. Try again shortly." }, origin);
       const saved = await redis.get(KEY);
       let state = defaultState();
       if (saved) {
@@ -70,6 +71,7 @@ const app = http.createServer(async (req, res) => {
       return send(res, 200, { units: state }, origin);
     }
     if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" }, origin);
+    if (!redis.isReady) return send(res, 503, { error: "Shared status storage is starting. Try again shortly." }, origin);
     const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
     const body = await readBody(req);
     if (!rateAllowed(ip)) return send(res, 429, { error: "Too many attempts. Try again later." }, origin);

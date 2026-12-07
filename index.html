@@ -35,6 +35,7 @@ small.help{display:block;color:var(--muted);font-size:12px;margin-top:4px}.hidde
 <button class="btn secondary" type="button" id="showTruckBtn">Monthly Truck Check</button>
 <button class="btn secondary" type="button" id="showStatusBtn">Unit Status Board</button>
 <button class="btn secondary" type="button" id="showCalendarBtn">Department Calendar</button>
+<button class="btn secondary" type="button" id="showRepairsBtn">Repair Requests</button>
 </div>
 <div class="notice" id="reportPrivacyNotice"><strong>Privacy:</strong> This form does not save or transmit reports. Information stays in this browser tab while you complete it. Generate a PDF and distribute it through your department's approved process. Close or clear the form when finished. Do not leave patient information on a shared device.</div>
 <form id="reportForm">
@@ -135,6 +136,38 @@ small.help{display:block;color:var(--muted);font-size:12px;margin-top:4px}.hidde
 <div id="truckPdfStatus" role="status" aria-live="polite" style="font-size:13px;color:#236642;margin:8px 2px"></div>
 </form>
 
+
+<section id="repairsSection" class="hidden">
+<section class="panel">
+<h2>Department Repair Requests</h2>
+<p class="help">Submit apparatus, vehicle, station or equipment issues so the department can review the repair and arrange parts or service. Do not enter patient information.</p>
+<div class="actions" style="margin-top:10px"><button class="btn secondary" type="button" id="refreshRepairsBtn">Refresh Requests</button><button class="btn secondary" type="button" id="unlockRepairsBtn">Unlock Department Editing</button></div>
+<div id="repairsMessage" class="status-message" role="status" aria-live="polite">Loading repair requests…</div>
+<div id="repairRequestList" class="calendar-events"><p class="help">Loading requests…</p></div>
+</section>
+<section class="panel">
+<h2>Submit a Repair Request</h2>
+<form id="repairForm">
+<div class="grid">
+<div class="field"><label for="repairMember">Member submitting request *</label><input id="repairMember" maxlength="80" required placeholder="Your name"></div>
+<div class="field"><label for="repairAsset">Apparatus / equipment *</label><select id="repairAsset" required><option value="">Select affected item</option><option>Engine</option><option>Tanker</option><option>Brush Truck 1</option><option>Brush Truck 2</option><option>Personal Response Vehicle (POV)</option><option>Station / Building</option><option>Tools / Equipment</option><option>Other</option></select></div>
+<div class="field full"><label for="repairItem">Specific vehicle, equipment name or location</label><input id="repairItem" maxlength="120" placeholder="Unit number, tool name, station area, etc."></div>
+<div class="field"><label for="repairPriority">Priority *</label><select id="repairPriority" required><option>Routine</option><option>Needs Attention</option><option>Urgent</option><option>Out of Service</option></select></div>
+<div class="field"><label for="repairReported">Date reported *</label><input id="repairReported" type="date" required></div>
+<div class="field full"><label for="repairIssue">Describe the problem *</label><textarea id="repairIssue" maxlength="1200" rows="4" required placeholder="What is wrong? Include symptoms, when it happens, and any troubleshooting already attempted."></textarea></div>
+<div class="field full"><label for="repairParts">Parts, materials or service needed</label><textarea id="repairParts" maxlength="700" rows="3" placeholder="List known parts, supplies, vendor or repair service needed. If unknown, leave blank."></textarea></div>
+<div class="field full"><label class="checkrow"><input id="repairUnavailable" type="checkbox"> This issue makes the apparatus or equipment unsafe / unavailable for use</label></div>
+</div>
+<div class="actions"><button class="btn primary" type="submit" id="submitRepairBtn">Submit Repair Request</button><button class="btn secondary" type="reset">Clear Form</button></div>
+</form>
+</section>
+<section class="panel hidden" id="repairAdminPanel">
+<h2>Repair Request Review</h2>
+<p class="help">Department editing is unlocked on this device. Update the status as the request is reviewed and resolved.</p>
+<div class="actions"><button class="btn secondary" type="button" id="lockRepairsBtn">Lock Department Editing</button></div>
+</section>
+</section>
+
 <section id="calendarSection" class="hidden">
 <section class="panel">
 <h2>Department Calendar</h2>
@@ -215,13 +248,16 @@ const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSect
 $("date").value=new Date().toISOString().slice(0,10);
 $("reviewdate").value=new Date().toISOString().slice(0,10);
 function updateType(){Object.values(sections).forEach(id=>$(id).classList.add("hidden"));const id=sections[$("type").value];if(id)$(id).classList.remove("hidden")}
-function showForm(which){$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");$("showIncidentBtn").classList.toggle("primary",which==="incident");$("showTruckBtn").classList.toggle("primary",which==="truck");$("showStatusBtn").classList.toggle("primary",which==="status");$("showCalendarBtn").classList.toggle("primary",which==="calendar");if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();window.scrollTo({top:0,behavior:"smooth"})}
+function showForm(which){$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");$("showIncidentBtn").classList.toggle("primary",which==="incident");$("showTruckBtn").classList.toggle("primary",which==="truck");$("showStatusBtn").classList.toggle("primary",which==="status");$("showCalendarBtn").classList.toggle("primary",which==="calendar");if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();window.scrollTo({top:0,behavior:"smooth"})}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
 $("showCalendarBtn").addEventListener("click",()=>showForm("calendar"));
+$("showRepairsBtn").addEventListener("click",()=>showForm("repairs"));
 const STATUS_API="https://pvwc-unit-status-live.onrender.com/api/status";
 const CALENDAR_API="https://pvwc-unit-status-live.onrender.com/api/calendar";
+const REPAIRS_API="https://pvwc-unit-status-live.onrender.com/api/repairs";
+let repairPin="";let repairRequests=[];
 const PERSONNEL_UNITS=["POV-1601","POV-1605","POV-1606","POV-1610","POV-1611","POV-1613","POV-1615","POV-1619","POV-1622","POV-1623","POV-1625","POV-1627","POV-1680","POV-1681"];
 const APPARATUS_UNITS=["Engine","Tanker","Brush Truck 1","Brush Truck 2"];
 const UNIT_NAMES=[...APPARATUS_UNITS,...PERSONNEL_UNITS];
@@ -348,6 +384,37 @@ $("lockCalendarBtn").addEventListener("click",lockCalendar);
 $("calendarForm").addEventListener("submit",saveCalendarEvent);
 $("cancelCalendarEditBtn").addEventListener("click",resetCalendarForm);
 $("calendarDate").value=localCalendarDate();
+
+
+function renderRepairs(items){
+ repairRequests=Array.isArray(items)?items:[];
+ const box=$("repairRequestList");box.replaceChildren();
+ if(!repairRequests.length){const empty=document.createElement("div");empty.className="calendar-empty";empty.textContent="No repair requests have been submitted.";box.append(empty);return;}
+ const order={"Out of Service":0,"Urgent":1,"Needs Attention":2,"Routine":3};
+ [...repairRequests].sort((a,b)=>(order[a.priority]??4)-(order[b.priority]??4)||b.createdAt.localeCompare(a.createdAt)).forEach(item=>{
+  const card=document.createElement("article");card.className="calendar-event";
+  const top=document.createElement("div");top.className="calendar-event-top";
+  const left=document.createElement("div");const title=document.createElement("h3");title.textContent=item.asset+(item.item?" — "+item.item:"");left.append(title);
+  const meta=document.createElement("div");meta.className="calendar-event-meta";meta.textContent="Submitted by "+item.member+" • "+calendarDate(item.reportedDate);left.append(meta);
+  const priority=document.createElement("span");priority.className="calendar-type";priority.textContent=item.priority;top.append(left,priority);card.append(top);
+  const issue=document.createElement("p");issue.className="calendar-event-details";issue.textContent=item.issue;card.append(issue);
+  if(item.parts){const parts=document.createElement("p");parts.className="calendar-event-meta";parts.textContent="Parts / service needed: "+item.parts;card.append(parts);}
+  const state=document.createElement("p");state.className="calendar-event-meta";state.textContent="Status: "+item.status+(item.unavailable?" • Marked unsafe / unavailable":"");card.append(state);
+  if(repairPin){const actions=document.createElement("div");actions.className="calendar-event-actions";const select=document.createElement("select");["Submitted","Under Review","Parts / Service Ordered","In Progress","Completed","Declined"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;select.append(o)});select.value=item.status;
+   const save=document.createElement("button");save.type="button";save.className="btn secondary";save.textContent="Update Status";save.addEventListener("click",()=>updateRepairStatus(item.id,select.value));actions.append(select,save);card.append(actions);}
+  box.append(card);
+ });
+}
+async function loadRepairs(){ $("repairsMessage").textContent="Loading repair requests…";try{const r=await fetch(REPAIRS_API,{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load requests.");renderRepairs(d.requests);$("repairsMessage").textContent="Repair request list is up to date.";}catch(e){$("repairsMessage").textContent=e.message;}}
+async function submitRepair(e){e.preventDefault();if(!$("repairForm").reportValidity())return;const btn=$("submitRepairBtn");btn.disabled=true;btn.textContent="Submitting…";
+ const payload={action:"create",member:$("repairMember").value.trim(),asset:$("repairAsset").value,item:$("repairItem").value.trim(),priority:$("repairPriority").value,reportedDate:$("repairReported").value,issue:$("repairIssue").value.trim(),parts:$("repairParts").value.trim(),unavailable:$("repairUnavailable").checked};
+ try{const r=await fetch(REPAIRS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to submit request.");$("repairForm").reset();$("repairReported").value=localCalendarDate();renderRepairs(d.requests);$("repairsMessage").textContent="Repair request submitted successfully.";}
+ catch(e){$("repairsMessage").textContent=e.message;}finally{btn.disabled=false;btn.textContent="Submit Repair Request";}
+}
+async function unlockRepairs(){const pin=prompt("Enter the department passcode to unlock repair request updates:");if(!pin)return;try{const r=await fetch(STATUS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"verify",pin})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Incorrect passcode.");repairPin=pin;$("repairAdminPanel").classList.remove("hidden");renderRepairs(repairRequests);$("repairsMessage").textContent="Department repair updates unlocked.";}catch(e){$("repairsMessage").textContent=e.message;}}
+async function updateRepairStatus(id,status){if(!repairPin)return;try{const r=await fetch(REPAIRS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"status",pin:repairPin,id,status})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to update request.");renderRepairs(d.requests);$("repairsMessage").textContent="Repair request status updated.";}catch(e){$("repairsMessage").textContent=e.message;}}
+function lockRepairs(){repairPin="";$("repairAdminPanel").classList.add("hidden");renderRepairs(repairRequests);$("repairsMessage").textContent="Department editing locked.";}
+$("repairForm").addEventListener("submit",submitRepair);$("refreshRepairsBtn").addEventListener("click",loadRepairs);$("unlockRepairsBtn").addEventListener("click",unlockRepairs);$("lockRepairsBtn").addEventListener("click",lockRepairs);$("repairReported").value=localCalendarDate();
 
 $("unlockStatusBtn").addEventListener("click",unlockUnitStatus);
 $("lockStatusBtn").addEventListener("click",lockUnitStatus);

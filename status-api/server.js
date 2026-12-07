@@ -12,6 +12,14 @@ const CALENDAR_KEY = "pvwc:department-calendar";
 const REPAIRS_KEY = "pvwc:repair-requests";
 const REPAIR_PRIORITIES = ["Routine", "Needs Attention", "Urgent", "Out of Service"];
 const REPAIR_STATUSES = ["Submitted", "Under Review", "Parts / Service Ordered", "In Progress", "Completed", "Declined"];
+const POLICY_PIN = process.env.POLICIES_PIN || "";
+const POLICY_HTML = process.env.POLICIES_HTML || "";
+const policySessions = new Map();
+const policyPinMatches = candidate => {
+  if (!POLICY_PIN || typeof candidate !== "string") return false;
+  const a = Buffer.from(candidate), b = Buffer.from(POLICY_PIN);
+  return a.length === b.length && timingSafeEqual(a, b);
+};
 const EVENT_TYPES = ["Meeting", "Training", "Community Event", "Fundraiser", "Maintenance", "Other"];
 const attempts = new Map();
 const redis = createClient({ url: process.env.REDIS_URL });
@@ -53,7 +61,7 @@ const app = http.createServer(async (req, res) => {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": ORIGIN,
       "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Access-Control-Max-Age": "86400",
       "Vary": "Origin"
     });
@@ -63,8 +71,35 @@ const app = http.createServer(async (req, res) => {
   if (url.pathname === "/health") return send(res, 200, { ok: true, storageReady: redis.isReady }, origin);
   const isCalendar = url.pathname === "/api/calendar";
   const isRepairs = url.pathname === "/api/repairs";
-  if (url.pathname !== "/api/status" && !isCalendar && !isRepairs) return send(res, 404, { error: "Not found" }, origin);
+  const isPolicyVerify = url.pathname === "/api/policies/verify";
+  const isPolicyContent = url.pathname === "/api/policies";
+  if (url.pathname !== "/api/status" && !isCalendar && !isRepairs && !isPolicyVerify && !isPolicyContent) return send(res, 404, { error: "Not found" }, origin);
   if (origin && origin !== ORIGIN) return send(res, 403, { error: "Origin not allowed" }, origin);
+  if (isPolicyVerify) {
+    if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" }, origin);
+    if (!POLICY_HTML || !POLICY_PIN) return send(res, 503, { error: "Policy access is not configured." }, origin);
+    try {
+      const body = await readBody(req);
+      const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
+      if (!policyPinMatches(body.pin)) {
+        if (!rateAllowed("policy:" + ip)) return send(res, 429, { error: "Too many incorrect attempts. Try again later." }, origin);
+        return send(res, 401, { error: "Incorrect password." }, origin);
+      }
+      const token = randomUUID();
+      policySessions.set(token, Date.now() + 8 * 60 * 60 * 1000);
+      return send(res, 200, { success: true, token }, origin);
+    } catch { return send(res, 400, { error: "Invalid request." }, origin); }
+  }
+  if (isPolicyContent) {
+    if (req.method !== "GET") return send(res, 405, { error: "Method not allowed" }, origin);
+    const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+    const expires = policySessions.get(token);
+    if (!token || !expires || expires < Date.now()) {
+      policySessions.delete(token);
+      return send(res, 401, { error: "Policy access has expired. Unlock the section again." }, origin);
+    }
+    return send(res, 200, { html: POLICY_HTML }, origin);
+  }
   try {
     if (req.method === "GET") {
       if (!redis.isReady) return send(res, 503, { error: "Shared department storage is starting. Try again shortly." }, origin);

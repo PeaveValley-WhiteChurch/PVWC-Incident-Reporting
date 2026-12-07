@@ -187,17 +187,34 @@ $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
 const STATUS_API="https://pvwc-unit-status-live.onrender.com/api/status";
 const PERSONNEL_UNITS=["POV-1601","POV-1604","POV-1605","POV-1606","POV-1610","POV-1611","POV-1613","POV-1615","POV-1616","POV-1619","POV-1622","POV-1623","POV-1625","POV-1627","POV-1680","POV-1681"];
-const UNIT_NAMES=["Engine","Tanker","Brush Truck 1","Brush Truck 2",...PERSONNEL_UNITS];
+const APPARATUS_UNITS=["Engine","Tanker","Brush Truck 1","Brush Truck 2"];
+const UNIT_NAMES=[...APPARATUS_UNITS,...PERSONNEL_UNITS];
+const STATUS_GROUPS=[APPARATUS_UNITS,PERSONNEL_UNITS];
 let departmentPin="";
 let statusPoll=null;
+let statusRotationOffset=0;
+let latestUnitStatuses={};
 function statusClass(value){return value==="Available"?"status-available":value==="On a Call"?"status-call":value==="Unavailable"?"status-unavailable":"status-standby"}
+function reorderStatusCards(){
+ STATUS_GROUPS.forEach(group=>{
+  const cards=group.map(unit=>document.getElementById("status-"+unit)?.closest(".status-card")).filter(Boolean);
+  const onCall=cards.filter(card=>latestUnitStatuses[card.querySelector(".status-value")?.id?.replace("status-","")]?.status==="On a Call");
+  const otherCards=cards.filter(card=>!onCall.includes(card));
+  const offset=onCall.length?statusRotationOffset%onCall.length:0;
+  const rotatedOnCall=onCall.slice(offset).concat(onCall.slice(0,offset));
+  const container=cards[0]?.parentElement;
+  if(container)[...rotatedOnCall,...otherCards].forEach(card=>container.appendChild(card));
+ });
+}
 function renderUnitStatus(units){
+ latestUnitStatuses=units||{};
  UNIT_NAMES.forEach(unit=>{
   const item=units?.[unit]||{status:"Available",updatedAt:null};
   const value=$("status-"+unit);value.textContent=item.status;value.className="status-value "+statusClass(item.status);
   $("time-"+unit).textContent=item.updatedAt?"Updated "+new Date(item.updatedAt).toLocaleString():"No update recorded";
   const select=$("edit-"+unit);if(select)select.value=item.status;
  });
+ reorderStatusCards();
 }
 async function loadUnitStatus(){
  try{const response=await fetch(STATUS_API,{cache:"no-store"});if(!response.ok)throw new Error("Status service unavailable");const data=await response.json();renderUnitStatus(data.units);$("statusMessage").textContent="Live status connected • refreshes automatically."; }
@@ -222,6 +239,7 @@ $("unlockStatusBtn").addEventListener("click",unlockUnitStatus);
 $("lockStatusBtn").addEventListener("click",lockUnitStatus);
 document.querySelectorAll("[data-unit]").forEach(button=>button.addEventListener("click",()=>saveUnitStatus(button.dataset.unit)));
 if(statusPoll)clearInterval(statusPoll);statusPoll=setInterval(()=>{if(!$("statusBoard").classList.contains("hidden"))loadUnitStatus();},10000);
+setInterval(()=>{statusRotationOffset++;reorderStatusCards();},5000);
 
 $("inspectionMonth").value=new Date().toISOString().slice(0,7);
 $("type").addEventListener("change",updateType);

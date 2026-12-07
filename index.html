@@ -25,16 +25,16 @@ small.help{display:block;color:var(--muted);font-size:12px;margin-top:4px}.hidde
 </style>
 </head>
 <body>
-<header><div class="brand-logo"><img src="logo.svg?v=12" alt="PVWCFD Report System"></div><h1>PVWC Incident Reporting</h1><p>Peace Valley–White Church Fire Department</p></header>
+<header><div class="brand-logo"><img src="logo.svg?v=12" alt="PVWCFD Report System"></div><h1>PVWC Fire Department</h1><p>Department Operations &amp; Reporting</p></header>
 <main>
-<div class="department-contact"><strong>PEACE VALLEY–WHITE CHURCH FIRE DEPARTMENT</strong>Official Department Incident Report<br><b>After downloading the completed PDF, email the report to:</b><br><a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a></div>
+<div class="department-contact" id="reportContact"><strong>PEACE VALLEY–WHITE CHURCH FIRE DEPARTMENT</strong>Official Department Incident Report<br><b>After downloading the completed PDF, email the report to:</b><br><a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a></div>
 
 <div class="actions" style="margin-top:16px">
 <button class="btn secondary" type="button" id="showIncidentBtn">Incident Report</button>
 <button class="btn secondary" type="button" id="showTruckBtn">Monthly Truck Check</button>
 <button class="btn secondary" type="button" id="showStatusBtn">Unit Status Board</button>
 </div>
-<div class="notice"><strong>Privacy:</strong> This form does not save or transmit reports. Information stays in this browser tab while you complete it. Generate a PDF and distribute it through your department's approved process. Close or clear the form when finished. Do not leave patient information on a shared device.</div>
+<div class="notice" id="reportPrivacyNotice"><strong>Privacy:</strong> This form does not save or transmit reports. Information stays in this browser tab while you complete it. Generate a PDF and distribute it through your department's approved process. Close or clear the form when finished. Do not leave patient information on a shared device.</div>
 <form id="reportForm">
 <section class="panel">
 <h2>Incident details</h2>
@@ -181,7 +181,7 @@ const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSect
 $("date").value=new Date().toISOString().slice(0,10);
 $("reviewdate").value=new Date().toISOString().slice(0,10);
 function updateType(){Object.values(sections).forEach(id=>$(id).classList.add("hidden"));const id=sections[$("type").value];if(id)$(id).classList.remove("hidden")}
-function showForm(which){$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("showIncidentBtn").classList.toggle("primary",which==="incident");$("showTruckBtn").classList.toggle("primary",which==="truck");$("showStatusBtn").classList.toggle("primary",which==="status");if(which==="status")loadUnitStatus();window.scrollTo({top:0,behavior:"smooth"})}
+function showForm(which){$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");$("showIncidentBtn").classList.toggle("primary",which==="incident");$("showTruckBtn").classList.toggle("primary",which==="truck");$("showStatusBtn").classList.toggle("primary",which==="status");if(which==="status")loadUnitStatus();window.scrollTo({top:0,behavior:"smooth"})}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
@@ -345,6 +345,7 @@ $("printBtn").addEventListener("click",()=>{
 });
 $("clearBtn").addEventListener("click",()=>{if(!confirm("Clear all report information from this page? This cannot be undone."))return;$("reportForm").reset();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);$("photoList").replaceChildren();photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];updateType();window.scrollTo({top:0,behavior:"smooth"})});
 window.addEventListener("beforeunload",()=>photoUrls.forEach(URL.revokeObjectURL));
+showForm("status");
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 })();
 </script>

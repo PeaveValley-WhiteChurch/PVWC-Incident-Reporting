@@ -198,12 +198,14 @@ function statusClass(value){return value==="Available"?"status-available":value=
 function reorderStatusCards(){
  STATUS_GROUPS.forEach(group=>{
   const cards=group.map(unit=>document.getElementById("status-"+unit)?.closest(".status-card")).filter(Boolean);
-  const onCall=cards.filter(card=>latestUnitStatuses[card.querySelector(".status-value")?.id?.replace("status-","")]?.status==="On a Call");
-  const otherCards=cards.filter(card=>!onCall.includes(card));
+  const unitStatus=card=>latestUnitStatuses[card.querySelector(".status-value")?.id?.replace("status-","")]?.status||"Available";
+  const onCall=cards.filter(card=>unitStatus(card)==="On a Call");
+  const unavailable=cards.filter(card=>unitStatus(card)==="Unavailable");
+  const availableOrStandby=cards.filter(card=>!["On a Call","Unavailable"].includes(unitStatus(card)));
   const offset=onCall.length?statusRotationOffset%onCall.length:0;
   const rotatedOnCall=onCall.slice(offset).concat(onCall.slice(0,offset));
   const container=cards[0]?.parentElement;
-  if(container)[...rotatedOnCall,...otherCards].forEach(card=>container.appendChild(card));
+  if(container)[...rotatedOnCall,...availableOrStandby,...unavailable].forEach(card=>container.appendChild(card));
  });
 }
 function renderUnitStatus(units){

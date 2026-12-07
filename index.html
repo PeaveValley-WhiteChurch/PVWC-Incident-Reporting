@@ -400,10 +400,28 @@ function renderRepairs(items){
   const issue=document.createElement("p");issue.className="calendar-event-details";issue.textContent=item.issue;card.append(issue);
   if(item.parts){const parts=document.createElement("p");parts.className="calendar-event-meta";parts.textContent="Parts / service needed: "+item.parts;card.append(parts);}
   const state=document.createElement("p");state.className="calendar-event-meta";state.textContent="Status: "+item.status+(item.unavailable?" • Marked unsafe / unavailable":"");card.append(state);
+  const printBtn=document.createElement("button");printBtn.type="button";printBtn.className="btn secondary";printBtn.textContent="Print / Save PDF";printBtn.addEventListener("click",()=>printRepairRequest(item));const printActions=document.createElement("div");printActions.className="calendar-event-actions";printActions.append(printBtn);card.append(printActions);
   if(repairPin){const actions=document.createElement("div");actions.className="calendar-event-actions";const select=document.createElement("select");["Submitted","Under Review","Parts / Service Ordered","In Progress","Completed","Declined"].forEach(v=>{const o=document.createElement("option");o.value=v;o.textContent=v;select.append(o)});select.value=item.status;
-   const save=document.createElement("button");save.type="button";save.className="btn secondary";save.textContent="Update Status";save.addEventListener("click",()=>updateRepairStatus(item.id,select.value));actions.append(select,save);card.append(actions);}
+   const save=document.createElement("button");save.type="button";save.className="btn secondary";save.textContent="Update Status";save.addEventListener("click",()=>updateRepairStatus(item.id,select.value));actions.append(select,save);
+   if(item.status==="Completed"){const del=document.createElement("button");del.type="button";del.className="btn danger";del.textContent="Delete Completed Request";del.addEventListener("click",()=>deleteRepairRequest(item.id));actions.append(del);}
+   card.append(actions);}
   box.append(card);
  });
+}
+
+function repairPrintEscape(value){return String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
+function printRepairRequest(item){
+ const win=window.open("","_blank","width=850,height=900");if(!win){$("repairsMessage").textContent="Allow pop-ups for this site to print a repair request.";return;}
+ const rows=[["Request ID",item.id],["Date Reported",calendarDate(item.reportedDate)],["Submitted By",item.member],["Apparatus / Equipment",item.asset],["Specific Item / Location",item.item||"Not specified"],["Priority",item.priority],["Status",item.status],["Unsafe / Unavailable",item.unavailable?"YES":"No"],["Problem Description",item.issue],["Parts / Materials / Service Needed",item.parts||"Not specified"]];
+ const body=rows.map(([label,value])=>'<tr><th>'+repairPrintEscape(label)+'</th><td>'+repairPrintEscape(value).replace(/\n/g,"<br>")+'</td></tr>').join("");
+ win.document.write('<!doctype html><html><head><meta charset="utf-8"><title>PVWC Repair Request</title><style>body{font-family:Arial,sans-serif;color:#17211b;margin:36px}h1{font-size:22px;margin:0 0 5px}p{color:#4b5b50;margin:0 0 22px}.brand{border-bottom:3px solid #276b3b;padding-bottom:14px;margin-bottom:20px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #cbd5ce;padding:11px;text-align:left;vertical-align:top;font-size:13px}th{width:30%;background:#f1f5f2}footer{margin-top:24px;font-size:11px;color:#65736a}@media print{body{margin:18mm}}</style></head><body><div class="brand"><h1>PEACE VALLEY-WHITE CHURCH FIRE DEPARTMENT</h1><p>Repair Request / Work Order Reference</p></div><table>'+body+'</table><footer>Printed '+repairPrintEscape(new Date().toLocaleString())+' • Department repair record</footer><script>window.onload=function(){window.focus();window.print();};<\/script></body></html>');
+ win.document.close();
+}
+async function deleteRepairRequest(id){
+ const item=repairRequests.find(request=>request.id===id);if(!item||item.status!=="Completed"||!repairPin)return;
+ if(!confirm("Delete this completed repair request? This cannot be undone."))return;
+ try{const r=await fetch(REPAIRS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete",pin:repairPin,id})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to delete completed request.");renderRepairs(d.requests);$("repairsMessage").textContent="Completed repair request deleted.";}
+ catch(e){$("repairsMessage").textContent=e.message;}
 }
 async function loadRepairs(){ $("repairsMessage").textContent="Loading repair requests…";try{const r=await fetch(REPAIRS_API,{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load requests.");renderRepairs(d.requests);$("repairsMessage").textContent="Repair request list is up to date.";}catch(e){$("repairsMessage").textContent=e.message;}}
 async function submitRepair(e){e.preventDefault();if(!$("repairForm").reportValidity())return;const btn=$("submitRepairBtn");btn.disabled=true;btn.textContent="Submitting…";

@@ -108,7 +108,7 @@ const app = http.createServer(async (req, res) => {
         if (typeof member !== "string" || !member.trim() || member.length > 80 ||
             typeof asset !== "string" || !asset.trim() || asset.length > 100 ||
             typeof item !== "string" || item.length > 120 ||
-            !REPAIR_PRIORITIES.includes(priority) || typeof reportedDate !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(reportedDate) ||
+            !REPAIR_PRIORITIES.includes(priority) || typeof reportedDate !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(reportedDate) ||
             typeof issue !== "string" || !issue.trim() || issue.length > 1200 ||
             typeof parts !== "string" || parts.length > 700 || typeof unavailable !== "boolean")
           return send(res, 400, { error: "Please complete all required repair request fields." }, origin);

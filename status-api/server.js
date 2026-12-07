@@ -1,6 +1,6 @@
 import http from "node:http";
 import { createClient } from "redis";
-import { timingSafeEqual } from "node:crypto";
+import { timingSafeEqual, randomUUID } from "node:crypto";
 
 const PORT = Number(process.env.PORT || 3000);
 const ORIGIN = process.env.CORS_ORIGIN || "https://pvwc-incident-reporting.onrender.com";
@@ -8,6 +8,8 @@ const PIN = process.env.UNIT_STATUS_PIN || "";
 const UNITS = ["Engine", "Tanker", "Brush Truck 1", "Brush Truck 2", "POV-1601", "POV-1605", "POV-1606", "POV-1610", "POV-1611", "POV-1613", "POV-1615", "POV-1619", "POV-1622", "POV-1623", "POV-1625", "POV-1627", "POV-1680", "POV-1681"];
 const STATUSES = ["Available", "On a Call", "Unavailable", "Standby"];
 const KEY = "pvwc:unit-status";
+const CALENDAR_KEY = "pvwc:department-calendar";
+const EVENT_TYPES = ["Meeting", "Training", "Community Event", "Fundraiser", "Maintenance", "Other"];
 const attempts = new Map();
 const redis = createClient({ url: process.env.REDIS_URL });
 redis.on("ready", () => console.log("Key Value storage connected and ready"));
@@ -26,7 +28,7 @@ const send = (res, code, data, origin) => {
 };
 const readBody = req => new Promise((resolve, reject) => {
   let raw = "";
-  req.on("data", chunk => { raw += chunk; if (raw.length > 2048) reject(new Error("Request too large")); });
+  req.on("data", chunk => { raw += chunk; if (raw.length > 16384) reject(new Error("Request too large")); });
   req.on("end", () => { try { resolve(JSON.parse(raw || "{}")); } catch { reject(new Error("Invalid JSON")); } });
   req.on("error", reject);
 });
@@ -56,11 +58,18 @@ const app = http.createServer(async (req, res) => {
   }
   const url = new URL(req.url, "http://localhost");
   if (url.pathname === "/health") return send(res, 200, { ok: true, storageReady: redis.isReady }, origin);
-  if (url.pathname !== "/api/status") return send(res, 404, { error: "Not found" }, origin);
+  const isCalendar = url.pathname === "/api/calendar";
+  if (url.pathname !== "/api/status" && !isCalendar) return send(res, 404, { error: "Not found" }, origin);
   if (origin && origin !== ORIGIN) return send(res, 403, { error: "Origin not allowed" }, origin);
   try {
     if (req.method === "GET") {
-      if (!redis.isReady) return send(res, 503, { error: "Shared status storage is starting. Try again shortly." }, origin);
+      if (!redis.isReady) return send(res, 503, { error: "Shared department storage is starting. Try again shortly." }, origin);
+      if (isCalendar) {
+        const savedEvents = await redis.get(CALENDAR_KEY);
+        let events = [];
+        if (savedEvents) { try { const parsed = JSON.parse(savedEvents); if (Array.isArray(parsed)) events = parsed; } catch {} }
+        return send(res, 200, { events }, origin);
+      }
       const saved = await redis.get(KEY);
       let state = defaultState();
       if (saved) {
@@ -80,6 +89,35 @@ const app = http.createServer(async (req, res) => {
       return send(res, 401, { error: "Incorrect department passcode." }, origin);
     }
     if (body.action === "verify") return send(res, 200, { success: true }, origin);
+    if (isCalendar) {
+      let savedEvents = await redis.get(CALENDAR_KEY);
+      let events = [];
+      if (savedEvents) { try { const parsed = JSON.parse(savedEvents); if (Array.isArray(parsed)) events = parsed; } catch {} }
+      if (body.action === "delete") {
+        if (typeof body.id !== "string" || !events.some(event => event.id === body.id)) return send(res, 404, { error: "Calendar event not found." }, origin);
+        events = events.filter(event => event.id !== body.id);
+      } else if (body.action === "create" || body.action === "update") {
+        const { title, type, date, startTime = "", endTime = "", location = "", details = "" } = body;
+        if (typeof title !== "string" || !title.trim() || title.trim().length > 100 ||
+            !EVENT_TYPES.includes(type) || typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+            (startTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(startTime)) ||
+            (endTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(endTime)) ||
+            typeof location !== "string" || location.length > 120 ||
+            typeof details !== "string" || details.length > 500) return send(res, 400, { error: "Please check the event details and try again." }, origin);
+        const now = new Date().toISOString();
+        if (body.action === "create") {
+          if (events.length >= 300) return send(res, 400, { error: "The calendar has reached its event limit." }, origin);
+          events.push({ id: randomUUID(), title: title.trim(), type, date, startTime, endTime, location: location.trim(), details: details.trim(), createdAt: now, updatedAt: now });
+        } else {
+          const index = events.findIndex(event => event.id === body.id);
+          if (index < 0) return send(res, 404, { error: "Calendar event not found." }, origin);
+          events[index] = { ...events[index], title: title.trim(), type, date, startTime, endTime, location: location.trim(), details: details.trim(), updatedAt: now };
+        }
+      } else return send(res, 400, { error: "Invalid calendar action." }, origin);
+      events.sort((a, b) => (a.date + (a.startTime || "23:59")).localeCompare(b.date + (b.startTime || "23:59")));
+      await redis.set(CALENDAR_KEY, JSON.stringify(events));
+      return send(res, 200, { success: true, events }, origin);
+    }
     if (!UNITS.includes(body.unit) || !STATUSES.includes(body.status)) return send(res, 400, { error: "Invalid unit or status." }, origin);
     const saved = await redis.get(KEY);
     let state = defaultState();

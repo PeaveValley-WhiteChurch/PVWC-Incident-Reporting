@@ -9,6 +9,9 @@ const UNITS = ["Engine", "Tanker", "Brush Truck 1", "Brush Truck 2", "POV-1601",
 const STATUSES = ["Available", "On a Call", "Unavailable", "Standby"];
 const KEY = "pvwc:unit-status";
 const CALENDAR_KEY = "pvwc:department-calendar";
+const REPAIRS_KEY = "pvwc:repair-requests";
+const REPAIR_PRIORITIES = ["Routine", "Needs Attention", "Urgent", "Out of Service"];
+const REPAIR_STATUSES = ["Submitted", "Under Review", "Parts / Service Ordered", "In Progress", "Completed", "Declined"];
 const EVENT_TYPES = ["Meeting", "Training", "Community Event", "Fundraiser", "Maintenance", "Other"];
 const attempts = new Map();
 const redis = createClient({ url: process.env.REDIS_URL });
@@ -59,11 +62,18 @@ const app = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   if (url.pathname === "/health") return send(res, 200, { ok: true, storageReady: redis.isReady }, origin);
   const isCalendar = url.pathname === "/api/calendar";
-  if (url.pathname !== "/api/status" && !isCalendar) return send(res, 404, { error: "Not found" }, origin);
+  const isRepairs = url.pathname === "/api/repairs";
+  if (url.pathname !== "/api/status" && !isCalendar && !isRepairs) return send(res, 404, { error: "Not found" }, origin);
   if (origin && origin !== ORIGIN) return send(res, 403, { error: "Origin not allowed" }, origin);
   try {
     if (req.method === "GET") {
       if (!redis.isReady) return send(res, 503, { error: "Shared department storage is starting. Try again shortly." }, origin);
+      if (isRepairs) {
+        const savedRequests = await redis.get(REPAIRS_KEY);
+        let requests = [];
+        if (savedRequests) { try { const parsed = JSON.parse(savedRequests); if (Array.isArray(parsed)) requests = parsed; } catch {} }
+        return send(res, 200, { requests }, origin);
+      }
       if (isCalendar) {
         const savedEvents = await redis.get(CALENDAR_KEY);
         let events = [];
@@ -89,6 +99,31 @@ const app = http.createServer(async (req, res) => {
       return send(res, 401, { error: "Incorrect department passcode." }, origin);
     }
     if (body.action === "verify") return send(res, 200, { success: true }, origin);
+    if (isRepairs) {
+      let savedRequests = await redis.get(REPAIRS_KEY);
+      let requests = [];
+      if (savedRequests) { try { const parsed = JSON.parse(savedRequests); if (Array.isArray(parsed)) requests = parsed; } catch {} }
+      if (body.action === "create") {
+        const { member, asset, item = "", priority, reportedDate, issue, parts = "", unavailable = false } = body;
+        if (typeof member !== "string" || !member.trim() || member.length > 80 ||
+            typeof asset !== "string" || !asset.trim() || asset.length > 100 ||
+            typeof item !== "string" || item.length > 120 ||
+            !REPAIR_PRIORITIES.includes(priority) || typeof reportedDate !== "string" || !/^\\d{4}-\\d{2}-\\d{2}$/.test(reportedDate) ||
+            typeof issue !== "string" || !issue.trim() || issue.length > 1200 ||
+            typeof parts !== "string" || parts.length > 700 || typeof unavailable !== "boolean")
+          return send(res, 400, { error: "Please complete all required repair request fields." }, origin);
+        if (requests.length >= 500) return send(res, 400, { error: "The repair request list has reached its limit." }, origin);
+        requests.push({ id: randomUUID(), member: member.trim(), asset: asset.trim(), item: item.trim(), priority, reportedDate, issue: issue.trim(), parts: parts.trim(), unavailable, status: "Submitted", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+      } else if (body.action === "status") {
+        if (typeof body.id !== "string" || !REPAIR_STATUSES.includes(body.status)) return send(res, 400, { error: "Invalid repair request update." }, origin);
+        const found = requests.find(request => request.id === body.id);
+        if (!found) return send(res, 404, { error: "Repair request not found." }, origin);
+        found.status = body.status; found.updatedAt = new Date().toISOString();
+      } else return send(res, 400, { error: "Invalid repair request action." }, origin);
+      requests.sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+      await redis.set(REPAIRS_KEY, JSON.stringify(requests));
+      return send(res, 200, { success: true, requests }, origin);
+    }
     if (isCalendar) {
       let savedEvents = await redis.get(CALENDAR_KEY);
       let events = [];

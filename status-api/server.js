@@ -74,6 +74,7 @@ const app = http.createServer(async (req, res) => {
     const body = await readBody(req);
     if (!rateAllowed(ip)) return send(res, 429, { error: "Too many attempts. Try again later." }, origin);
     if (!pinMatches(body.pin)) return send(res, 401, { error: "Incorrect department passcode." }, origin);
+    if (body.action === "verify") return send(res, 200, { success: true }, origin);
     if (!UNITS.includes(body.unit) || !STATUSES.includes(body.status)) return send(res, 400, { error: "Invalid unit or status." }, origin);
     const saved = await redis.get(KEY);
     let state = defaultState();

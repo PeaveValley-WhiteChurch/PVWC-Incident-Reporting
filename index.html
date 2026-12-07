@@ -169,7 +169,7 @@ function showForm(which){$("reportForm").classList.toggle("hidden",which!=="inci
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
-const STATUS_API="https://pvwc-unit-status-api.onrender.com/api/status";
+const STATUS_API="https://pvwc-unit-status-live.onrender.com/api/status";
 const UNIT_NAMES=["Engine","Tanker","Brush Truck 1","Brush Truck 2"];
 let departmentPin="";
 let statusPoll=null;

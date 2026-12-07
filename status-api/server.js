@@ -114,7 +114,7 @@ const app = http.createServer(async (req, res) => {
           return send(res, 400, { error: "Please complete all required repair request fields." }, origin);
         if (requests.length >= 500) return send(res, 400, { error: "The repair request list has reached its limit." }, origin);
         requests.push({ id: randomUUID(), member: member.trim(), asset: asset.trim(), item: item.trim(), priority, reportedDate, issue: issue.trim(), parts: parts.trim(), unavailable, status: "Submitted", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
-      } else if (body.action === "status") {
+      } else if (body.action === "delete") {\n        const found = requests.find(request => request.id === body.id);\n        if (!found || found.status !== "Completed") return send(res, 400, { error: "Only completed repair requests can be deleted." }, origin);\n        requests = requests.filter(request => request.id !== body.id);\n      } else if (body.action === "status") {
         if (typeof body.id !== "string" || !REPAIR_STATUSES.includes(body.status)) return send(res, 400, { error: "Invalid repair request update." }, origin);
         const found = requests.find(request => request.id === body.id);
         if (!found) return send(res, 404, { error: "Repair request not found." }, origin);

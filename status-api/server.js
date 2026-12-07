@@ -10,6 +10,7 @@ const STATUSES = ["Available", "On a Call", "Unavailable", "Standby"];
 const KEY = "pvwc:unit-status";
 const attempts = new Map();
 const redis = createClient({ url: process.env.REDIS_URL });
+redis.on("ready", () => console.log("Key Value storage connected and ready"));
 redis.on("error", err => console.error("Key Value connection error:", err));
 redis.connect().catch(err => console.error("Initial Key Value connection failed:", err));
 

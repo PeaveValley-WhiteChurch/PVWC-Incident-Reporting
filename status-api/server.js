@@ -92,7 +92,7 @@ const app = http.createServer(async (req, res) => {
   }
   if (isPolicyContent) {
     if (req.method !== "GET") return send(res, 405, { error: "Method not allowed" }, origin);
-    const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i, "");
+    const token = (req.headers.authorization || "").replace(/^Bearer\s+/i, "");
     const expires = policySessions.get(token);
     if (!token || !expires || expires < Date.now()) {
       policySessions.delete(token);

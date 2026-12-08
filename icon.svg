@@ -1,8 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="64" fill="#760d12"/>
-  <rect x="52" y="118" width="408" height="8" rx="4" fill="#d6ad55"/>
-  <text x="256" y="264" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="128" font-weight="800" letter-spacing="-4">PVWC</text>
-  <rect x="52" y="296" width="408" height="5" rx="2.5" fill="#d6ad55"/>
-  <text x="256" y="365" text-anchor="middle" fill="#f5dfa0" font-family="Arial, Helvetica, sans-serif" font-size="39" font-weight="700" letter-spacing="5">FIRE</text>
-  <text x="256" y="414" text-anchor="middle" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="25" font-weight="600" letter-spacing="4">DEPARTMENT</text>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="110" fill="#174b32"/><path d="M225 75h62v140h140v62H287v140h-62V277H85v-62h140z" fill="#fff"/><circle cx="256" cy="256" r="220" fill="none" stroke="#cfe3d3" stroke-width="12"/></svg>

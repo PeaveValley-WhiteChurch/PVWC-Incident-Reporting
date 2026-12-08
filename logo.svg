@@ -1,26 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-label="Peace Valley White Church Fire Department">
-<defs>
- <linearGradient id="field" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#292b2e"/><stop offset="1" stop-color="#101214"/></linearGradient>
- <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe7a6"/><stop offset=".5" stop-color="#d6ad55"/><stop offset="1" stop-color="#a9792b"/></linearGradient>
- <path id="topArc" d="M 92,300 A 208,208 0 0,1 508,300"/>
- <path id="bottomArc" d="M 508,300 A 208,208 0 0,1 92,300"/>
-</defs>
-<circle cx="300" cy="300" r="290" fill="url(#field)" stroke="url(#gold)" stroke-width="12"/>
-<circle cx="300" cy="300" r="267" fill="none" stroke="#8d171b" stroke-width="7"/>
-<circle cx="300" cy="300" r="246" fill="none" stroke="url(#gold)" stroke-width="2"/>
-<text fill="#f8e6b6" font-family="Georgia,serif" font-size="30" font-weight="bold" letter-spacing="3"><textPath href="#topArc" startOffset="50%" text-anchor="middle">PEACE VALLEY • WHITE CHURCH</textPath></text>
-<text fill="#f8e6b6" font-family="Arial,sans-serif" font-size="27" font-weight="bold" letter-spacing="5"><textPath href="#bottomArc" startOffset="50%" text-anchor="middle">FIRE DEPARTMENT</textPath></text>
-<!-- Maltese cross -->
-<path d="M300 145 L337 182 L385 172 L375 220 L412 257 L375 294 L385 342 L337 332 L300 369 L263 332 L215 342 L225 294 L188 257 L225 220 L215 172 L263 182Z" fill="#8d171b" stroke="url(#gold)" stroke-width="9" stroke-linejoin="round"/>
-<!-- crossed fire axes -->
-<g stroke="#f5dfa0" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" fill="none">
- <path d="M246 306 L354 208 M354 306 L246 208"/>
- <path d="M235 216 L220 199 Q207 185 220 174 L249 194 L257 207"/>
- <path d="M365 216 L380 199 Q393 185 380 174 L351 194 L343 207"/>
-</g>
-<path d="M300 205 C282 230 265 250 269 272 C272 291 286 301 300 301 C314 301 328 291 331 272 C335 250 318 230 300 205Z" fill="#f5dfa0"/>
-<path d="M300 245 C290 259 286 269 290 281 C292 288 296 292 300 294 C304 292 308 288 310 281 C314 269 310 259 300 245Z" fill="#a12b2b"/>
-<text x="300" y="423" text-anchor="middle" fill="#f5dfa0" font-family="Arial,sans-serif" font-size="27" font-weight="800" letter-spacing="4">PVWCFD</text>
-<path d="M180 445 H420" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/>
-<text x="300" y="480" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="3">REPORT SYSTEM</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" role="img" aria-label="PVWC Fire Department">
+<path d="M210 18 L375 75 V207 C375 294 308 362 210 402 C112 362 45 294 45 207 V75 Z" fill="#17191b" stroke="#d6ad55" stroke-width="12" stroke-linejoin="round"/>
+<path d="M210 36 L357 87 V205 C357 279 301 339 210 379 C119 339 63 279 63 205 V87 Z" fill="none" stroke="#f5dfa0" stroke-width="3"/>
+<path d="M210 76 C187 107 172 128 177 153 C181 174 195 187 210 187 C225 187 239 174 243 153 C248 128 233 107 210 76Z" fill="#f5dfa0"/>
+<path d="M210 119 C198 136 194 147 199 160 C201 166 206 171 210 173 C214 171 219 166 221 160 C226 147 222 136 210 119Z" fill="#a12b2b"/>
+<path d="M100 210 H320" stroke="#d6ad55" stroke-width="5"/>
+<text x="210" y="265" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="72" font-weight="900" letter-spacing="2">PVWC</text>
+<text x="210" y="307" text-anchor="middle" fill="#f5dfa0" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="800" letter-spacing="5">FIRE DEPT.</text>
+<path d="M135 330 H285" stroke="#d6ad55" stroke-width="3"/>
 </svg>

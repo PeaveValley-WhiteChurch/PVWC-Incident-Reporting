@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" role="img" aria-label="PVWC Fire Department">
-  <rect x="18" y="28" width="7" height="164" rx="3.5" fill="#a21b20"/>
-  <text x="52" y="119" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="100" font-weight="800" letter-spacing="2">PVWC</text>
-  <rect x="54" y="140" width="500" height="3" fill="#d6ad55"/>
-  <text x="56" y="178" fill="#f5dfa0" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="700" letter-spacing="5">FIRE DEPARTMENT</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 260" role="img" aria-label="PVWCFD Report System">
+<rect width="600" height="260" rx="24" fill="#ffffff"/>
+<text x="300" y="116" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="92" font-weight="800" letter-spacing="2" fill="#174b32">PVWCFD</text>
+<path d="M95 145 H505" stroke="#a12b2b" stroke-width="7" stroke-linecap="round"/>
+<text x="300" y="205" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="48" font-weight="700" letter-spacing="5" fill="#26352b">REPORT SYSTEM</text>
 </svg>

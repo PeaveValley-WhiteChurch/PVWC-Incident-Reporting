@@ -8,7 +8,7 @@
 <circle cx="300" cy="300" r="290" fill="url(#field)" stroke="url(#gold)" stroke-width="12"/>
 <circle cx="300" cy="300" r="267" fill="none" stroke="#8d171b" stroke-width="7"/>
 <circle cx="300" cy="300" r="246" fill="none" stroke="url(#gold)" stroke-width="2"/>
-<text fill="#f8e6b6" font-family="Georgia,serif" font-size=" thirty" font-weight="bold" letter-spacing="3"><textPath href="#topArc" startOffset="50%" text-anchor="middle">PEACE VALLEY • WHITE CHURCH</textPath></text>
+<text fill="#f8e6b6" font-family="Georgia,serif" font-size="30" font-weight="bold" letter-spacing="3"><textPath href="#topArc" startOffset="50%" text-anchor="middle">PEACE VALLEY • WHITE CHURCH</textPath></text>
 <text fill="#f8e6b6" font-family="Arial,sans-serif" font-size="27" font-weight="bold" letter-spacing="5"><textPath href="#bottomArc" startOffset="50%" text-anchor="middle">FIRE DEPARTMENT</textPath></text>
 <!-- Maltese cross -->
 <path d="M300 145 L337 182 L385 172 L375 220 L412 257 L375 294 L385 342 L337 332 L300 369 L263 332 L215 342 L225 294 L188 257 L225 220 L215 172 L263 182Z" fill="#8d171b" stroke="url(#gold)" stroke-width="9" stroke-linejoin="round"/>

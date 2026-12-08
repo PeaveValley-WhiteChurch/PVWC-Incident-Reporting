@@ -1,7 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<rect width="512" height="512" rx="110" fill="#760d12"/>
-<circle cx="256" cy="256" r="224" fill="#17191b" stroke="#f5dfa0" stroke-width="14"/>
-<path d="M256 93 L292 129 L339 119 L329 166 L365 202 L329 238 L339 285 L292 275 L256 311 L220 275 L173 285 L183 238 L147 202 L183 166 L173 119 L220 129Z" fill="#8d171b" stroke="#d6ad55" stroke-width="10" stroke-linejoin="round"/>
-<g stroke="#f5dfa0" stroke-width="15" stroke-linecap="round" fill="none"><path d="M207 243L305 156M305 243L207 156"/><path d="M198 164L184 148Q174 137 186 126L212 145"/></g>
-<path d="M256 150C231 184 222 205 231 228C237 245 248 253 256 253C264 253 275 245 281 228C290 205 281 184 256 150Z" fill="#fff0c6"/>
+<rect width="512" height="512" rx="90" fill="#760d12"/>
+<path d="M256 42 L438 105 V250 C438 347 365 425 256 470 C147 425 74 347 74 250 V105 Z" fill="#17191b" stroke="#f5dfa0" stroke-width="13" stroke-linejoin="round"/>
+<path d="M256 103 C226 144 207 171 213 203 C218 229 237 246 256 246 C275 246 294 229 299 203 C305 171 286 144 256 103Z" fill="#f5dfa0"/>
+<path d="M256 157 C240 180 235 195 242 212 C245 220 251 226 256 228 C261 226 267 220 270 212 C277 195 272 180 256 157Z" fill="#a12b2b"/>
+<path d="M132 271 H380" stroke="#d6ad55" stroke-width="7"/>
+<text x="256" y="348" text-anchor="middle" fill="#fff" font-family="Arial,sans-serif" font-size="90" font-weight="900">PVWC</text>
+<text x="256" y="394" text-anchor="middle" fill="#f5dfa0" font-family="Arial,sans-serif" font-size="28" font-weight="800" letter-spacing="4">FIRE</text>
 </svg>

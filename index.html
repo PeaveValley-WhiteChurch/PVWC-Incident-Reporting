@@ -330,20 +330,24 @@ const UNIT_NAMES=[...APPARATUS_UNITS,...PERSONNEL_UNITS];
 const STATUS_GROUPS=[APPARATUS_UNITS,PERSONNEL_UNITS];
 let departmentPin="";
 let statusPoll=null;
-let statusRotationOffset=0;
 let latestUnitStatuses={};
+const lastStatusCardOrder={};
 function statusClass(value){return value==="Available"?"status-available":value==="On a Call"?"status-call":value==="Unavailable"?"status-unavailable":"status-standby"}
 function reorderStatusCards(){
- STATUS_GROUPS.forEach(group=>{
-  const cards=group.map(unit=>document.getElementById("status-"+unit)?.closest(".status-card")).filter(Boolean);
-  const unitStatus=card=>latestUnitStatuses[card.querySelector(".status-value")?.id?.replace("status-","")]?.status||"Available";
-  const onCall=cards.filter(card=>unitStatus(card)==="On a Call");
-  const unavailable=cards.filter(card=>unitStatus(card)==="Unavailable");
-  const availableOrStandby=cards.filter(card=>!["On a Call","Unavailable"].includes(unitStatus(card)));
-  const offset=onCall.length?statusRotationOffset%onCall.length:0;
-  const rotatedOnCall=onCall.slice(offset).concat(onCall.slice(0,offset));
-  const container=cards[0]?.parentElement;
-  if(container)[...rotatedOnCall,...availableOrStandby,...unavailable].forEach(card=>container.appendChild(card));
+ STATUS_GROUPS.forEach((group,index)=>{
+  const container=document.getElementById("status-"+group[0])?.closest(".status-card")?.parentElement;
+  if(!container)return;
+  const cards=[...container.querySelectorAll(":scope > .status-card")];
+  const unitFor=card=>card.querySelector(".status-value")?.id?.replace("status-","");
+  const unitStatus=card=>latestUnitStatuses[unitFor(card)]?.status||"Available";
+  const priority={"On a Call":0,"Standby":1,"Available":2,"Unavailable":3};
+  const ordered=[...cards].sort((a,b)=>(priority[unitStatus(a)]??2)-(priority[unitStatus(b)]??2));
+  const nextOrder=ordered.map(unitFor).join("|");
+  const currentOrder=cards.map(unitFor).join("|");
+  if(nextOrder!==currentOrder && nextOrder!==lastStatusCardOrder[index]){
+   ordered.forEach(card=>container.appendChild(card));
+  }
+  lastStatusCardOrder[index]=nextOrder;
  });
 }
 function renderUnitStatus(units){

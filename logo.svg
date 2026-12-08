@@ -1,10 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 420" role="img" aria-label="PVWC Fire Department">
-<path d="M210 18 L375 75 V207 C375 294 308 362 210 402 C112 362 45 294 45 207 V75 Z" fill="#17191b" stroke="#d6ad55" stroke-width="12" stroke-linejoin="round"/>
-<path d="M210 36 L357 87 V205 C357 279 301 339 210 379 C119 339 63 279 63 205 V87 Z" fill="none" stroke="#f5dfa0" stroke-width="3"/>
-<path d="M210 76 C187 107 172 128 177 153 C181 174 195 187 210 187 C225 187 239 174 243 153 C248 128 233 107 210 76Z" fill="#f5dfa0"/>
-<path d="M210 119 C198 136 194 147 199 160 C201 166 206 171 210 173 C214 171 219 166 221 160 C226 147 222 136 210 119Z" fill="#a12b2b"/>
-<path d="M100 210 H320" stroke="#d6ad55" stroke-width="5"/>
-<text x="210" y="265" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="72" font-weight="900" letter-spacing="2">PVWC</text>
-<text x="210" y="307" text-anchor="middle" fill="#f5dfa0" font-family="Arial,Helvetica,sans-serif" font-size="25" font-weight="800" letter-spacing="5">FIRE DEPT.</text>
-<path d="M135 330 H285" stroke="#d6ad55" stroke-width="3"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="PVWC Fire Department Maltese cross emblem">
+  <path d="M205 24 H307 L323 107 L405 67 L445 107 L405 189 L488 205 V307 L405 323 L445 405 L405 445 L323 405 L307 488 H205 L189 405 L107 445 L67 405 L107 323 L24 307 V205 L107 189 L67 107 L107 67 L189 107 Z" fill="#17191b" stroke="#d6ad55" stroke-width="13" stroke-linejoin="round"/>
+  <path d="M214 43 H298 L313 130 L396 89 L423 116 L382 199 L469 214 V298 L382 313 L423 396 L396 423 L313 382 L298 469 H214 L199 382 L116 423 L89 396 L130 313 L43 298 V214 L130 199 L89 116 L116 89 L199 130 Z" fill="none" stroke="#f5dfa0" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M256 112 C228 147 211 171 215 199 C219 226 237 244 256 244 C275 244 293 226 297 199 C301 171 284 147 256 112Z" fill="#a21b20"/>
+  <path d="M256 141 C242 161 238 177 244 191 C247 199 252 204 256 206 C260 204 265 199 268 191 C274 177 270 161 256 141Z" fill="#f5dfa0"/>
+  <path d="M179 247 Q182 207 256 194 Q330 207 333 247 L326 270 H186 Z" fill="#f5dfa0" stroke="#d6ad55" stroke-width="6" stroke-linejoin="round"/>
+  <path d="M181 247 Q256 226 331 247" fill="none" stroke="#17191b" stroke-width="8"/>
+  <path d="M204 266 H308 L298 290 H214 Z" fill="#a21b20" stroke="#d6ad55" stroke-width="4"/>
+  <text x="256" y="339" text-anchor="middle" fill="#fff" font-family="Arial,Helvetica,sans-serif" font-size="73" font-weight="900" letter-spacing="2">PVWC</text>
+  <path d="M126 359 H386" stroke="#d6ad55" stroke-width="5"/>
+  <text x="256" y="399" text-anchor="middle" fill="#f5dfa0" font-family="Arial,Helvetica,sans-serif" font-size="27" font-weight="800" letter-spacing="5">FIRE DEPT.</text>
 </svg>

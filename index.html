@@ -28,13 +28,12 @@ small.help{display:block;color:var(--muted);font-size:12px;margin-top:4px}.hidde
 :root{--green:#174b32;--green2:#236642;--pale:#edf5ef;--ink:#17231b;--muted:#637168;--line:#d7e1d9;--white:#fff;--red:#a12b2b;--fire-red:#760d12;--gold:#d6ad55;--gold-light:#f5dfa0;--charcoal:#17191b}
 body{background:#eef0f2;color:#202326}
 header{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#b82925 0%,#8d1116 44%,#52070c 100%);color:#fff;padding:24px 16px 28px;text-align:center;border-bottom:5px solid var(--gold);box-shadow:0 5px 18px #0003}
-header:before,header:after{content:"";position:absolute;z-index:-1;top:38%;width:39%;height:76px;opacity:.96;filter:drop-shadow(0 2px 3px #260000);background:radial-gradient(ellipse at 50% 50%,transparent 39%,#f5dfa0 40%,#f5dfa0 42%,transparent 43%),radial-gradient(ellipse at 50% 50%,transparent 51%,#d6ad55 52%,#d6ad55 54%,transparent 55%);background-size:100% 100%;background-repeat:no-repeat}
-header:before{left:-3%;transform:rotate(-8deg) scaleX(.98)}header:after{right:-3%;transform:rotate(8deg) scaleX(-.98)}
-header .brand-logo:before,header .brand-logo:after{content:"✦";position:absolute;top:50%;transform:translateY(-50%);color:var(--gold-light);font-size:22px;text-shadow:0 1px 3px #000}
-header .brand-logo:before{left:-29px}header .brand-logo:after{right:-29px}
-@media(max-width:620px){header:before,header:after{width:30%;height:54px;top:36%}header .brand-logo:before{left:-20px;font-size:16px}header .brand-logo:after{right:-20px;font-size:16px}}
-header .brand-logo{position:relative;width:104px;height:104px;background:#1a1b1d;border:3px solid var(--gold-light);border-radius:50%;box-shadow:0 0 0 5px #5c0b10,0 0 0 7px var(--gold);margin:0 auto 12px;z-index:1}
-header .brand-logo img{border-radius:50%;object-fit:contain}
+/* Clean fire-apparatus body frame: beveled perimeter and compartment seams */
+header:before{content:"";position:absolute;z-index:-1;inset:9px 12px;border:2px solid var(--gold-light);clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 0);box-shadow:inset 0 0 0 4px #5c0b10}
+header:after{content:"";position:absolute;z-index:-1;inset:18px 20px;pointer-events:none;opacity:.82;background:linear-gradient(90deg,transparent 0 2.5%,#d6ad55 2.5% 2.9%,transparent 2.9% 97.1%,#d6ad55 97.1% 97.5%,transparent 97.5%),linear-gradient(180deg,transparent 0 18%,#d6ad55 18.5% 19%,transparent 19.5% 80%,#d6ad55 80.5% 81%,transparent 81.5%);border-left:7px double #d6ad55;border-right:7px double #d6ad55}
+header .brand-logo{position:relative;width:112px;height:112px;background:transparent;border:0;border-radius:0;box-shadow:none;margin:0 auto 10px;z-index:1}
+header .brand-logo img{border-radius:0;object-fit:contain}
+@media(max-width:620px){header:before{inset:7px 8px}header:after{inset:15px 14px}header .brand-logo{width:94px;height:94px}}
 header h1{position:relative;font-family:Georgia,serif;text-transform:uppercase;letter-spacing:.045em;font-size:clamp(22px,4vw,32px);text-shadow:0 2px 2px #000,0 0 8px #0009}
 header p{position:relative;color:#f8e9c2;font-size:14px;font-weight:650;letter-spacing:.04em;text-shadow:0 1px 3px #000}
 main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
@@ -59,7 +58,7 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 </style>
 </head>
 <body>
-<header><div class="brand-logo"><img src="logo.svg?v=13" alt="PVWCFD Report System"></div><h1>PVWC Fire Department</h1><p>Department Operations &amp; Reporting</p></header>
+<header><div class="brand-logo"><img src="logo.svg?v=14" alt="PVWCFD Report System"></div><h1>PVWC Fire Department</h1><p>Department Operations &amp; Reporting</p></header>
 <main>
 <div class="department-contact" id="reportContact"><strong>PEACE VALLEY–WHITE CHURCH FIRE DEPARTMENT</strong>Official Department Incident Report<br><b>After downloading the completed PDF, email the report to:</b><br><a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a></div>
 

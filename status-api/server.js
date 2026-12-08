@@ -5,7 +5,7 @@ import { timingSafeEqual, randomUUID } from "node:crypto";
 const PORT = Number(process.env.PORT || 3000);
 const ORIGIN = process.env.CORS_ORIGIN || "https://pvwc-incident-reporting.onrender.com";
 const PIN = process.env.UNIT_STATUS_PIN || "";
-const UNITS = ["Engine", "Tanker", "Brush Truck 1", "Brush Truck 2", "POV-1601", "POV-1605", "POV-1606", "POV-1610", "POV-1611", "POV-1613", "POV-1615", "POV-1619", "POV-1622", "POV-1623", "POV-1625", "POV-1627", "POV-1680", "POV-1681"];
+const UNITS = ["Engine", "Tanker", "Brush Truck 1", "Brush Truck 2", "POV-1601", "POV-1605", "POV-1606", "POV-1610", "POV-1611", "POV-1613", "POV-1615", "POV-1619", "POV-1622", "POV-1623", "POV-1627", "POV-1680", "POV-1681"];
 const STATUSES = ["Available", "On a Call", "Unavailable", "Standby"];
 const KEY = "pvwc:unit-status";
 const CALENDAR_KEY = "pvwc:department-calendar";

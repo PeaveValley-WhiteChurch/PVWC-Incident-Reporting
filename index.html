@@ -23,6 +23,36 @@ small.help{display:block;color:var(--muted);font-size:12px;margin-top:4px}.hidde
 .checkrow{display:flex;align-items:center;gap:9px;margin-top:8px}.checkrow input{width:20px;min-height:20px}.department-contact{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin:0 0 16px;text-align:center;color:var(--muted);font-size:13px}.department-contact strong{display:block;color:var(--green);font-size:14px}.department-contact a{color:var(--green);font-weight:700;text-decoration:none}.brand-logo{display:block;width:108px;height:108px;margin:0 auto 8px;background:#fff;border-radius:12px;overflow:hidden}.brand-logo img{display:block;width:100%;height:100%;object-fit:contain}.print-value{display:none}
 @media(max-width:620px){main{margin:12px auto;padding:0 10px 28px}.panel{padding:14px;border-radius:12px}.grid{grid-template-columns:1fr;gap:11px}.field.full{grid-column:auto}.actions{position:sticky;bottom:0;background:#f3f6f3;padding:10px 0 calc(10px + env(safe-area-inset-bottom));z-index:3}.btn{width:100%}}
 @media print{body{background:#fff;font-size:11pt}header{padding:12px;background:#fff!important;color:#000;border-bottom:2px solid #174b32}header p{color:#333}.mark{display:none!important}.brand-logo{width:92px;height:92px;margin:0 auto 4px}main{max-width:none;margin:0;padding:8px}.notice,.actions,.footer,.photo-hint{display:none!important}.panel{box-shadow:none;border:1px solid #aaa;break-inside:auto;page-break-inside:auto;padding:10px;margin:8px 0}.panel h2{font-size:13pt;break-after:avoid}.grid{gap:8px}input,select,textarea{border:0;border-bottom:1px solid #aaa;border-radius:0;min-height:25px;padding:3px;font-size:11pt;background:transparent}textarea{display:none!important}.print-value{display:block!important;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;min-height:1.3em;padding:4px 3px;border-bottom:1px solid #aaa;font-size:11pt;line-height:1.45;break-inside:auto;page-break-inside:auto}.field{break-inside:auto}label{font-size:9pt}.photo-list img{height:110px;object-fit:contain}.hidden{display:none!important}input[type=file]{display:none}.department-contact{margin:8px 0;padding:8px;border:1px solid #aaa;color:#222}}
+
+/* PVWCFD red-and-gold responsive dashboard */
+:root{--green:#174b32;--green2:#236642;--pale:#edf5ef;--ink:#17231b;--muted:#637168;--line:#d7e1d9;--white:#fff;--red:#a12b2b;--fire-red:#760d12;--gold:#d6ad55;--gold-light:#f5dfa0;--charcoal:#17191b}
+body{background:#eef0f2;color:#202326}
+header{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 50% 0%,#b82925 0%,#8d1116 44%,#52070c 100%);color:#fff;padding:24px 16px 28px;text-align:center;border-bottom:5px solid var(--gold);box-shadow:0 5px 18px #0003}
+header:before,header:after{content:"";position:absolute;z-index:-1;top:42%;width:42%;height:58px;border-top:5px double var(--gold-light);border-bottom:5px double var(--gold);opacity:.9;filter:drop-shadow(0 2px 2px #260000)}
+header:before{left:-5%;border-radius:0 70% 70% 0;transform:skewY(-7deg)}header:after{right:-5%;border-radius:70% 0 0 70%;transform:skewY(7deg)}
+header .brand-logo{position:relative;width:104px;height:104px;background:#1a1b1d;border:3px solid var(--gold-light);border-radius:50%;box-shadow:0 0 0 5px #5c0b10,0 0 0 7px var(--gold);margin:0 auto 12px;z-index:1}
+header .brand-logo img{border-radius:50%;object-fit:contain}
+header h1{position:relative;font-family:Georgia,serif;text-transform:uppercase;letter-spacing:.045em;font-size:clamp(22px,4vw,32px);text-shadow:0 2px 2px #000,0 0 8px #0009}
+header p{position:relative;color:#f8e9c2;font-size:14px;font-weight:650;letter-spacing:.04em;text-shadow:0 1px 3px #000}
+main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
+.dashboard{display:grid;gap:16px;margin:0 0 18px}
+.system-strip{display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#202326,#111315);color:#fff;border:1px solid #5b6065;border-left:5px solid #2e9d51;border-radius:15px;padding:14px 18px;box-shadow:0 3px 12px #0002}
+.system-check{width:42px;height:42px;flex:0 0 42px;border-radius:50%;display:grid;place-items:center;background:#24934a;color:white;font-size:25px;font-weight:900}
+.system-copy{min-width:0}.system-copy strong{display:block;font-size:18px}.system-copy span{display:block;color:#cbd0d4;font-size:13px}
+.dashboard-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.dash-card{--accent:#b32126;display:flex;flex-direction:column;min-width:0;min-height:154px;text-align:left;padding:15px;border:2px solid var(--accent);border-radius:17px;background:linear-gradient(145deg,#292d30,#111315);color:#fff;box-shadow:0 4px 12px #0002;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.dash-card:hover{transform:translateY(-2px);box-shadow:0 7px 16px #0003}.dash-card:focus-visible,.quick-btn:focus-visible,.bottom-nav button:focus-visible{outline:3px solid #e7bd60;outline-offset:3px}
+.dash-card.red{--accent:#c32b31}.dash-card.blue{--accent:#3679c8}.dash-card.green{--accent:#32984c}.dash-card.gold{--accent:#d4a32e}
+.dash-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.dash-title{font-size:13px;font-weight:850;letter-spacing:.04em;text-transform:uppercase}.dash-number{font-size:35px;line-height:1;font-weight:900}.dash-sub{margin-top:auto;padding-top:12px;color:#d8dde0;font-size:12px}.dash-details{display:none;margin-top:12px;padding-top:10px;border-top:1px solid var(--accent);font-size:13px;color:#f3f4f5;line-height:1.55}.dash-card.expanded .dash-details{display:block}.dash-details ul{padding-left:18px;margin:0}.dash-details li+li{margin-top:3px}.dash-empty{color:#c5cbd0}
+.quick-heading{display:flex;align-items:center;gap:12px;margin:6px 0 0;color:#292d30;font-size:19px;font-weight:900;letter-spacing:.06em;text-transform:uppercase}.quick-heading:before,.quick-heading:after{content:"";height:3px;flex:1;background:linear-gradient(90deg,#8b1116,#d4aa52)}
+.quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.quick-btn{display:flex;align-items:center;gap:13px;min-height:76px;padding:14px;border:1px solid #c5c9cc;border-radius:14px;background:linear-gradient(145deg,#fff,#edf0f2);color:#25292c;text-align:left;font-weight:800;box-shadow:0 2px 7px #00000012;cursor:pointer}.quick-icon{width:42px;height:42px;display:grid;place-items:center;flex:0 0 42px;border-radius:11px;background:#8f151a;color:#fff;font-size:23px}.quick-btn span:last-child{font-size:14px}
+.bottom-nav{position:sticky;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:22px auto 0;padding:8px 8px calc(8px + env(safe-area-inset-bottom));border:1px solid #44494d;border-radius:16px;background:rgba(24,26,28,.97);box-shadow:0 -4px 18px #0002;backdrop-filter:blur(12px)}
+.bottom-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:58px;padding:6px 2px;border:0;border-radius:10px;background:transparent;color:#c9cdd0;font:700 11px/1.2 system-ui;cursor:pointer}.bottom-nav button .nav-icon{font-size:21px;line-height:1}.bottom-nav button.active{background:#4b1115;color:#ffdf8b}
+.more-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:850px){.dashboard{gap:18px}.dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.dash-card{min-height:174px}.quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.bottom-nav{max-width:720px}.system-strip{max-width:100%}}
+@media(max-width:620px){main{margin:12px auto;padding:0 10px 18px}.dashboard-grid{gap:9px}.dash-card{min-height:138px;padding:11px;border-radius:13px}.dash-title{font-size:11px}.dash-number{font-size:30px}.dash-sub{font-size:11px}.quick-grid{gap:9px}.quick-btn{min-height:70px;padding:10px;gap:9px}.quick-icon{width:36px;height:36px;flex-basis:36px;font-size:20px}.quick-btn span:last-child{font-size:12px}.bottom-nav{margin:16px -2px 0;border-radius:13px}.bottom-nav button{font-size:10px}.bottom-nav button .nav-icon{font-size:19px}header{padding:20px 12px 24px}header .brand-logo{width:88px;height:88px}}
+@media print{header{background:#fff!important;color:#111;border-bottom:3px solid #a12b2b;box-shadow:none}header:before,header:after,.bottom-nav,.dashboard{display:none!important}}
 </style>
 </head>
 <body>
@@ -30,14 +60,30 @@ small.help{display:block;color:var(--muted);font-size:12px;margin-top:4px}.hidde
 <main>
 <div class="department-contact" id="reportContact"><strong>PEACE VALLEY–WHITE CHURCH FIRE DEPARTMENT</strong>Official Department Incident Report<br><b>After downloading the completed PDF, email the report to:</b><br><a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a></div>
 
-<div class="actions" style="margin-top:16px">
-<button class="btn secondary" type="button" id="showIncidentBtn"><span aria-hidden="true">🚨</span> Incident Report</button>
-<button class="btn secondary" type="button" id="showTruckBtn"><span aria-hidden="true">🚒</span> Monthly Truck Check</button>
-<button class="btn secondary" type="button" id="showStatusBtn"><span aria-hidden="true">🚦</span> Unit Status Board</button>
-<button class="btn secondary" type="button" id="showCalendarBtn"><span aria-hidden="true">📅</span> Department Calendar</button>
-<button class="btn secondary" type="button" id="showRepairsBtn"><span aria-hidden="true">🛠️</span> Repair Requests</button>
-<button class="btn secondary" type="button" id="showPoliciesBtn">Policies and Procedures</button>
-</div>
+<section id="homeDashboard" class="dashboard" aria-label="Department dashboard">
+ <div class="system-strip"><div class="system-check" aria-hidden="true">✓</div><div class="system-copy"><strong>Department Dashboard</strong><span id="dashboardUpdated">Live operational information • updates automatically</span></div></div>
+ <div class="dashboard-grid">
+  <button class="dash-card red" type="button" id="trucksCard" aria-expanded="false"><span class="dash-top"><span class="dash-title">Trucks in Service</span><span class="dash-number" id="trucksCount">—</span></span><span class="dash-sub">Tap to view apparatus status</span><span class="dash-details" id="trucksDetails"></span></button>
+  <button class="dash-card blue" type="button" id="callsCard" aria-expanded="false"><span class="dash-top"><span class="dash-title">Units on a Call</span><span class="dash-number" id="callsCount">—</span></span><span class="dash-sub">Tap to view units currently on calls</span><span class="dash-details" id="callsDetails"></span></button>
+  <button class="dash-card green" type="button" id="eventsCard" aria-expanded="false"><span class="dash-top"><span class="dash-title">Upcoming Events &amp; Training</span><span class="dash-number" id="eventsCount">—</span></span><span class="dash-sub" id="eventsSummary">Tap to view upcoming schedule</span><span class="dash-details" id="eventsDetails"></span></button>
+  <button class="dash-card gold" type="button" id="deficienciesCard" aria-expanded="false"><span class="dash-top"><span class="dash-title">Open Deficiencies</span><span class="dash-number" id="deficienciesCount">—</span></span><span class="dash-sub">Tap to view outstanding repairs</span><span class="dash-details" id="deficienciesDetails"></span></button>
+ </div>
+ <h2 class="quick-heading">Quick Access</h2>
+ <div class="quick-grid">
+  <button class="quick-btn" type="button" id="showIncidentBtn"><span class="quick-icon" aria-hidden="true">📋</span><span>Incident Reports</span></button>
+  <button class="quick-btn" type="button" id="showStatusBtn"><span class="quick-icon" aria-hidden="true">📡</span><span>Unit Status</span></button>
+  <button class="quick-btn" type="button" id="showTruckBtn"><span class="quick-icon" aria-hidden="true">🚒</span><span>Truck Inspections</span></button>
+  <button class="quick-btn" type="button" id="showRepairsBtn"><span class="quick-icon" aria-hidden="true">🛠️</span><span>Maintenance</span></button>
+ </div>
+</section>
+<section id="moreSection" class="hidden">
+ <section class="panel"><h2>More Department Tools</h2><p>Additional department forms and resources.</p><div class="more-grid">
+  <button class="btn secondary" type="button" id="showCalendarBtn">📅 Department Calendar</button>
+  <button class="btn secondary" type="button" id="showPoliciesBtn">📚 Policies &amp; Procedures</button>
+  <button class="btn secondary" type="button" id="showRepairsMoreBtn">🛠️ Repair Requests</button>
+  <button class="btn secondary" type="button" id="showTruckMoreBtn">🚒 Monthly Truck Check</button>
+ </div></section>
+</section>
 <div class="notice" id="reportPrivacyNotice"><strong>Privacy:</strong> This form does not save or transmit reports. Information stays in this browser tab while you complete it. Generate a PDF and distribute it through your department's approved process. Close or clear the form when finished. Do not leave patient information on a shared device.</div>
 <form id="reportForm">
 <section class="panel">
@@ -243,6 +289,13 @@ small.help{display:block;color:var(--muted);font-size:12px;margin-top:4px}.hidde
 <section id="policiesSection" class="hidden"><div class="panel"><h2>Policies and Procedures</h2><p>This section is restricted while the department draft is being completed.</p><div class="field"><label for="policyAccessPin">Policy access password</label><input id="policyAccessPin" type="password" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="Enter password"></div><div class="actions"><button class="btn primary" type="button" id="unlockPoliciesBtn">Unlock Policies</button></div><p id="policyAccessMessage" class="status-message" role="status" aria-live="polite"></p></div></section>
 
 <div class="footer">PVWC Fire Department • Incident reports are completed and distributed by department personnel.</div>
+<nav class="bottom-nav" aria-label="Main navigation">
+ <button type="button" id="navHome" class="active"><span class="nav-icon" aria-hidden="true">⌂</span>Home</button>
+ <button type="button" id="navCalendar"><span class="nav-icon" aria-hidden="true">▦</span>Calendar</button>
+ <button type="button" id="navPersonnel"><span class="nav-icon" aria-hidden="true">♟</span>Personnel</button>
+ <button type="button" id="navReports"><span class="nav-icon" aria-hidden="true">▤</span>Reports</button>
+ <button type="button" id="navMore"><span class="nav-icon" aria-hidden="true">•••</span>More</button>
+</nav>
 </main>
 <script>
 (function(){
@@ -251,13 +304,26 @@ const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSect
 $("date").value=new Date().toISOString().slice(0,10);
 $("reviewdate").value=new Date().toISOString().slice(0,10);
 function updateType(){Object.values(sections).forEach(id=>$(id).classList.add("hidden"));const id=sections[$("type").value];if(id)$(id).classList.remove("hidden")}
-function showForm(which){if(which!=="policies")lockPolicies();$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");$("showIncidentBtn").classList.toggle("primary",which==="incident");$("showTruckBtn").classList.toggle("primary",which==="truck");$("showStatusBtn").classList.toggle("primary",which==="status");$("showCalendarBtn").classList.toggle("primary",which==="calendar");$("showPoliciesBtn").classList.toggle("primary",which==="policies");if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();window.scrollTo({top:0,behavior:"smooth"})}
+function showForm(which){if(which!=="policies")lockPolicies();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":which==="more"?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
-$("showCalendarBtn").addEventListener("click",()=>showForm("calendar"));
 $("showRepairsBtn").addEventListener("click",()=>showForm("repairs"));
+$("showCalendarBtn").addEventListener("click",()=>showForm("calendar"));
 $("showPoliciesBtn").addEventListener("click",()=>showForm("policies"));
+$("showRepairsMoreBtn").addEventListener("click",()=>showForm("repairs"));
+$("showTruckMoreBtn").addEventListener("click",()=>showForm("truck"));
+$("navHome").addEventListener("click",()=>showForm("home"));
+$("navCalendar").addEventListener("click",()=>showForm("calendar"));
+$("navPersonnel").addEventListener("click",()=>showForm("status"));
+$("navReports").addEventListener("click",()=>showForm("incident"));
+$("navMore").addEventListener("click",()=>showForm("more"));
+function toggleDashboardCard(id){const card=$(id);const expanded=card.classList.toggle("expanded");card.setAttribute("aria-expanded",String(expanded));}
+$("trucksCard").addEventListener("click",()=>toggleDashboardCard("trucksCard"));
+$("callsCard").addEventListener("click",()=>toggleDashboardCard("callsCard"));
+$("eventsCard").addEventListener("click",()=>toggleDashboardCard("eventsCard"));
+$("deficienciesCard").addEventListener("click",()=>toggleDashboardCard("deficienciesCard"));
+async function refreshDashboard(){try{await Promise.all([loadUnitStatus(),loadCalendar(),loadRepairs()]);const units=latestUnitStatuses||{};const apparatus=APPARATUS_UNITS.map(unit=>({unit,status:units[unit]?.status||"Available"}));const inService=apparatus.filter(item=>!["Out Of Service","Unavailable"].includes(item.status));const onCall=UNIT_NAMES.filter(unit=>(units[unit]?.status||"Available")==="On a Call");$("trucksCount").textContent=inService.length;$("callsCount").textContent=onCall.length;$("trucksDetails").innerHTML=inService.length?"<ul>"+inService.map(item=>"<li>"+item.unit+" — "+item.status+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No apparatus currently in service.</span>";$("callsDetails").innerHTML=onCall.length?"<ul>"+onCall.map(unit=>"<li>"+unit+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No units currently marked on a call.</span>";const upcoming=(calendarEvents||[]).filter(event=>event.date>=localCalendarDate()).sort((a,b)=>(a.date+(a.startTime||"23:59")).localeCompare(b.date+(b.startTime||"23:59")));$("eventsCount").textContent=upcoming.length;$("eventsSummary").textContent=upcoming.length?upcoming[0].title+" • "+calendarDate(upcoming[0].date):"No upcoming events scheduled";$("eventsDetails").innerHTML=upcoming.length?"<ul>"+upcoming.slice(0,5).map(event=>"<li>"+event.title+" — "+calendarDate(event.date)+" ("+event.type+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No upcoming events or training.</span>";const open=(repairRequests||[]).filter(item=>!["Completed","Declined"].includes(item.status));$("deficienciesCount").textContent=open.length;$("deficienciesDetails").innerHTML=open.length?"<ul>"+open.slice(0,8).map(item=>"<li>"+item.asset+(item.item?" — "+item.item:"")+" ("+item.status+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No outstanding repair requests.</span>";$("dashboardUpdated").textContent="Live operational information • updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}catch(error){$("dashboardUpdated").textContent="Some live dashboard information is temporarily unavailable.";}}
 const POLICY_API="https://pvwc-unit-status-live.onrender.com/api/policies";
 let policyAccessToken="";
 function renderPolicyLock(){
@@ -612,7 +678,7 @@ $("printBtn").addEventListener("click",()=>{
 });
 $("clearBtn").addEventListener("click",()=>{if(!confirm("Clear all report information from this page? This cannot be undone."))return;$("reportForm").reset();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);$("photoList").replaceChildren();photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];updateType();window.scrollTo({top:0,behavior:"smooth"})});
 window.addEventListener("beforeunload",()=>photoUrls.forEach(URL.revokeObjectURL));
-showForm("status");
+showForm("home");
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 })();
 </script>

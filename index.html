@@ -52,6 +52,24 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 @media(min-width:850px){.dashboard{gap:18px}.dashboard-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.dash-card{min-height:174px}.quick-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.bottom-nav{max-width:720px}.system-strip{max-width:100%}}
 @media(max-width:620px){main{margin:12px auto;padding:0 10px 18px}.dashboard-grid{gap:9px}.dash-card{min-height:138px;padding:11px;border-radius:11px}.dash-title{font-size:11px}.dash-number{font-size:30px}.dash-sub{font-size:11px}.quick-grid{gap:9px}.quick-btn{min-height:70px;padding:10px;gap:9px}.quick-icon{width:36px;height:36px;flex-basis:36px;font-size:20px}.quick-btn span:last-child{font-size:12px}.bottom-nav{margin:16px -2px 0;border-radius:12px}.bottom-nav button{font-size:10px}.bottom-nav button .nav-icon{font-size:19px}header{padding:20px 12px 22px}header .brand-logo{width:88px;height:88px}}
 @media print{header{background:#fff!important;color:#111;border-bottom:1px solid var(--line);box-shadow:none}header:before,header:after,.bottom-nav,.dashboard{display:none!important}}
+
+/* Guided app tour */
+.tour-start{margin-left:auto;flex:0 0 auto;border:1px solid #8bb99a;border-radius:9px;background:#edf5ef;color:#174b32;padding:9px 12px;font:750 13px system-ui;cursor:pointer;white-space:nowrap}
+.tour-start:focus-visible,.tour-control:focus-visible{outline:3px solid #8bb99a;outline-offset:3px}
+.tour-spotlight{position:fixed;z-index:10001;pointer-events:none;border:3px solid #236642;border-radius:12px;box-shadow:0 0 0 9999px rgba(10,22,14,.66);transition:top .18s,left .18s,width .18s,height .18s}
+.tour-card{position:fixed;z-index:10002;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:520px;margin:0 auto;background:#fff;border:2px solid #b9cbbf;border-radius:15px;padding:16px;box-shadow:0 12px 40px #0005;color:#17231b}
+.tour-kicker{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#236642;margin-bottom:5px}
+.tour-card h2{font-size:18px;margin:0 0 7px;color:#174b32}
+.tour-card p{font-size:14px;line-height:1.5;margin:0 0 13px}
+.tour-progress{height:5px;background:#e8eee9;border-radius:10px;overflow:hidden;margin:0 0 13px}
+.tour-progress span{display:block;height:100%;background:#236642;transition:width .2s}
+.tour-actions{display:flex;align-items:center;gap:8px}
+.tour-actions .tour-control{min-height:42px;border:1px solid #c2d1c6;border-radius:9px;background:#fff;color:#174b32;padding:9px 12px;font-weight:750;cursor:pointer}
+.tour-actions .tour-next{margin-left:auto;background:#174b32;color:#fff;border-color:#174b32}
+.tour-actions .tour-skip{border:0;background:transparent;color:#637168}
+@media(max-width:520px){.system-strip{flex-wrap:wrap}.tour-start{margin-left:0}.tour-card{padding:14px}.tour-card p{font-size:13px}}
+@media print{.tour-start,.tour-spotlight,.tour-card{display:none!important}}
+
 </style>
 </head>
 <body>
@@ -60,7 +78,7 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 <div class="department-contact" id="reportContact"><strong>PEACE VALLEY–WHITE CHURCH FIRE DEPARTMENT</strong>Official Department Incident Report<br><b>After downloading the completed PDF, email the report to:</b><br><a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a></div>
 
 <section id="homeDashboard" class="dashboard" aria-label="Department dashboard">
- <div class="system-strip"><div class="system-check" aria-hidden="true">✓</div><div class="system-copy"><strong>Department Dashboard</strong><span id="dashboardUpdated">Live operational information • updates automatically</span></div></div>
+ <div class="system-strip"><div class="system-check" aria-hidden="true">✓</div><div class="system-copy"><strong>Department Dashboard</strong><span id="dashboardUpdated">Live operational information • updates automatically</span></div><button class="tour-start" type="button" id="startTourBtn">ⓘ App Tour</button></div>
  <div class="dashboard-grid">
   <button class="dash-card red" type="button" id="trucksCard" aria-expanded="false"><span class="dash-top"><span class="dash-title">Trucks in Service</span><span class="dash-number" id="trucksCount">—</span></span><span class="dash-sub">Tap to view apparatus status</span><span class="dash-details" id="trucksDetails"></span></button>
   <button class="dash-card blue" type="button" id="callsCard" aria-expanded="false"><span class="dash-top"><span class="dash-title">Units on a Call</span><span class="dash-number" id="callsCount">—</span></span><span class="dash-sub">Tap to view units currently on calls</span><span class="dash-details" id="callsDetails"></span></button>
@@ -288,6 +306,14 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 <section id="policiesSection" class="hidden"><div class="panel"><h2>Policies and Procedures</h2><p>This section is restricted while the department draft is being completed.</p><div class="field"><label for="policyAccessPin">Policy access password</label><input id="policyAccessPin" type="password" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="Enter password"></div><div class="actions"><button class="btn primary" type="button" id="unlockPoliciesBtn">Unlock Policies</button></div><p id="policyAccessMessage" class="status-message" role="status" aria-live="polite"></p></div></section>
 
 <div class="footer">PVWC Fire Department • Incident reports are completed and distributed by department personnel.</div>
+
+<div id="tourSpotlight" class="tour-spotlight hidden" aria-hidden="true"></div>
+<section id="appTour" class="tour-card hidden" role="dialog" aria-modal="true" aria-labelledby="tourTitle" aria-describedby="tourDescription">
+ <div class="tour-kicker" id="tourCounter">App tour</div><h2 id="tourTitle">Welcome to the PVWC app</h2>
+ <p id="tourDescription"></p><div class="tour-progress" aria-hidden="true"><span id="tourProgress"></span></div>
+ <div class="tour-actions"><button type="button" class="tour-control tour-skip" id="tourSkip">Exit tour</button><button type="button" class="tour-control" id="tourBack">Back</button><button type="button" class="tour-control tour-next" id="tourNext">Next</button></div>
+</section>
+
 <nav class="bottom-nav" aria-label="Main navigation">
  <button type="button" id="navHome" class="active"><span class="nav-icon" aria-hidden="true">⌂</span>Home</button>
  <button type="button" id="navCalendar"><span class="nav-icon" aria-hidden="true">▦</span>Calendar</button>
@@ -677,6 +703,55 @@ $("printBtn").addEventListener("click",()=>{
 });
 $("clearBtn").addEventListener("click",()=>{if(!confirm("Clear all report information from this page? This cannot be undone."))return;$("reportForm").reset();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);$("photoList").replaceChildren();photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];updateType();window.scrollTo({top:0,behavior:"smooth"})});
 window.addEventListener("beforeunload",()=>photoUrls.forEach(URL.revokeObjectURL));
+
+/* Optional, on-demand guided tour. It only highlights existing app controls;
+   it never edits, submits, or stores department/report information. */
+const tourSteps=[
+ {title:"Your department dashboard",description:"This is the home screen. It gives members a quick overview of department activity and provides shortcuts to the main tools.",screen:"home",target:".system-strip"},
+ {title:"Operational overview cards",description:"Tap a card to expand it and see more detail about trucks in service, units on calls, upcoming events and training, or open deficiencies.",screen:"home",target:".dashboard-grid"},
+ {title:"Quick Access",description:"These shortcuts take you directly to Incident Reports, Unit Status, Truck Inspections, and Maintenance.",screen:"home",target:".quick-grid"},
+ {title:"Unit Status Board",description:"View the current status of department units and apparatus. Authorized members can unlock the controls to update a unit's status. Check the displayed status before relying on it operationally.",screen:"status",target:"#statusBoard"},
+ {title:"Incident Reports",description:"Use this form to document a department incident and generate a PDF. Complete it according to department procedures, then distribute it through the approved process. This tour will not enter or submit any information.",screen:"incident",target:"#reportForm"},
+ {title:"Truck Inspections",description:"Use the monthly truck check to record inspection results. Document failed items and deficiencies before generating the inspection PDF.",screen:"truck",target:"#truckForm"},
+ {title:"Maintenance and repair requests",description:"Submit a repair request when apparatus or equipment needs attention. The maintenance area also displays submitted requests and their current status.",screen:"repairs",target:"#repairsSection"},
+ {title:"Department Calendar",description:"The calendar is where members can review upcoming department events, training, and scheduled activities. Use the available controls to view or manage entries.",screen:"calendar",target:"#calendarSection"},
+ {title:"More department tools",description:"The More section contains additional resources, including Policies & Procedures, Repair Requests, and the Monthly Truck Check. Some resources may be restricted to authorized members.",screen:"more",target:"#moreSection"},
+ {title:"You're ready to explore",description:"That's the tour! You can start it again anytime using the App Tour button on the home dashboard. Exit the tour to return to the dashboard.",screen:"home",target:".system-strip"}
+];
+let tourIndex=0,tourActive=false,tourTarget=null;
+const tourEl=id=>document.getElementById(id);
+function positionTourSpotlight(){
+ if(!tourActive||!tourTarget||!tourTarget.isConnected)return;
+ const r=tourTarget.getBoundingClientRect(),spot=tourEl("tourSpotlight");
+ const pad=4;spot.style.top=Math.max(4,r.top-pad)+"px";spot.style.left=Math.max(4,r.left-pad)+"px";
+ spot.style.width=Math.max(0,Math.min(innerWidth-8,r.width+pad*2))+"px";
+ spot.style.height=Math.max(0,Math.min(innerHeight-8,r.height+pad*2))+"px";
+}
+function renderTourStep(){
+ const step=tourSteps[tourIndex];showForm(step.screen);
+ tourTarget=null;tourEl("tourSpotlight").classList.add("hidden");
+ setTimeout(()=>{
+  if(!tourActive)return;
+  tourTarget=document.querySelector(step.target);
+  if(tourTarget){tourTarget.scrollIntoView({behavior:"smooth",block:"center"});setTimeout(positionTourSpotlight,220);}
+  tourEl("tourCounter").textContent="STEP "+(tourIndex+1)+" OF "+tourSteps.length;
+  tourEl("tourTitle").textContent=step.title;tourEl("tourDescription").textContent=step.description;
+  tourEl("tourProgress").style.width=((tourIndex+1)/tourSteps.length*100)+"%";
+  tourEl("tourBack").disabled=tourIndex===0;
+  tourEl("tourBack").style.opacity=tourIndex===0?".45":"1";
+  tourEl("tourNext").textContent=tourIndex===tourSteps.length-1?"Finish":"Next";
+  tourEl("tourSpotlight").classList.toggle("hidden",!tourTarget);
+ },80);
+}
+function startAppTour(){tourActive=true;tourIndex=0;tourEl("appTour").classList.remove("hidden");renderTourStep();}
+function closeAppTour(){tourActive=false;tourTarget=null;tourEl("appTour").classList.add("hidden");tourEl("tourSpotlight").classList.add("hidden");showForm("home");}
+tourEl("startTourBtn").addEventListener("click",startAppTour);
+tourEl("tourNext").addEventListener("click",()=>{if(tourIndex<tourSteps.length-1){tourIndex++;renderTourStep();}else closeAppTour();});
+tourEl("tourBack").addEventListener("click",()=>{if(tourIndex>0){tourIndex--;renderTourStep();}});
+tourEl("tourSkip").addEventListener("click",closeAppTour);
+window.addEventListener("resize",positionTourSpotlight);
+window.addEventListener("scroll",positionTourSpotlight,{passive:true});
+
 showForm("home");
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 })();

@@ -71,6 +71,17 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 @media print{.tour-start,.tour-spotlight,.tour-card{display:none!important}}
 
 
+/* Help dialog for emailing a downloaded incident PDF */
+.email-help-backdrop{position:fixed;inset:0;z-index:10010;display:grid;place-items:center;padding:14px;background:rgba(10,22,14,.68)}
+.email-help-card{width:min(100%,560px);max-height:min(86vh,760px);overflow:auto;background:#fff;border:2px solid #b9cbbf;border-radius:15px;padding:18px;box-shadow:0 12px 40px #0005;color:#17231b}
+.email-help-card h2{font-size:19px;color:#174b32;margin:0 0 10px}
+.email-help-card ol{padding-left:22px;margin:0}
+.email-help-card li{font-size:14px;line-height:1.5;margin:0 0 9px}
+.email-help-card a{color:#174b32;font-weight:800}
+.email-help-note{margin:12px 0 14px;padding:10px 12px;border-radius:9px;background:#fff8e7;color:#594b28;font-size:13px;line-height:1.45}
+@media(max-width:520px){.email-help-card{padding:15px}.email-help-card li{font-size:13px}}
+@media print{.email-help-backdrop{display:none!important}}
+
 /* App update history */
 .update-entry{border:1px solid #c2d1c6;border-left:4px solid #236642;border-radius:10px;padding:12px 14px;background:#fbfdfb;margin:10px 0}
 .update-entry time{display:block;color:#637168;font-size:12px;font-weight:700;margin-bottom:4px}
@@ -180,7 +191,22 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 <div class="field full"><label for="signature">Officer signature (type full name)</label><input id="signature"></div>
 <div class="field"><label for="reviewdate">Review date</label><input id="reviewdate" type="date"></div>
 </div></section>
-<div class="actions"><button class="btn primary" type="button" id="pdfBtn">Download PDF</button><button class="btn secondary" type="button" id="printBtn">Print Report</button><button class="btn secondary" type="button" id="clearBtn">Clear form</button></div><div id="pdfStatus" role="status" aria-live="polite" style="font-size:13px;color:#236642;margin:8px 2px"></div>
+<div class="actions"><button class="btn primary" type="button" id="pdfBtn">Download PDF</button><button class="btn secondary" type="button" id="emailHelpBtn">ⓘ How to Email PDF</button><button class="btn secondary" type="button" id="printBtn">Print Report</button><button class="btn secondary" type="button" id="clearBtn">Clear form</button></div><div id="pdfStatus" role="status" aria-live="polite" style="font-size:13px;color:#236642;margin:8px 2px"></div>
+<div id="emailHelpDialog" class="email-help-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="emailHelpTitle">
+ <section class="email-help-card">
+  <div class="tour-kicker">Incident report help</div><h2 id="emailHelpTitle">How to email your downloaded PDF</h2>
+  <ol>
+   <li><strong>Download the report.</strong> Tap <em>Download PDF</em> and wait for the download to finish.</li>
+   <li><strong>Find the PDF in Files.</strong> Open your device's <strong>Files</strong> app and go to <strong>Downloads</strong>. Find the PVWC incident report PDF you just downloaded.</li>
+   <li><strong>Open your email.</strong> Open your email app or email website in your browser and start a new message.</li>
+   <li><strong>Enter the department email.</strong> In the <strong>To</strong> field, enter <a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a>.</li>
+   <li><strong>Attach the report.</strong> Use the paperclip or attachment button, choose <strong>Browse</strong> or <strong>Files</strong>, open <strong>Downloads</strong>, and select the PDF.</li>
+   <li><strong>Send it.</strong> Confirm the PDF is attached, then tap <strong>Send</strong>.</li>
+  </ol>
+  <p class="email-help-note">The PDF is not emailed automatically when you download it. You must attach the downloaded file to a new email before sending.</p>
+  <div class="tour-actions"><button type="button" class="tour-control tour-next" id="closeEmailHelpBtn">Got it</button></div>
+ </section>
+</div>
 </form>
 
 <form id="truckForm" class="hidden">
@@ -758,6 +784,9 @@ async function buildPdf(formEl){
  table+="trailer\n<< /Size "+(objects.length+1)+" /Root "+catalog+" 0 R >>\nstartxref\n"+xref+"\n%%EOF";
  chunks.push(enc.encode(table));return new Blob(chunks,{type:"application/pdf"});
 }
+$("emailHelpBtn").addEventListener("click",()=>{$("emailHelpDialog").classList.remove("hidden");$("closeEmailHelpBtn").focus();});
+$("closeEmailHelpBtn").addEventListener("click",()=>{$("emailHelpDialog").classList.add("hidden");$("emailHelpBtn").focus();});
+$("emailHelpDialog").addEventListener("click",event=>{if(event.target===$("emailHelpDialog")){$("emailHelpDialog").classList.add("hidden");$("emailHelpBtn").focus();}});
 $("pdfBtn").addEventListener("click",async()=>{
  if(!$("reportForm").reportValidity())return;
  const btn=$("pdfBtn"),status=$("pdfStatus");btn.disabled=true;btn.textContent="Preparing PDF…";

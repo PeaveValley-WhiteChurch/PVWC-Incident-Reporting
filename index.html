@@ -70,6 +70,13 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 @media(max-width:520px){.system-strip{flex-wrap:wrap}.tour-start{margin-left:0}.tour-card{padding:14px}.tour-card p{font-size:13px}}
 @media print{.tour-start,.tour-spotlight,.tour-card{display:none!important}}
 
+
+/* App update history */
+.update-entry{border:1px solid #c2d1c6;border-left:4px solid #236642;border-radius:10px;padding:12px 14px;background:#fbfdfb;margin:10px 0}
+.update-entry time{display:block;color:#637168;font-size:12px;font-weight:700;margin-bottom:4px}
+.update-entry h3{font-size:15px;color:#174b32;margin:0 0 5px}
+.update-entry p{font-size:13px;color:#34483b;margin:0;line-height:1.5}
+
 </style>
 </head>
 <body>
@@ -99,6 +106,7 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
   <button class="btn secondary" type="button" id="showPoliciesBtn">📚 Policies &amp; Procedures</button>
   <button class="btn secondary" type="button" id="showRepairsMoreBtn">🛠️ Repair Requests</button>
   <button class="btn secondary" type="button" id="showTruckMoreBtn">🚒 Monthly Truck Check</button>
+  <button class="btn secondary" type="button" id="showUpdatesBtn">🆕 App Updates / What’s New</button>
  </div></section>
 </section>
 <div class="notice" id="reportPrivacyNotice"><strong>Privacy:</strong> This form does not save or transmit reports. Information stays in this browser tab while you complete it. Generate a PDF and distribute it through your department's approved process. Close or clear the form when finished. Do not leave patient information on a shared device.</div>
@@ -303,6 +311,17 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 </section>
 
 
+
+<section id="updatesSection" class="hidden">
+ <div class="panel">
+  <h2>🆕 App Updates / What’s New</h2>
+  <p>See what has recently changed in the PVWC app. New entries will be added here as app improvements are released.</p>
+  <article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Interactive App Tour added</h3><p>Members can now select App Tour on the Home dashboard for a guided walkthrough of the main sections, what they do, and how to use them. The tour can be started again at any time.</p></article>
+  <article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Dashboard outlines improved</h3><p>Dashboard cards and Quick Access buttons now have more defined borders to make each section easier to distinguish.</p></article>
+  <article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Green-and-white department theme restored</h3><p>The original PVWC green-and-white appearance and department branding were restored for a cleaner, consistent look.</p></article>
+ </div>
+</section>
+
 <section id="policiesSection" class="hidden"><div class="panel"><h2>Policies and Procedures</h2><p>This section is restricted while the department draft is being completed.</p><div class="field"><label for="policyAccessPin">Policy access password</label><input id="policyAccessPin" type="password" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="Enter password"></div><div class="actions"><button class="btn primary" type="button" id="unlockPoliciesBtn">Unlock Policies</button></div><p id="policyAccessMessage" class="status-message" role="status" aria-live="polite"></p></div></section>
 
 <div class="footer">PVWC Fire Department • Incident reports are completed and distributed by department personnel.</div>
@@ -329,7 +348,7 @@ const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSect
 $("date").value=new Date().toISOString().slice(0,10);
 $("reviewdate").value=new Date().toISOString().slice(0,10);
 function updateType(){Object.values(sections).forEach(id=>$(id).classList.add("hidden"));const id=sections[$("type").value];if(id)$(id).classList.remove("hidden")}
-function showForm(which){if(which!=="policies")lockPolicies();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":which==="more"?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
+function showForm(which){if(which!=="policies")lockPolicies();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":which==="more"?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
@@ -338,6 +357,7 @@ $("showCalendarBtn").addEventListener("click",()=>showForm("calendar"));
 $("showPoliciesBtn").addEventListener("click",()=>showForm("policies"));
 $("showRepairsMoreBtn").addEventListener("click",()=>showForm("repairs"));
 $("showTruckMoreBtn").addEventListener("click",()=>showForm("truck"));
+$("showUpdatesBtn").addEventListener("click",()=>showForm("updates"));
 $("navHome").addEventListener("click",()=>showForm("home"));
 $("navCalendar").addEventListener("click",()=>showForm("calendar"));
 $("navPersonnel").addEventListener("click",()=>showForm("status"));

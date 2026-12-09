@@ -102,6 +102,7 @@ const app = http.createServer(async (req, res) => {
     return send(res, 200, { html: POLICY_HTML }, origin);
   }
   try {
+    if (req.method === "GET" && isUniformOrders) return send(res, 405, { error: "Method not allowed" }, origin);
     if (req.method === "GET") {
       if (!redis.isReady) return send(res, 503, { error: "Shared department storage is starting. Try again shortly." }, origin);
       if (isRepairs) {

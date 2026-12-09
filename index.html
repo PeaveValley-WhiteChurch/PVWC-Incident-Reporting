@@ -771,7 +771,6 @@ $("pdfBtn").addEventListener("click",async()=>{
   console.error("PDF generation failed",error);
  }finally{btn.disabled=false;btn.textContent="Download PDF";}
 });
-});
 
 $("truckPdfBtn").addEventListener("click",async()=>{
  const form=$("truckForm");if(!form.reportValidity())return;

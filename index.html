@@ -735,7 +735,7 @@ async function buildPdf(formEl){
  const rows=[];
  formEl.querySelectorAll(".panel").forEach(panel=>{
   if(panel.classList.contains("hidden"))return;
-  const heading=panel.querySelector("h2")?.textContent?.trim();if(heading)rows.push({text:heading,kind:"heading"});
+  const headingEl=panel.querySelector("h2");const headingClone=headingEl?.cloneNode(true);headingClone?.querySelectorAll('[aria-hidden="true"]').forEach(icon=>icon.remove());const heading=headingClone?.textContent?.trim();if(heading)rows.push({text:heading,kind:"heading"});
   panel.querySelectorAll(".field").forEach(field=>{
    if(field.classList.contains("hidden"))return;
    const control=field.querySelector("input:not([type=file]),select,textarea");if(!control)return;

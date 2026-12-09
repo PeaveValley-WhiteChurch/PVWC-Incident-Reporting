@@ -73,7 +73,8 @@ const app = http.createServer(async (req, res) => {
   const isRepairs = url.pathname === "/api/repairs";
   const isPolicyVerify = url.pathname === "/api/policies/verify";
   const isPolicyContent = url.pathname === "/api/policies";
-  if (url.pathname !== "/api/status" && !isCalendar && !isRepairs && !isPolicyVerify && !isPolicyContent) return send(res, 404, { error: "Not found" }, origin);
+  const isUniformOrders = url.pathname === "/api/uniform-orders";
+  if (url.pathname !== "/api/status" && !isCalendar && !isRepairs && !isPolicyVerify && !isPolicyContent && !isUniformOrders) return send(res, 404, { error: "Not found" }, origin);
   if (origin && origin !== ORIGIN) return send(res, 403, { error: "Origin not allowed" }, origin);
   if (isPolicyVerify) {
     if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" }, origin);
@@ -129,6 +130,34 @@ const app = http.createServer(async (req, res) => {
     if (!redis.isReady) return send(res, 503, { error: "Shared status storage is starting. Try again shortly." }, origin);
     const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
     const body = await readBody(req);
+    if (isUniformOrders) {
+      const UNIFORM_ORDER_KEY = "pvwc:uniform-orders";
+      let orders = [];
+      const savedOrders = await redis.get(UNIFORM_ORDER_KEY);
+      if (savedOrders) { try { const parsed = JSON.parse(savedOrders); if (Array.isArray(parsed)) orders = parsed; } catch {} }
+      if (body.action === "list") {
+        if (!pinMatches(body.pin)) {
+          if (!rateAllowed("uniform-orders:" + ip)) return send(res, 429, { error: "Too many incorrect attempts. Try again later." }, origin);
+          return send(res, 401, { error: "Incorrect department password." }, origin);
+        }
+        return send(res, 200, { orders }, origin);
+      }
+      if (body.action !== "create") return send(res, 400, { error: "Invalid uniform order action." }, origin);
+      if (!rateAllowed("uniform-submit:" + ip)) return send(res, 429, { error: "Too many submissions. Please try again later." }, origin);
+      const { member, unitNumber, items } = body;
+      const allowedItems = ["Uniform Snapback Hat", "Uniform Fitted Hat", "Uniform T-Shirt", "Long Sleeve Shirt", "Uniform Pants", "Uniform Hoodie", "Uniform Jacket"];
+      if (typeof member !== "string" || !member.trim() || member.trim().length > 80 ||
+          typeof unitNumber !== "string" || !unitNumber.trim() || unitNumber.trim().length > 40 ||
+          !Array.isArray(items) || items.length < 1 || items.length > allowedItems.length ||
+          items.some(item => !item || !allowedItems.includes(item.name) || typeof item.size !== "string" || !item.size.trim() || item.size.trim().length > 30 || !Number.isInteger(item.quantity) || item.quantity < 1 || item.quantity > 20) ||
+          new Set(items.map(item => item.name)).size !== items.length)
+        return send(res, 400, { error: "Please enter your name, unit number, and a size and quantity for each selected item." }, origin);
+      if (orders.length >= 500) return send(res, 400, { error: "The uniform order list has reached its limit. Contact department leadership." }, origin);
+      const order = { id: randomUUID(), member: member.trim(), unitNumber: unitNumber.trim(), items: items.map(item => ({ name: item.name, size: item.size.trim(), quantity: item.quantity })), createdAt: new Date().toISOString() };
+      orders.unshift(order);
+      await redis.set(UNIFORM_ORDER_KEY, JSON.stringify(orders));
+      return send(res, 201, { success: true, orderId: order.id }, origin);
+    }
     if (!pinMatches(body.pin)) {
       if (!rateAllowed(ip)) return send(res, 429, { error: "Too many incorrect attempts. Try again later." }, origin);
       return send(res, 401, { error: "Incorrect department passcode." }, origin);

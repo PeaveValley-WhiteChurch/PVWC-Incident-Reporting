@@ -313,12 +313,12 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 
 
 <section id="updatesSection" class="hidden">
- <div class="panel">
+ <div class="panel" id="updatesLockPanel">
   <h2>🆕 App Updates / What’s New</h2>
-  <p>See what has recently changed in the PVWC app. New entries will be added here as app improvements are released.</p>
-  <article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Interactive App Tour added</h3><p>Members can now select App Tour on the Home dashboard for a guided walkthrough of the main sections, what they do, and how to use them. The tour can be started again at any time.</p></article>
-  <article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Dashboard outlines improved</h3><p>Dashboard cards and Quick Access buttons now have more defined borders to make each section easier to distinguish.</p></article>
-  <article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Green-and-white department theme restored</h3><p>The original PVWC green-and-white appearance and department branding were restored for a cleaner, consistent look.</p></article>
+  <p>This section is password protected. Enter the department password to view app updates.</p>
+  <div class="field"><label for="updatesAccessPin">Department password</label><input id="updatesAccessPin" type="password" autocomplete="off" maxlength="32" placeholder="Enter department password"></div>
+  <div class="actions"><button class="btn primary" type="button" id="unlockUpdatesBtn">Unlock App Updates</button></div>
+  <p id="updatesAccessMessage" class="status-message" role="status" aria-live="polite"></p>
  </div>
 </section>
 
@@ -348,7 +348,7 @@ const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSect
 $("date").value=new Date().toISOString().slice(0,10);
 $("reviewdate").value=new Date().toISOString().slice(0,10);
 function updateType(){Object.values(sections).forEach(id=>$(id).classList.add("hidden"));const id=sections[$("type").value];if(id)$(id).classList.remove("hidden")}
-function showForm(which){if(which!=="policies")lockPolicies();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":which==="more"?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
+function showForm(which){if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":which==="more"?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
@@ -357,7 +357,7 @@ $("showCalendarBtn").addEventListener("click",()=>showForm("calendar"));
 $("showPoliciesBtn").addEventListener("click",()=>showForm("policies"));
 $("showRepairsMoreBtn").addEventListener("click",()=>showForm("repairs"));
 $("showTruckMoreBtn").addEventListener("click",()=>showForm("truck"));
-$("showUpdatesBtn").addEventListener("click",()=>showForm("updates"));
+$("showUpdatesBtn").addEventListener("click",openUpdates);
 $("navHome").addEventListener("click",()=>showForm("home"));
 $("navCalendar").addEventListener("click",()=>showForm("calendar"));
 $("navPersonnel").addEventListener("click",()=>showForm("status"));
@@ -371,6 +371,28 @@ $("deficienciesCard").addEventListener("click",()=>toggleDashboardCard("deficien
 async function refreshDashboard(){try{await Promise.all([loadUnitStatus(),loadCalendar(),loadRepairs()]);const units=latestUnitStatuses||{};const apparatus=APPARATUS_UNITS.map(unit=>({unit,status:units[unit]?.status||"Available"}));const inService=apparatus.filter(item=>!["Out Of Service","Unavailable"].includes(item.status));const onCall=UNIT_NAMES.filter(unit=>(units[unit]?.status||"Available")==="On a Call");$("trucksCount").textContent=inService.length;$("callsCount").textContent=onCall.length;$("trucksDetails").innerHTML=inService.length?"<ul>"+inService.map(item=>"<li>"+item.unit+" — "+item.status+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No apparatus currently in service.</span>";$("callsDetails").innerHTML=onCall.length?"<ul>"+onCall.map(unit=>"<li>"+unit+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No units currently marked on a call.</span>";const upcoming=(calendarEvents||[]).filter(event=>event.date>=localCalendarDate()).sort((a,b)=>(a.date+(a.startTime||"23:59")).localeCompare(b.date+(b.startTime||"23:59")));$("eventsCount").textContent=upcoming.length;$("eventsSummary").textContent=upcoming.length?upcoming[0].title+" • "+calendarDate(upcoming[0].date):"No upcoming events scheduled";$("eventsDetails").innerHTML=upcoming.length?"<ul>"+upcoming.slice(0,5).map(event=>"<li>"+event.title+" — "+calendarDate(event.date)+" ("+event.type+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No upcoming events or training.</span>";const open=(repairRequests||[]).filter(item=>!["Completed","Declined"].includes(item.status));$("deficienciesCount").textContent=open.length;$("deficienciesDetails").innerHTML=open.length?"<ul>"+open.slice(0,8).map(item=>"<li>"+item.asset+(item.item?" — "+item.item:"")+" ("+item.status+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No outstanding repair requests.</span>";$("dashboardUpdated").textContent="Live operational information • updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}catch(error){$("dashboardUpdated").textContent="Some live dashboard information is temporarily unavailable.";}}
 const POLICY_API="https://pvwc-unit-status-live.onrender.com/api/policies";
 let policyAccessToken="";
+function renderUpdatesLock(){
+ $("updatesSection").innerHTML='<div class="panel"><h2>🆕 App Updates / What’s New</h2><p>This section is password protected. Enter the department password to view app updates.</p><div class="field"><label for="updatesAccessPin">Department password</label><input id="updatesAccessPin" type="password" autocomplete="off" maxlength="32" placeholder="Enter department password"></div><div class="actions"><button class="btn primary" type="button" id="unlockUpdatesBtn">Unlock App Updates</button></div><p id="updatesAccessMessage" class="status-message" role="status" aria-live="polite"></p></div>';
+ $("unlockUpdatesBtn").addEventListener("click",unlockUpdates);
+ $("updatesAccessPin").addEventListener("keydown",event=>{if(event.key==="Enter")unlockUpdates();});
+}
+function openUpdates(){renderUpdatesLock();showForm("updates");}
+function lockUpdates(){renderUpdatesLock();}
+async function unlockUpdates(){
+ const pin=$("updatesAccessPin").value;
+ if(!pin){$("updatesAccessMessage").textContent="Enter the department password.";return;}
+ const button=$("unlockUpdatesBtn");button.disabled=true;button.textContent="Verifying…";
+ try{
+  const verify=await fetch(POLICY_API+"/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin})});
+  const result=await verify.json();
+  if(!verify.ok)throw new Error(result.error||"Password verification failed.");
+  $("updatesSection").innerHTML=`<div class="actions" style="position:static"><button class="btn secondary" type="button" id="lockUpdatesBtn">Lock App Updates</button></div><div class="panel"><h2>🆕 App Updates / What’s New</h2><p>See what has recently changed in the PVWC app. New entries will be added here as app improvements are released.</p><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Interactive App Tour added</h3><p>Members can now select App Tour on the Home dashboard for a guided walkthrough of the main sections, what they do, and how to use them. The tour can be started again at any time.</p></article><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Dashboard outlines improved</h3><p>Dashboard cards and Quick Access buttons now have more defined borders to make each section easier to distinguish.</p></article><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Green-and-white department theme restored</h3><p>The original PVWC green-and-white appearance and department branding were restored for a cleaner, consistent look.</p></article></div>`;
+  $("lockUpdatesBtn").addEventListener("click",lockUpdates);
+ }catch(error){
+  $("updatesAccessMessage").textContent=error.message;
+  button.disabled=false;button.textContent="Unlock App Updates";
+ }
+}
 function renderPolicyLock(){
  $("policiesSection").innerHTML="<div class=\"panel\"><h2>Policies and Procedures</h2><p>This section is restricted while the department draft is being completed.</p><div class=\"field\"><label for=\"policyAccessPin\">Policy access password</label><input id=\"policyAccessPin\" type=\"password\" inputmode=\"numeric\" autocomplete=\"off\" maxlength=\"32\" placeholder=\"Enter password\"></div><div class=\"actions\"><button class=\"btn primary\" type=\"button\" id=\"unlockPoliciesBtn\">Unlock Policies</button></div><p id=\"policyAccessMessage\" class=\"status-message\" role=\"status\" aria-live=\"polite\"></p></div>";
  $("unlockPoliciesBtn").addEventListener("click",unlockPolicies);

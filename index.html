@@ -180,7 +180,7 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 <div class="field full"><label for="signature">Officer signature (type full name)</label><input id="signature"></div>
 <div class="field"><label for="reviewdate">Review date</label><input id="reviewdate" type="date"></div>
 </div></section>
-<section class="panel"><h2>Report delivery</h2><label class="checkrow"><input id="emailReport" type="checkbox"> Also email a copy of this PDF to the department</label><small class="help">Optional. If left unchecked, the report will only be downloaded when you select Download PDF. Email recipient: pvwcfpd@gmail.com.</small></section><div class="actions"><button class="btn primary" type="button" id="pdfBtn">Download PDF</button><button class="btn secondary" type="button" id="printBtn">Print Report</button><button class="btn secondary" type="button" id="clearBtn">Clear form</button></div><div id="pdfStatus" role="status" aria-live="polite" style="font-size:13px;color:#236642;margin:8px 2px"></div>
+<section class="panel"><h2>Report delivery</h2><p class="help">Choose how to distribute this completed report. Email is sent only when you select Submit PDF by Email. Recipient: pvwcfpd@gmail.com.</p></section><div class="actions"><button class="btn primary" type="button" id="pdfBtn">Download PDF</button><button class="btn secondary" type="button" id="emailPdfBtn">Submit PDF by Email</button><button class="btn secondary" type="button" id="printBtn">Print Report</button><button class="btn secondary" type="button" id="clearBtn">Clear form</button></div><div id="pdfStatus" role="status" aria-live="polite" style="font-size:13px;color:#236642;margin:8px 2px"></div>
 </form>
 
 <form id="truckForm" class="hidden">
@@ -768,21 +768,30 @@ async function emailReportPdf(blob,filename){
 }
 $("pdfBtn").addEventListener("click",async()=>{
  if(!$("reportForm").reportValidity())return;
- const btn=$("pdfBtn"),status=$("pdfStatus"),emailSelected=$("emailReport").checked;btn.disabled=true;btn.textContent="Preparing PDF…";
+ const btn=$("pdfBtn"),status=$("pdfStatus");btn.disabled=true;btn.textContent="Preparing PDF…";
  try{
   const blob=await buildPdf($("reportForm"));const safe=($("number").value.trim()||$("date").value||"Report").replace(/[^a-z0-9_-]/gi,"-");
   const filename=`PVWC-Incident-${safe}.pdf`;
   const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=filename;a.style.display="none";document.body.append(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),120000);
-  if(emailSelected){
-   status.textContent="PDF downloaded. Sending the optional email copy…";
-   await emailReportPdf(blob,filename);
-   status.textContent="PDF downloaded and emailed to pvwcfpd@gmail.com.";
-  }else status.textContent="PDF generated. Check your Downloads folder.";
+  status.textContent="PDF generated. Check your Downloads folder.";
+ }catch(error){status.textContent="PDF could not be generated. Please try again.";console.error("Report PDF generation failed");}
+ finally{btn.disabled=false;btn.textContent="Download PDF";}
+});
+$("emailPdfBtn").addEventListener("click",async()=>{
+ if(!$("reportForm").reportValidity())return;
+ if(!confirm("Email this completed incident report PDF to pvwcfpd@gmail.com? Only continue if department policy authorizes sending this report by email."))return;
+ const btn=$("emailPdfBtn"),status=$("pdfStatus");btn.disabled=true;btn.textContent="Preparing email…";
+ try{
+  const blob=await buildPdf($("reportForm"));const safe=($("number").value.trim()||$("date").value||"Report").replace(/[^a-z0-9_-]/gi,"-");
+  const filename=`PVWC-Incident-${safe}.pdf`;
+  status.textContent="Sending the completed PDF to pvwcfpd@gmail.com…";
+  await emailReportPdf(blob,filename);
+  status.textContent="Report PDF emailed successfully to pvwcfpd@gmail.com.";
  }catch(error){
-  status.textContent=error.message==="Email delivery is not configured yet."? "PDF downloaded, but email delivery is not configured yet. You can still print or email the downloaded PDF manually." : "PDF downloaded if generation completed, but the email could not be sent. You can still print or email the downloaded PDF manually.";
-  console.error("Optional report email failed");
- }finally{btn.disabled=false;btn.textContent="Download PDF";}
+  status.textContent=error.message||"Email could not be sent. Download or print the PDF instead.";
+  console.error("Report email failed");
+ }finally{btn.disabled=false;btn.textContent="Submit PDF by Email";}
 });
 
 $("truckPdfBtn").addEventListener("click",async()=>{

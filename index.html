@@ -71,6 +71,8 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 @media print{.tour-start,.tour-spotlight,.tour-card{display:none!important}}
 
 
+/* Keep incident report actions at the end of the form, not sticky over fields */
+#reportForm>.actions{position:static;bottom:auto;z-index:auto;background:transparent;padding:18px 0 8px;margin:18px 0 8px}
 /* Help dialog for emailing a downloaded incident PDF */
 .email-help-backdrop{position:fixed;inset:0;z-index:10010;display:grid;place-items:center;padding:14px;background:rgba(10,22,14,.68)}
 .email-help-card{width:min(100%,560px);max-height:min(86vh,760px);overflow:auto;background:#fff;border:2px solid #b9cbbf;border-radius:15px;padding:18px;box-shadow:0 12px 40px #0005;color:#17231b}

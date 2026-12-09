@@ -74,8 +74,44 @@ const app = http.createServer(async (req, res) => {
   const isPolicyVerify = url.pathname === "/api/policies/verify";
   const isPolicyContent = url.pathname === "/api/policies";
   const isUniformOrders = url.pathname === "/api/uniform-orders";
-  if (url.pathname !== "/api/status" && !isCalendar && !isRepairs && !isPolicyVerify && !isPolicyContent && !isUniformOrders) return send(res, 404, { error: "Not found" }, origin);
+  const isReportEmail = url.pathname === "/api/report-email";
+  if (url.pathname !== "/api/status" && !isCalendar && !isRepairs && !isPolicyVerify && !isPolicyContent && !isUniformOrders && !isReportEmail) return send(res, 404, { error: "Not found" }, origin);
   if (origin && origin !== ORIGIN) return send(res, 403, { error: "Origin not allowed" }, origin);
+  if (isReportEmail) {
+    if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" }, origin);
+    if (!process.env.RESEND_API_KEY || !process.env.RESEND_FROM_EMAIL) return send(res, 503, { error: "Email delivery is not configured yet." }, origin);
+    try {
+      let raw = "";
+      for await (const chunk of req) {
+        raw += chunk.toString("utf8");
+        if (raw.length > 7 * 1024 * 1024) return send(res, 413, { error: "PDF is too large to email. Download it and send it manually." }, origin);
+      }
+      const body = JSON.parse(raw || "{}");
+      if (typeof body.pdfBase64 !== "string" || body.pdfBase64.length < 100 || body.pdfBase64.length > 6 * 1024 * 1024 || !/^[A-Za-z0-9+/]+={0,2}$/.test(body.pdfBase64)) return send(res, 400, { error: "A valid PDF attachment is required." }, origin);
+      if (typeof body.filename !== "string" || !/^PVWC-Incident-[A-Za-z0-9_-]{1,80}\.pdf$/.test(body.filename)) return send(res, 400, { error: "Invalid report filename." }, origin);
+      const pdf = Buffer.from(body.pdfBase64, "base64");
+      if (pdf.subarray(0, 5).toString("ascii") !== "%PDF-") return send(res, 400, { error: "The attachment is not a valid PDF." }, origin);
+      const resend = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { "Authorization": "Bearer " + process.env.RESEND_API_KEY, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: process.env.RESEND_FROM_EMAIL,
+          to: ["pvwcfpd@gmail.com"],
+          subject: "PVWC Fire Department Incident Report",
+          text: "A department incident report PDF was submitted through the PVWC reporting app. Handle the attachment according to department privacy and records procedures.",
+          attachments: [{ filename: body.filename, content: pdf.toString("base64") }]
+        })
+      });
+      if (!resend.ok) {
+        const detail = await resend.text();
+        console.error("Report email provider rejected the request:", resend.status, detail.slice(0, 300));
+        return send(res, 502, { error: "The email provider could not send the report. The PDF has still been downloaded." }, origin);
+      }
+      return send(res, 200, { ok: true, sent: true }, origin);
+    } catch {
+      return send(res, 400, { error: "Unable to process the report email. The PDF can still be downloaded." }, origin);
+    }
+  }
   if (isPolicyVerify) {
     if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" }, origin);
     if (!POLICY_HTML || !POLICY_PIN) return send(res, 503, { error: "Policy access is not configured." }, origin);

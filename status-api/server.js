@@ -143,7 +143,17 @@ const app = http.createServer(async (req, res) => {
         }
         return send(res, 200, { orders }, origin);
       }
-      if (body.action === "delete") {\n        if (!pinMatches(body.pin)) {\n          if (!rateAllowed("uniform-orders:" + ip)) return send(res, 429, { error: "Too many incorrect attempts. Try again later." }, origin);\n          return send(res, 401, { error: "Incorrect department password." }, origin);\n        }\n        if (typeof body.id !== "string" || !orders.some(order => order.id === body.id)) return send(res, 404, { error: "Uniform request not found." }, origin);\n        orders = orders.filter(order => order.id !== body.id);\n        await redis.set(UNIFORM_ORDER_KEY, JSON.stringify(orders));\n        return send(res, 200, { success: true, orders }, origin);\n      }\n      if (body.action !== "create") return send(res, 400, { error: "Invalid uniform order action." }, origin);
+      if (body.action === "delete") {
+        if (!pinMatches(body.pin)) {
+          if (!rateAllowed("uniform-orders:" + ip)) return send(res, 429, { error: "Too many incorrect attempts. Try again later." }, origin);
+          return send(res, 401, { error: "Incorrect department password." }, origin);
+        }
+        if (typeof body.id !== "string" || !orders.some(order => order.id === body.id)) return send(res, 404, { error: "Uniform request not found." }, origin);
+        orders = orders.filter(order => order.id !== body.id);
+        await redis.set(UNIFORM_ORDER_KEY, JSON.stringify(orders));
+        return send(res, 200, { success: true, orders }, origin);
+      }
+      if (body.action !== "create") return send(res, 400, { error: "Invalid uniform order action." }, origin);
       if (!rateAllowed("uniform-submit:" + ip)) return send(res, 429, { error: "Too many submissions. Please try again later." }, origin);
       const { member, unitNumber, items } = body;
       const allowedItems = ["Uniform Snapback Hat", "Uniform Fitted Hat", "Uniform T-Shirt", "Long Sleeve Shirt", "Uniform Pants", "Uniform Hoodie", "Uniform Jacket"];

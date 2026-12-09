@@ -723,7 +723,14 @@ const printTextareas=[];
 window.addEventListener("beforeprint",()=>{document.querySelectorAll("#reportForm textarea,#truckForm textarea").forEach(el=>{const out=document.createElement("div");out.className="print-value";out.textContent=el.value||" ";el.insertAdjacentElement("afterend",out);printTextareas.push(out)})});
 window.addEventListener("afterprint",()=>{printTextareas.splice(0).forEach(el=>el.remove())});
 $("attachments").addEventListener("change",e=>{photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];$("photoList").replaceChildren();Array.from(e.target.files||[]).forEach(file=>{if(!file.type.startsWith("image/"))return;const url=URL.createObjectURL(file);photoUrls.push(url);const img=document.createElement("img");img.src=url;img.alt="Attached incident photo";$("photoList").append(img)})});
-function pdfEscape(value){return String(value).normalize("NFKD").replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,"-").replace(/[^\x20-\xFF]/g,"?").replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");}
+function pdfEscape(value){
+ const symbols={" ":" ","•":"-","·":"-","°":" degrees","×":" x ","÷":" / ","±":"+/-","←":" <- ","→":" -> ","↑":" up ","↓":" down ","✓":"[yes]","✔":"[yes]","✗":"[no]","✘":"[no]","…":"...","‘":"'","’":"'","“":'"',"”":'"',"–":"-","—":"-","‑":"-","­":"-"};
+ let text=String(value).normalize("NFKD").replace(/[\u0300-\u036f]/g,"");
+ text=Array.from(text,ch=>symbols[ch]??ch).join("");
+ // Built-in PDF fonts have a limited character set; use readable ASCII fallbacks.
+ text=text.replace(/[^\x20-\x7E]/g,"");
+ return text.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+}
 async function buildPdf(formEl){
  const rows=[];
  formEl.querySelectorAll(".panel").forEach(panel=>{

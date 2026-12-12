@@ -164,12 +164,13 @@ const app = http.createServer(async (req, res) => {
       const savedCalls = await redis.get(ACTIVE_CALLS_KEY);
       let calls = [];
       if (savedCalls) { try { const parsed = JSON.parse(savedCalls); if (Array.isArray(parsed)) calls = parsed; } catch {} }
+      if (body.action === "list") return send(res, 200, { calls }, origin);
       if (!pinMatches(body.pin)) {
         if (!rateAllowed("active-calls:" + ip)) return send(res, 429, { error: "Too many incorrect attempts. Try again later." }, origin);
         return send(res, 401, { error: "Incorrect department passcode." }, origin);
       }
+      if (body.action === "verify") return send(res, 200, { success: true }, origin);
       const CALL_TYPES = ["MVA", "Medical Call", "Brush Fire", "Structure Fire", "Grass / Field Fire", "Vehicle Fire", "Alarm", "Rescue / Entrapment", "Hazmat", "Public Assist", "Other"];
-      if (body.action === "list") return send(res, 200, { calls }, origin);
       if (body.action === "create") {
         if (!rateAllowed("active-call-create:" + ip)) return send(res, 429, { error: "Too many updates. Please try again later." }, origin);
         if (typeof body.type !== "string" || !CALL_TYPES.includes(body.type) ||

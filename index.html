@@ -684,6 +684,61 @@ $("activeCallAdminToggle").addEventListener("click",()=>{$("activeCallAdminPanel
 $("unlockActiveCallAdminBtn").addEventListener("click",unlockActiveCallAdmin);
 $("cancelActiveCallEditBtn").addEventListener("click",cancelActiveCallEdit);
 $("addActiveCallBtn").addEventListener("click",addActiveCall);
+let pullRefreshStartY=0,pullRefreshDistance=0,pullRefreshRunning=false;
+const pullRefreshIndicator=document.createElement("div");
+pullRefreshIndicator.id="pullRefreshIndicator";
+pullRefreshIndicator.setAttribute("role","status");
+pullRefreshIndicator.setAttribute("aria-live","polite");
+pullRefreshIndicator.textContent="↓ Pull to refresh";
+document.body.appendChild(pullRefreshIndicator);
+const pullRefreshStyle=document.createElement("style");
+pullRefreshStyle.textContent="#pullRefreshIndicator{position:fixed;z-index:10020;top:env(safe-area-inset-top,0px);left:50%;transform:translate(-50%,-130%);padding:9px 16px;border:1px solid #b9cbbf;border-radius:0 0 12px 12px;background:#fff;color:#174b32;font:750 13px system-ui;box-shadow:0 3px 12px #173e2420;transition:transform .15s;pointer-events:none}#pullRefreshIndicator.visible{transform:translate(-50%,0)}#pullRefreshIndicator.refreshing{background:#174b32;color:#fff}";
+document.head.appendChild(pullRefreshStyle);
+function currentRefreshView(){
+ if(!$("homeDashboard").classList.contains("hidden"))return "home";
+ if(!$("statusBoard").classList.contains("hidden"))return "status";
+ if(!$("calendarSection").classList.contains("hidden"))return "calendar";
+ if(!$("repairsSection").classList.contains("hidden"))return "repairs";
+ if(!$("moreSection").classList.contains("hidden"))return "more";
+ return "other";
+}
+async function refreshCurrentView(){
+ if(pullRefreshRunning)return;
+ pullRefreshRunning=true;
+ pullRefreshIndicator.textContent="Refreshing…";
+ pullRefreshIndicator.classList.add("visible","refreshing");
+ try{
+  const view=currentRefreshView();
+  if(view==="home")await refreshDashboard();
+  else if(view==="status")await loadUnitStatus();
+  else if(view==="calendar")await loadCalendar();
+  else if(view==="repairs")await loadRepairs();
+  else if(view==="more")await refreshDashboard();
+  else {await refreshDashboard();}
+  pullRefreshIndicator.textContent="✓ Updated";
+ }catch(error){pullRefreshIndicator.textContent="Couldn't refresh. Try again.";}
+ finally{setTimeout(()=>{pullRefreshIndicator.classList.remove("visible","refreshing");pullRefreshRunning=false;},850);}
+}
+document.addEventListener("touchstart",event=>{
+ if(event.touches.length!==1||window.scrollY>0||pullRefreshRunning)return;
+ const target=event.target;
+ if(target.closest("input,textarea,select,button,[contenteditable=true],.quick-dispatch-overlay,.email-help-backdrop,.tour-card"))return;
+ pullRefreshStartY=event.touches[0].clientY;
+ pullRefreshDistance=0;
+},{passive:true});
+document.addEventListener("touchmove",event=>{
+ if(!pullRefreshStartY||window.scrollY>0||pullRefreshRunning)return;
+ const delta=event.touches[0].clientY-pullRefreshStartY;
+ if(delta<=0){pullRefreshDistance=0;return;}
+ pullRefreshDistance=delta;
+ if(delta>12){pullRefreshIndicator.classList.add("visible");pullRefreshIndicator.classList.remove("refreshing");pullRefreshIndicator.textContent=delta>=85?"↑ Release to refresh":"↓ Pull to refresh";}
+},{passive:true});
+document.addEventListener("touchend",()=>{
+ if(pullRefreshDistance>=85)refreshCurrentView();
+ else pullRefreshIndicator.classList.remove("visible");
+ pullRefreshStartY=0;pullRefreshDistance=0;
+},{passive:true});
+document.addEventListener("touchcancel",()=>{pullRefreshStartY=0;pullRefreshDistance=0;pullRefreshIndicator.classList.remove("visible");},{passive:true});
 async function refreshDashboard(){try{await Promise.all([loadUnitStatus(),loadCalendar(),loadRepairs()]);loadActiveCalls();const units=latestUnitStatuses||{};const apparatus=APPARATUS_UNITS.map(unit=>({unit,status:units[unit]?.status||"Available"}));const inService=apparatus.filter(item=>!["Out Of Service","Unavailable"].includes(item.status));const onCall=UNIT_NAMES.filter(unit=>(units[unit]?.status||"Available")==="On a Call");$("trucksCount").textContent=inService.length;$("callsCount").textContent=onCall.length;$("trucksDetails").innerHTML=inService.length?"<ul>"+inService.map(item=>"<li>"+item.unit+" — "+item.status+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No apparatus currently in service.</span>";$("callsDetails").innerHTML=onCall.length?"<ul>"+onCall.map(unit=>"<li>"+unit+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No units currently marked on a call.</span>";const upcoming=(calendarEvents||[]).filter(event=>event.date>=localCalendarDate()).sort((a,b)=>(a.date+(a.startTime||"23:59")).localeCompare(b.date+(b.startTime||"23:59")));$("eventsCount").textContent=upcoming.length;$("eventsSummary").textContent=upcoming.length?upcoming[0].title+" • "+calendarDate(upcoming[0].date):"No upcoming events scheduled";$("eventsDetails").innerHTML=upcoming.length?"<ul>"+upcoming.slice(0,5).map(event=>"<li>"+event.title+" — "+calendarDate(event.date)+" ("+event.type+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No upcoming events or training.</span>";const open=(repairRequests||[]).filter(item=>!["Completed","Declined"].includes(item.status));$("deficienciesCount").textContent=open.length;$("deficienciesDetails").innerHTML=open.length?"<ul>"+open.slice(0,8).map(item=>"<li>"+item.asset+(item.item?" — "+item.item:"")+" ("+item.status+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No outstanding repair requests.</span>";$("dashboardUpdated").textContent="Live operational information • updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}catch(error){$("dashboardUpdated").textContent="Some live dashboard information is temporarily unavailable.";}}
 const POLICY_API="https://pvwc-unit-status-live.onrender.com/api/policies";
 let policyAccessToken="";

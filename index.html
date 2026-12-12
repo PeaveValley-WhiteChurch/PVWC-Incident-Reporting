@@ -90,10 +90,41 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 .update-entry h3{font-size:15px;color:#174b32;margin:0 0 5px}
 .update-entry p{font-size:13px;color:#34483b;margin:0;line-height:1.5}
 
+
+#memberLoginOverlay{position:fixed;inset:0;z-index:9999;background:#f3f6f3;display:grid;place-items:center;padding:20px}#memberLoginOverlay .login-card{width:min(100%,420px);background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 12px 40px #173e2420}#memberLoginOverlay h2{margin:0 0 8px;color:var(--green)}#memberLoginOverlay p{color:var(--muted);font-size:14px}#memberLoginError{color:var(--red);font-size:13px;margin-top:10px}#memberSession{font-size:12px;color:#d8e9dc;margin-top:8px}#memberSession button{margin-left:8px;border:1px solid #cfe3d3;border-radius:7px;padding:4px 8px;background:transparent;color:white;font:inherit}#activityList{display:grid;gap:7px;margin-top:12px}.activity-entry{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;background:#f3f7f4;border:1px solid var(--line);border-radius:8px;font-size:13px}.activity-entry time{color:var(--muted);text-align:right}
 </style>
 </head>
 <body>
-<header><div class="brand-logo"><img src="logo.svg?v=17" alt="PVWCFD Report System"></div><h1>PVWC Fire Department</h1><p>Department Operations &amp; Reporting</p></header>
+<div id="memberLoginOverlay">
+ <div class="login-card">
+  <div class="brand-logo"><img src="logo.svg?v=17" alt="PVWCFD Report System" style="width:76px;height:auto;display:block;margin:0 auto 12px"></div>
+  <h2>Department Member Sign-In</h2>
+  <p>Enter your assigned unit number to access the PVWC app.</p>
+  <form id="memberLoginForm">
+   <label for="memberUnitLogin">Unit number</label>
+   <select id="memberUnitLogin" required>
+    <option value="">Select your unit number</option>
+    <option value="1601">1601</option>
+    <option value="1605">1605</option>
+    <option value="1606">1606</option>
+    <option value="1610">1610</option>
+    <option value="1611">1611</option>
+    <option value="1613">1613</option>
+    <option value="1615">1615</option>
+    <option value="1616">1616</option>
+    <option value="1619">1619</option>
+    <option value="1622">1622</option>
+    <option value="1623">1623</option>
+    <option value="1627">1627</option>
+    <option value="1680">1680</option>
+    <option value="1681">1681</option>
+   </select>
+   <button class="btn primary" id="memberLoginBtn" type="submit" style="width:100%;margin-top:14px">Sign In</button>
+   <div id="memberLoginError" role="alert"></div>
+  </form>
+ </div>
+</div>
+<header><div class="brand-logo"><img src="logo.svg?v=17" alt="PVWCFD Report System"></div><h1>PVWC Fire Department</h1><p>Department Operations &amp; Reporting</p><div id="memberSession" class="hidden"></div></header>
 <main>
 <div class="department-contact" id="reportContact"><strong>PEACE VALLEY–WHITE CHURCH FIRE DEPARTMENT</strong>Official Department Incident Report<br><b>After downloading the completed PDF, email the report to:</b><br><a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a></div>
 
@@ -336,7 +367,14 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 <div class="grid"><div class="field"><label for="statusPin">Department passcode</label><input id="statusPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Enter department passcode"></div></div>
 <div class="actions"><button class="btn primary" type="button" id="unlockStatusBtn">Unlock Editing</button></div>
 </div>
-<div id="statusUnlocked" class="hidden"><p>Editing is unlocked on this device.</p><button class="btn secondary" type="button" id="lockStatusBtn">Lock Editing</button></div>
+<div id="statusUnlocked" class="hidden"><p>Editing is unlocked on this device.</p><button class="btn secondary" type="button" id="lockStatusBtn">Lock Editing</button>
+<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+ <h3 style="margin:0 0 8px;color:var(--green)">Member Login Activity</h3>
+ <p class="help">Recent app sign-ins by unit number and time.</p>
+ <button class="btn secondary" type="button" id="loadActivityBtn">View Login Activity</button>
+ <div id="activityMessage" class="status-message" aria-live="polite"></div>
+ <div id="activityList"></div>
+</div></div>
 </section>
 </section>
 
@@ -397,6 +435,22 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 <script>
 (function(){
 const $=id=>document.getElementById(id);
+const ACTIVITY_API="https://pvwc-unit-status-live.onrender.com/api/activity";
+const MEMBER_SESSION_KEY="pvwc-member-session";
+const memberSession=()=>{try{return JSON.parse(sessionStorage.getItem(MEMBER_SESSION_KEY)||"null")}catch{return null}};
+function showMemberSession(){
+ const session=memberSession(),overlay=$("memberLoginOverlay"),label=$("memberSession");
+ if(session?.unitNumber){overlay.classList.add("hidden");label.classList.remove("hidden");label.textContent="Signed in: "+session.unitNumber;const out=document.createElement("button");out.type="button";out.textContent="Sign Out";out.addEventListener("click",()=>{sessionStorage.removeItem(MEMBER_SESSION_KEY);location.reload()});label.append(out);}
+ else{overlay.classList.remove("hidden");label.classList.add("hidden");}
+}
+$("memberLoginForm").addEventListener("submit",async event=>{
+ event.preventDefault();const unitNumber=$("memberUnitLogin").value,button=$("memberLoginBtn"),error=$("memberLoginError");
+ if(!unitNumber)return;button.disabled=true;button.textContent="Signing In…";error.textContent="";
+ try{const response=await fetch(ACTIVITY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"login",unitNumber})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to sign in.");sessionStorage.setItem(MEMBER_SESSION_KEY,JSON.stringify({unitNumber:data.unitNumber}));showMemberSession();}
+ catch(e){error.textContent=e.message||"Unable to sign in. Try again.";}
+ finally{button.disabled=false;button.textContent="Sign In";}
+});
+showMemberSession();
 const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSection","Patient / Medical Incident":"medicalSection","General Incident":"generalSection"};
 $("date").value=new Date().toISOString().slice(0,10);
 $("reviewdate").value=new Date().toISOString().slice(0,10);
@@ -577,6 +631,14 @@ async function unlockUnitStatus(){
  catch(error){$("statusMessage").textContent=error.message;$("statusPin").select();}
  finally{button.disabled=false;button.textContent="Unlock Editing";}
 }
+async function loadActivityLog(){
+ const box=$("activityList"),message=$("activityMessage"),button=$("loadActivityBtn");box.replaceChildren();message.textContent="Loading login activity…";button.disabled=true;
+ try{const response=await fetch(ACTIVITY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"list",pin:departmentPin})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load activity.");
+ if(!Array.isArray(data.entries)||!data.entries.length){message.textContent="No member sign-ins recorded yet.";return;}
+ data.entries.slice(0,100).forEach(entry=>{const row=document.createElement("div");row.className="activity-entry";const unit=document.createElement("strong");unit.textContent="Unit "+entry.unitNumber;const time=document.createElement("time");time.textContent=new Date(entry.loggedAt).toLocaleString();row.append(unit,time);box.append(row);});message.textContent="Showing the 100 most recent sign-ins.";
+ }catch(e){message.textContent=e.message||"Unable to load activity.";}finally{button.disabled=false;}
+}
+$("loadActivityBtn").addEventListener("click",loadActivityLog);
 function lockUnitStatus(){departmentPin="";$("statusPin").value="";$("statusLocked").classList.remove("hidden");$("statusUnlocked").classList.add("hidden");document.querySelectorAll(".status-editor").forEach(el=>el.classList.add("hidden"));$("statusMessage").textContent="Editing is locked.";}
 async function saveUnitStatus(unit){
  if(!departmentPin)return;

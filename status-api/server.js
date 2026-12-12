@@ -11,6 +11,7 @@ const KEY = "pvwc:unit-status";
 const CALENDAR_KEY = "pvwc:department-calendar";
 const REPAIRS_KEY = "pvwc:repair-requests";
 const ACTIVITY_KEY = "pvwc:app-login-activity";
+const ACTIVE_CALLS_KEY = "pvwc:active-calls";
 const REPAIR_PRIORITIES = ["Routine", "Needs Attention", "Urgent", "Out of Service"];
 const REPAIR_STATUSES = ["Submitted", "Under Review", "Parts / Service Ordered", "In Progress", "Completed", "Declined"];
 const POLICY_PIN = process.env.POLICIES_PIN || "";
@@ -76,7 +77,8 @@ const app = http.createServer(async (req, res) => {
   const isPolicyContent = url.pathname === "/api/policies";
   const isUniformOrders = url.pathname === "/api/uniform-orders";
   const isActivity = url.pathname === "/api/activity";
-  if (url.pathname !== "/api/status" && !isCalendar && !isRepairs && !isPolicyVerify && !isPolicyContent && !isUniformOrders && !isActivity) return send(res, 404, { error: "Not found" }, origin);
+  const isActiveCalls = url.pathname === "/api/active-calls";
+  if (url.pathname !== "/api/status" && !isCalendar && !isRepairs && !isPolicyVerify && !isPolicyContent && !isUniformOrders && !isActivity && !isActiveCalls) return send(res, 404, { error: "Not found" }, origin);
   if (origin && origin !== ORIGIN) return send(res, 403, { error: "Origin not allowed" }, origin);
   if (isPolicyVerify) {
     if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" }, origin);
@@ -157,6 +159,36 @@ const app = http.createServer(async (req, res) => {
         return send(res, 200, { entries }, origin);
       }
       return send(res, 400, { error: "Invalid activity action." }, origin);
+    }
+    if (isActiveCalls) {
+      const savedCalls = await redis.get(ACTIVE_CALLS_KEY);
+      let calls = [];
+      if (savedCalls) { try { const parsed = JSON.parse(savedCalls); if (Array.isArray(parsed)) calls = parsed; } catch {} }
+      if (!pinMatches(body.pin)) {
+        if (!rateAllowed("active-calls:" + ip)) return send(res, 429, { error: "Too many incorrect attempts. Try again later." }, origin);
+        return send(res, 401, { error: "Incorrect department passcode." }, origin);
+      }
+      const CALL_TYPES = ["MVA", "Medical Call", "Brush Fire", "Structure Fire", "Grass / Field Fire", "Vehicle Fire", "Alarm", "Rescue / Entrapment", "Hazmat", "Public Assist", "Other"];
+      if (body.action === "list") return send(res, 200, { calls }, origin);
+      if (body.action === "create") {
+        if (!rateAllowed("active-call-create:" + ip)) return send(res, 429, { error: "Too many updates. Please try again later." }, origin);
+        if (typeof body.type !== "string" || !CALL_TYPES.includes(body.type) ||
+            typeof body.units !== "string" || !body.units.trim() || body.units.trim().length > 240 ||
+            typeof (body.notes ?? "") !== "string" || (body.notes ?? "").length > 500)
+          return send(res, 400, { error: "Choose a valid call type and enter responding units. Notes must be 500 characters or fewer." }, origin);
+        if (calls.length >= 50) return send(res, 400, { error: "The active call list is full. Remove completed calls first." }, origin);
+        const call = { id: randomUUID(), type: body.type, units: body.units.trim(), notes: (body.notes || "").trim(), createdAt: new Date().toISOString() };
+        calls.unshift(call);
+        await redis.set(ACTIVE_CALLS_KEY, JSON.stringify(calls));
+        return send(res, 201, { success: true, calls }, origin);
+      }
+      if (body.action === "delete") {
+        if (typeof body.id !== "string" || !calls.some(call => call.id === body.id)) return send(res, 404, { error: "Active call not found." }, origin);
+        calls = calls.filter(call => call.id !== body.id);
+        await redis.set(ACTIVE_CALLS_KEY, JSON.stringify(calls));
+        return send(res, 200, { success: true, calls }, origin);
+      }
+      return send(res, 400, { error: "Invalid active call action." }, origin);
     }
     if (isUniformOrders) {
       const UNIFORM_ORDER_KEY = "pvwc:uniform-orders";

@@ -183,6 +183,43 @@ const app = http.createServer(async (req, res) => {
         await redis.set(ACTIVE_CALLS_KEY, JSON.stringify(calls));
         return send(res, 201, { success: true, calls }, origin);
       }
+      if (body.action === "edit") {
+        if (typeof body.id !== "string" || !CALL_TYPES.includes(body.type) ||
+            !Array.isArray(body.units) || body.units.length < 1 || body.units.length > UNITS.length ||
+            body.units.some(unit => !UNITS.includes(unit)) || new Set(body.units).size !== body.units.length ||
+            typeof (body.notes ?? "") !== "string" || (body.notes ?? "").length > 500)
+          return send(res, 400, { error: "Choose a valid call type, at least one responding unit, and notes no longer than 500 characters." }, origin);
+        if (!rateAllowed("active-call-edit:" + ip)) return send(res, 429, { error: "Too many updates. Please try again later." }, origin);
+        const index = calls.findIndex(call => call.id === body.id);
+        if (index < 0) return send(res, 404, { error: "Active call not found." }, origin);
+        const call = calls[index], oldUnits = Array.isArray(call.dispatchedUnits) ? call.dispatchedUnits : [];
+        const previousStatuses = { ...(call.previousStatuses || {}) };
+        let state = defaultState();
+        const savedStatus = await redis.get(KEY);
+        if (savedStatus) { try { const parsed = JSON.parse(savedStatus); for (const unit of UNITS) if (parsed[unit] && STATUSES.includes(parsed[unit].status)) state[unit] = parsed[unit]; } catch {} }
+        const now = new Date().toISOString();
+        if (oldUnits.length) {
+          for (const unit of oldUnits.filter(unit => !body.units.includes(unit))) {
+            const original = previousStatuses[unit];
+            const otherCalls = calls.filter(other => other.id !== call.id && Array.isArray(other.dispatchedUnits) && other.dispatchedUnits.includes(unit));
+            if (otherCalls.length) {
+              for (const other of otherCalls) { if (!other.previousStatuses) other.previousStatuses = {}; if (STATUSES.includes(original)) other.previousStatuses[unit] = original; }
+            } else if (STATUSES.includes(original) && state[unit]?.status === "On a Call") state[unit] = { status: original, updatedAt: now };
+            delete previousStatuses[unit];
+          }
+          for (const unit of body.units.filter(unit => !oldUnits.includes(unit))) {
+            const other = calls.find(item => item.id !== call.id && Array.isArray(item.dispatchedUnits) && item.dispatchedUnits.includes(unit) && STATUSES.includes(item.previousStatuses?.[unit]));
+            previousStatuses[unit] = other ? other.previousStatuses[unit] : (state[unit]?.status || "Available");
+            state[unit] = { status: "On a Call", updatedAt: now };
+          }
+          for (const unit of body.units) if (oldUnits.includes(unit) && state[unit]?.status !== "On a Call") state[unit] = { status: "On a Call", updatedAt: now };
+          call.dispatchedUnits = [...body.units];
+          call.previousStatuses = previousStatuses;
+        }
+        call.type = body.type; call.units = body.units.join(", "); call.notes = (body.notes || "").trim(); call.updatedAt = now;
+        await Promise.all([redis.set(KEY, JSON.stringify(state)), redis.set(ACTIVE_CALLS_KEY, JSON.stringify(calls))]);
+        return send(res, 200, { success: true, calls, units: state }, origin);
+      }
       if (body.action === "delete") {
         if (typeof body.id !== "string") return send(res, 404, { error: "Active call not found." }, origin);
         const removedCall = calls.find(call => call.id === body.id);

@@ -184,10 +184,31 @@ const app = http.createServer(async (req, res) => {
         return send(res, 201, { success: true, calls }, origin);
       }
       if (body.action === "delete") {
-        if (typeof body.id !== "string" || !calls.some(call => call.id === body.id)) return send(res, 404, { error: "Active call not found." }, origin);
+        if (typeof body.id !== "string") return send(res, 404, { error: "Active call not found." }, origin);
+        const removedCall = calls.find(call => call.id === body.id);
+        if (!removedCall) return send(res, 404, { error: "Active call not found." }, origin);
         calls = calls.filter(call => call.id !== body.id);
-        await redis.set(ACTIVE_CALLS_KEY, JSON.stringify(calls));
-        return send(res, 200, { success: true, calls }, origin);
+        let state = defaultState();
+        const savedStatus = await redis.get(KEY);
+        if (savedStatus) { try { const parsed = JSON.parse(savedStatus); for (const unit of UNITS) if (parsed[unit] && STATUSES.includes(parsed[unit].status)) state[unit] = parsed[unit]; } catch {} }
+        const previousStatuses = removedCall.previousStatuses && typeof removedCall.previousStatuses === "object" ? removedCall.previousStatuses : {};
+        const removedUnits = Array.isArray(removedCall.dispatchedUnits) ? removedCall.dispatchedUnits : [];
+        const now = new Date().toISOString();
+        for (const unit of removedUnits) {
+          if (!UNITS.includes(unit) || !previousStatuses[unit] || !STATUSES.includes(previousStatuses[unit])) continue;
+          const stillOnAnotherCall = calls.some(call => Array.isArray(call.dispatchedUnits) && call.dispatchedUnits.includes(unit));
+          if (stillOnAnotherCall) {
+            // Carry the original pre-dispatch status forward until the last overlapping call is cleared.
+            for (const call of calls) if (Array.isArray(call.dispatchedUnits) && call.dispatchedUnits.includes(unit)) {
+              if (!call.previousStatuses || typeof call.previousStatuses !== "object") call.previousStatuses = {};
+              call.previousStatuses[unit] = previousStatuses[unit];
+            }
+          } else if (state[unit]?.status === "On a Call") {
+            state[unit] = { status: previousStatuses[unit], updatedAt: now };
+          }
+        }
+        await Promise.all([redis.set(KEY, JSON.stringify(state)), redis.set(ACTIVE_CALLS_KEY, JSON.stringify(calls))]);
+        return send(res, 200, { success: true, calls, units: state }, origin);
       }
       return send(res, 400, { error: "Invalid active call action." }, origin);
     }
@@ -247,8 +268,13 @@ const app = http.createServer(async (req, res) => {
       if (savedCalls) { try { const parsed = JSON.parse(savedCalls); if (Array.isArray(parsed)) calls = parsed; } catch {} }
       if (calls.length >= 50) return send(res, 400, { error: "The active call list is full. Remove completed calls first." }, origin);
       const now = new Date().toISOString();
-      body.units.forEach(unit => { state[unit] = { status: "On a Call", updatedAt: now }; });
-      const call = { id: randomUUID(), type: body.type, units: body.units.join(", "), notes: (body.notes || "").trim(), createdAt: now };
+      const previousStatuses = {};
+      body.units.forEach(unit => {
+        const existingCall = calls.find(call => Array.isArray(call.dispatchedUnits) && call.dispatchedUnits.includes(unit) && call.previousStatuses && STATUSES.includes(call.previousStatuses[unit]));
+        previousStatuses[unit] = existingCall ? existingCall.previousStatuses[unit] : (state[unit]?.status || "Available");
+        state[unit] = { status: "On a Call", updatedAt: now };
+      });
+      const call = { id: randomUUID(), type: body.type, units: body.units.join(", "), dispatchedUnits: [...body.units], previousStatuses, notes: (body.notes || "").trim(), createdAt: now };
       calls.unshift(call);
       await Promise.all([redis.set(KEY, JSON.stringify(state)), redis.set(ACTIVE_CALLS_KEY, JSON.stringify(calls))]);
       return send(res, 201, { success: true, units: state, calls, call }, origin);

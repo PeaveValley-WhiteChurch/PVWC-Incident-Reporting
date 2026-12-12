@@ -234,6 +234,25 @@ const app = http.createServer(async (req, res) => {
       return send(res, 401, { error: "Incorrect department passcode." }, origin);
     }
     if (body.action === "verify") return send(res, 200, { success: true }, origin);
+    if (body.action === "dispatch") {
+      const CALL_TYPES = ["MVA", "Medical Call", "Brush Fire", "Structure Fire", "Grass / Field Fire", "Vehicle Fire", "Alarm", "Rescue / Entrapment", "Hazmat", "Public Assist", "Other"];
+      if (!CALL_TYPES.includes(body.type) || !Array.isArray(body.units) || body.units.length < 1 || body.units.length > UNITS.length ||
+          body.units.some(unit => !UNITS.includes(unit)) || new Set(body.units).size !== body.units.length ||
+          typeof (body.notes ?? "") !== "string" || (body.notes ?? "").length > 500)
+        return send(res, 400, { error: "Choose a valid call type, at least one valid responding unit, and notes no longer than 500 characters." }, origin);
+      if (!rateAllowed("dispatch:" + ip)) return send(res, 429, { error: "Too many dispatch updates. Please try again later." }, origin);
+      const [savedStatus, savedCalls] = await Promise.all([redis.get(KEY), redis.get(ACTIVE_CALLS_KEY)]);
+      let state = defaultState(), calls = [];
+      if (savedStatus) { try { const parsed = JSON.parse(savedStatus); for (const unit of UNITS) if (parsed[unit] && STATUSES.includes(parsed[unit].status)) state[unit] = parsed[unit]; } catch {} }
+      if (savedCalls) { try { const parsed = JSON.parse(savedCalls); if (Array.isArray(parsed)) calls = parsed; } catch {} }
+      if (calls.length >= 50) return send(res, 400, { error: "The active call list is full. Remove completed calls first." }, origin);
+      const now = new Date().toISOString();
+      body.units.forEach(unit => { state[unit] = { status: "On a Call", updatedAt: now }; });
+      const call = { id: randomUUID(), type: body.type, units: body.units.join(", "), notes: (body.notes || "").trim(), createdAt: now };
+      calls.unshift(call);
+      await Promise.all([redis.set(KEY, JSON.stringify(state)), redis.set(ACTIVE_CALLS_KEY, JSON.stringify(calls))]);
+      return send(res, 201, { success: true, units: state, calls, call }, origin);
+    }
     if (isRepairs) {
       let savedRequests = await redis.get(REPAIRS_KEY);
       let requests = [];

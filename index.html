@@ -92,6 +92,28 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 
 
 #memberLoginOverlay{position:fixed;inset:0;z-index:9999;background:#f3f6f3;display:grid;place-items:center;padding:20px}#memberLoginOverlay .login-card{width:min(100%,420px);background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 12px 40px #173e2420}#memberLoginOverlay h2{margin:0 0 8px;color:var(--green)}#memberLoginOverlay p{color:var(--muted);font-size:14px}#memberLoginError{color:var(--red);font-size:13px;margin-top:10px}#memberSession{font-size:12px;color:#d8e9dc;margin-top:8px}#memberSession button{margin-left:8px;border:1px solid #cfe3d3;border-radius:7px;padding:4px 8px;background:transparent;color:white;font:inherit}#activityList{display:grid;gap:7px;margin-top:12px}.activity-entry{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;background:#f3f7f4;border:1px solid var(--line);border-radius:8px;font-size:13px}.activity-entry time{color:var(--muted);text-align:right}
+
+/* Compact dashboard header and active call information */
+.system-strip{padding:8px 13px;gap:10px;min-height:54px}
+.system-check{width:32px;height:32px;flex-basis:32px;font-size:19px}
+.system-copy strong{font-size:16px}.system-copy span{font-size:12px}
+.active-call-panel{padding:15px;margin:0}
+.active-call-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.active-call-heading h2{margin:0;color:var(--green);font-size:19px}
+.active-call-live{font-size:11px;font-weight:750;color:#236642;background:#e8f5e9;border-radius:20px;padding:5px 9px}
+.active-call-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+.active-call-form .field{margin:0}.active-call-form .field:nth-child(3){grid-column:1/-1}
+.active-call-form textarea{min-height:62px}
+.active-call-form button{align-self:end}
+.active-calls-list{display:grid;gap:9px;margin-top:12px}
+.active-call-entry{border:1px solid #c2d1c6;border-left:5px solid #236642;border-radius:10px;padding:11px 12px;background:#fbfdfb}
+.active-call-entry h3{margin:0 0 4px;font-size:16px;font-weight:850;color:#173e24}
+.active-call-entry .call-units{font-size:12px;color:#53645a;margin-bottom:6px}
+.active-call-entry p{font-size:13px;line-height:1.45;margin:0;color:#34483b;white-space:pre-wrap}
+.active-call-entry .call-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px}
+.active-call-entry time{font-size:11px;color:#637168}
+.active-call-entry button{font-size:12px;padding:7px 10px}
+@media(max-width:600px){.active-call-form{grid-template-columns:1fr}.active-call-form .field:nth-child(3){grid-column:auto}.active-call-form button{width:100%}}
 </style>
 </head>
 <body>
@@ -129,6 +151,19 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 <div class="department-contact" id="reportContact"><strong>PEACE VALLEY–WHITE CHURCH FIRE DEPARTMENT</strong>Official Department Incident Report<br><b>After downloading the completed PDF, email the report to:</b><br><a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a></div>
 
 <section id="homeDashboard" class="dashboard" aria-label="Department dashboard">
+ <section class="panel active-call-panel" id="activeCallPanel">
+ <div class="active-call-heading"><h2>Active Call Info</h2><span class="active-call-live">Operational updates</span></div>
+ <div class="active-call-form">
+  <div class="field"><label for="activeCallType">Call Type</label><select id="activeCallType"><option value="">Select call type</option><option>MVA</option><option>Medical Call</option><option>Brush Fire</option><option>Structure Fire</option><option>Grass / Field Fire</option><option>Vehicle Fire</option><option>Alarm</option><option>Rescue / Entrapment</option><option>Hazmat</option><option>Public Assist</option><option>Other</option></select></div>
+  <div class="field"><label for="activeCallUnits">Responding Unit Numbers</label><input id="activeCallUnits" type="text" maxlength="240" placeholder="Example: 1601, 1606, Engine, Tanker"></div>
+  <div class="field"><label for="activeCallNotes">Additional Operational Notes</label><textarea id="activeCallNotes" rows="2" maxlength="500" placeholder="Enter scene / response information only. Do not enter patient-identifying or protected medical information."></textarea></div>
+  <div class="field"><label for="activeCallPin">Department passcode</label><input id="activeCallPin" type="password" autocomplete="off" maxlength="32" placeholder="Required to post or remove a call"></div>
+  <button class="btn primary" type="button" id="addActiveCallBtn">Add Active Call</button>
+ </div>
+ <div id="activeCallsMessage" class="status-message" role="status" aria-live="polite">Enter the department passcode to load active calls.</div>
+ <div id="activeCallsList" class="active-calls-list"></div>
+</section>
+
  <div class="system-strip"><div class="system-check" aria-hidden="true">✓</div><div class="system-copy"><strong>Department Dashboard</strong><span id="dashboardUpdated">Live operational information • updates automatically</span></div><button class="tour-start" type="button" id="startTourBtn">ⓘ App Tour</button></div>
  <div class="dashboard-grid">
   <button class="dash-card red" type="button" id="trucksCard" aria-expanded="false"><span class="dash-top"><span class="dash-title">Trucks in Service</span><span class="dash-number" id="trucksCount">—</span></span><span class="dash-sub">Tap to view apparatus status</span><span class="dash-details" id="trucksDetails"></span></button>
@@ -441,6 +476,7 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 (function(){
 const $=id=>document.getElementById(id);
 const ACTIVITY_API="https://pvwc-unit-status-live.onrender.com/api/activity";
+const ACTIVE_CALLS_API="https://pvwc-unit-status-live.onrender.com/api/active-calls";
 const MEMBER_SESSION_KEY="pvwc-member-session";
 const memberSession=()=>{try{return JSON.parse(sessionStorage.getItem(MEMBER_SESSION_KEY)||"null")}catch{return null}};
 function showMemberSession(){
@@ -481,7 +517,36 @@ $("trucksCard").addEventListener("click",()=>toggleDashboardCard("trucksCard"));
 $("callsCard").addEventListener("click",()=>toggleDashboardCard("callsCard"));
 $("eventsCard").addEventListener("click",()=>toggleDashboardCard("eventsCard"));
 $("deficienciesCard").addEventListener("click",()=>toggleDashboardCard("deficienciesCard"));
-async function refreshDashboard(){try{await Promise.all([loadUnitStatus(),loadCalendar(),loadRepairs()]);const units=latestUnitStatuses||{};const apparatus=APPARATUS_UNITS.map(unit=>({unit,status:units[unit]?.status||"Available"}));const inService=apparatus.filter(item=>!["Out Of Service","Unavailable"].includes(item.status));const onCall=UNIT_NAMES.filter(unit=>(units[unit]?.status||"Available")==="On a Call");$("trucksCount").textContent=inService.length;$("callsCount").textContent=onCall.length;$("trucksDetails").innerHTML=inService.length?"<ul>"+inService.map(item=>"<li>"+item.unit+" — "+item.status+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No apparatus currently in service.</span>";$("callsDetails").innerHTML=onCall.length?"<ul>"+onCall.map(unit=>"<li>"+unit+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No units currently marked on a call.</span>";const upcoming=(calendarEvents||[]).filter(event=>event.date>=localCalendarDate()).sort((a,b)=>(a.date+(a.startTime||"23:59")).localeCompare(b.date+(b.startTime||"23:59")));$("eventsCount").textContent=upcoming.length;$("eventsSummary").textContent=upcoming.length?upcoming[0].title+" • "+calendarDate(upcoming[0].date):"No upcoming events scheduled";$("eventsDetails").innerHTML=upcoming.length?"<ul>"+upcoming.slice(0,5).map(event=>"<li>"+event.title+" — "+calendarDate(event.date)+" ("+event.type+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No upcoming events or training.</span>";const open=(repairRequests||[]).filter(item=>!["Completed","Declined"].includes(item.status));$("deficienciesCount").textContent=open.length;$("deficienciesDetails").innerHTML=open.length?"<ul>"+open.slice(0,8).map(item=>"<li>"+item.asset+(item.item?" — "+item.item:"")+" ("+item.status+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No outstanding repair requests.</span>";$("dashboardUpdated").textContent="Live operational information • updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}catch(error){$("dashboardUpdated").textContent="Some live dashboard information is temporarily unavailable.";}}
+
+const activeCallTypes=["MVA","Medical Call","Brush Fire","Structure Fire","Grass / Field Fire","Vehicle Fire","Alarm","Rescue / Entrapment","Hazmat","Public Assist","Other"];
+function activeCallPin(){return $("activeCallPin").value.trim();}
+async function loadActiveCalls(){
+ const list=$("activeCallsList"),message=$("activeCallsMessage"),pin=activeCallPin();list.replaceChildren();
+ if(!pin){message.textContent="Enter the department passcode to load active calls.";return;}
+ message.textContent="Loading active calls…";
+ try{const response=await fetch(ACTIVE_CALLS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"list",pin})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load active calls.");
+ if(!data.calls?.length){message.textContent="No active calls are currently listed.";return;}
+ data.calls.forEach(call=>{const card=document.createElement("article");card.className="active-call-entry";const title=document.createElement("h3");title.textContent=call.type;const units=document.createElement("div");units.className="call-units";units.textContent="Responding units: "+call.units;card.append(title,units);if(call.notes){const notes=document.createElement("p");notes.textContent=call.notes;card.append(notes);}const meta=document.createElement("div");meta.className="call-meta";const time=document.createElement("time");time.textContent="Added "+new Date(call.createdAt).toLocaleString();const del=document.createElement("button");del.type="button";del.className="btn secondary";del.textContent="Delete — Completed / Cancelled";del.addEventListener("click",()=>deleteActiveCall(call.id));meta.append(time,del);card.append(meta);list.append(card);});
+ message.textContent=data.calls.length+" active call"+(data.calls.length===1?"":"s")+" listed.";
+ }catch(error){message.textContent=error.message||"Unable to load active calls.";}
+}
+async function addActiveCall(){
+ const type=$("activeCallType").value,units=$("activeCallUnits").value.trim(),notes=$("activeCallNotes").value.trim(),pin=activeCallPin(),button=$("addActiveCallBtn");
+ if(!type||!units||!pin){$("activeCallsMessage").textContent="Select a call type, enter responding unit numbers, and enter the department passcode.";return;}
+ button.disabled=true;
+ try{const response=await fetch(ACTIVE_CALLS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",type,units,notes,pin})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to add active call.");$("activeCallType").value="";$("activeCallUnits").value="";$("activeCallNotes").value="";await loadActiveCalls();}
+ catch(error){$("activeCallsMessage").textContent=error.message||"Unable to add active call.";}
+ finally{button.disabled=false;}
+}
+async function deleteActiveCall(id){
+ if(!confirm("Remove this call from Active Call Info? Use this when the call is completed or cancelled."))return;
+ try{const response=await fetch(ACTIVE_CALLS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete",id,pin:activeCallPin()})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to remove active call.");await loadActiveCalls();}
+ catch(error){$("activeCallsMessage").textContent=error.message||"Unable to remove active call.";}
+}
+$("addActiveCallBtn").addEventListener("click",addActiveCall);
+$("activeCallPin").addEventListener("change",loadActiveCalls);
+
+async function refreshDashboard(){try{await Promise.all([loadUnitStatus(),loadCalendar(),loadRepairs()]);loadActiveCalls();const units=latestUnitStatuses||{};const apparatus=APPARATUS_UNITS.map(unit=>({unit,status:units[unit]?.status||"Available"}));const inService=apparatus.filter(item=>!["Out Of Service","Unavailable"].includes(item.status));const onCall=UNIT_NAMES.filter(unit=>(units[unit]?.status||"Available")==="On a Call");$("trucksCount").textContent=inService.length;$("callsCount").textContent=onCall.length;$("trucksDetails").innerHTML=inService.length?"<ul>"+inService.map(item=>"<li>"+item.unit+" — "+item.status+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No apparatus currently in service.</span>";$("callsDetails").innerHTML=onCall.length?"<ul>"+onCall.map(unit=>"<li>"+unit+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No units currently marked on a call.</span>";const upcoming=(calendarEvents||[]).filter(event=>event.date>=localCalendarDate()).sort((a,b)=>(a.date+(a.startTime||"23:59")).localeCompare(b.date+(b.startTime||"23:59")));$("eventsCount").textContent=upcoming.length;$("eventsSummary").textContent=upcoming.length?upcoming[0].title+" • "+calendarDate(upcoming[0].date):"No upcoming events scheduled";$("eventsDetails").innerHTML=upcoming.length?"<ul>"+upcoming.slice(0,5).map(event=>"<li>"+event.title+" — "+calendarDate(event.date)+" ("+event.type+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No upcoming events or training.</span>";const open=(repairRequests||[]).filter(item=>!["Completed","Declined"].includes(item.status));$("deficienciesCount").textContent=open.length;$("deficienciesDetails").innerHTML=open.length?"<ul>"+open.slice(0,8).map(item=>"<li>"+item.asset+(item.item?" — "+item.item:"")+" ("+item.status+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No outstanding repair requests.</span>";$("dashboardUpdated").textContent="Live operational information • updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}catch(error){$("dashboardUpdated").textContent="Some live dashboard information is temporarily unavailable.";}}
 const POLICY_API="https://pvwc-unit-status-live.onrender.com/api/policies";
 let policyAccessToken="";
 function renderUpdatesLock(){

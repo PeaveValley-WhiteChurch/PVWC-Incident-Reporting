@@ -120,6 +120,21 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 .active-call-form textarea{min-height:48px}
 @media(max-width:600px){.active-call-form{grid-template-columns:1fr}.active-call-form .field:nth-child(3){grid-column:auto}}
 .active-call-form .field:nth-child(3){grid-column:auto}.active-call-form button{width:100%}}
+.quick-dispatch-open{position:absolute;left:12px;top:12px;z-index:5;background:#fff;color:#174b32;border:2px solid #cfe3d3;border-radius:9px;padding:9px 13px;font-weight:850;font-size:13px;box-shadow:0 2px 8px #0003}
+.quick-dispatch-overlay{position:fixed;inset:0;z-index:10000;background:#f3f7f4;overflow-y:auto;padding:16px}
+.quick-dispatch-screen{max-width:760px;margin:0 auto;padding:18px;background:#fff;border:2px solid #236642;border-top:7px solid #236642;border-radius:14px;box-shadow:0 8px 30px #173e2422}
+.quick-dispatch-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:18px}
+.quick-dispatch-top h2{margin:3px 0;font-size:25px;color:#174b32}.quick-dispatch-top p,.quick-dispatch-hint{margin:4px 0;color:#53645a;font-size:13px}
+.quick-dispatch-kicker{font-size:10px;letter-spacing:1.5px;font-weight:900;color:#34734e}
+.quick-dispatch-login{display:flex;align-items:end;gap:10px;padding:14px;background:#f2f7f3;border:1px solid #c2d1c6;border-radius:10px}
+.quick-dispatch-login .field{flex:1;margin:0}.quick-dispatch-section{margin:14px 0;padding:14px;background:#f8fbf8;border:1px solid #c8d8cd;border-radius:10px}
+.quick-dispatch-section h3{margin:0 0 12px;color:#174b32;font-size:16px}
+.quick-dispatch-units{display:grid;gap:14px}.quick-dispatch-units>div>strong{display:block;margin-bottom:8px;color:#174b32}
+.quick-dispatch-unit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px}
+.quick-dispatch-unit-grid label{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #c2d1c6;border-radius:8px;background:white;font-weight:750;font-size:13px;min-height:42px}
+.quick-dispatch-unit-grid input{width:18px;height:18px;margin:0;accent-color:#174b32;flex:0 0 18px}
+.quick-dispatch-submit{width:100%;min-height:48px;font-size:15px;font-weight:900}#quickDispatchMessage{margin-top:10px}
+@media(max-width:600px){.quick-dispatch-open{left:8px;top:8px;padding:7px 9px;font-size:12px}.quick-dispatch-overlay{padding:8px}.quick-dispatch-screen{padding:12px}.quick-dispatch-top{flex-direction:column}.quick-dispatch-login{align-items:stretch;flex-direction:column}.quick-dispatch-login button{width:100%}}
 </style>
 </head>
 <body>
@@ -152,8 +167,23 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
   </form>
  </div>
 </div>
-<header><div class="brand-logo"><img src="logo.svg?v=17" alt="PVWCFD Report System"></div><h1>PVWC Fire Department</h1><p>Department Operations &amp; Reporting</p><div id="memberSession" class="hidden"></div></header>
+<header><button type="button" id="quickDispatchOpen" class="quick-dispatch-open">⚡ Quick Dispatch</button><div class="brand-logo"><img src="logo.svg?v=17" alt="PVWCFD Report System"></div><h1>PVWC Fire Department</h1><p>Department Operations &amp; Reporting</p><div id="memberSession" class="hidden"></div></header>
 <main>
+<section id="quickDispatchOverlay" class="quick-dispatch-overlay hidden" aria-label="Quick dispatch">
+ <div class="quick-dispatch-screen">
+  <div class="quick-dispatch-top"><div><span class="quick-dispatch-kicker">PVWCFD ADMIN</span><h2>Quick Dispatch</h2><p>Update the status board and active call information together.</p></div><button type="button" id="quickDispatchClose" class="btn secondary">Back to Dashboard</button></div>
+  <div id="quickDispatchLogin" class="quick-dispatch-login"><div class="field"><label for="quickDispatchPassword">Department admin passcode</label><input id="quickDispatchPassword" type="password" autocomplete="off" maxlength="32" placeholder="Enter passcode"></div><button type="button" class="btn primary" id="quickDispatchUnlock">Unlock Quick Dispatch</button></div>
+  <div id="quickDispatchForm" class="hidden">
+   <div class="quick-dispatch-section"><h3>1. Call information</h3><div class="field"><label for="quickDispatchType">Call type</label><select id="quickDispatchType"><option value="">Select call type</option><option>MVA</option><option>Medical Call</option><option>Brush Fire</option><option>Structure Fire</option><option>Grass / Field Fire</option><option>Vehicle Fire</option><option>Alarm</option><option>Rescue / Entrapment</option><option>Hazmat</option><option>Public Assist</option><option>Other</option></select></div><div class="field"><label for="quickDispatchNotes">Operational notes (optional)</label><textarea id="quickDispatchNotes" rows="2" maxlength="500" placeholder="Operational information only. Do not enter patient-identifying or protected medical information."></textarea></div></div>
+   <div class="quick-dispatch-section"><h3>2. Select responding units</h3><p class="quick-dispatch-hint">Every selected unit will automatically change to <strong>On a Call</strong> on the status board.</p><div class="quick-dispatch-units">
+    <div><strong>Apparatus</strong><div class="quick-dispatch-unit-grid"><label><input type="checkbox" value="Engine"> Engine</label><label><input type="checkbox" value="Tanker"> Tanker</label><label><input type="checkbox" value="Brush Truck 1"> Brush Truck 1</label><label><input type="checkbox" value="Brush Truck 2"> Brush Truck 2</label></div></div>
+    <div><strong>Personnel</strong><div class="quick-dispatch-unit-grid"><label><input type="checkbox" value="POV-1601"> POV-1601</label><label><input type="checkbox" value="POV-1605"> POV-1605</label><label><input type="checkbox" value="POV-1606"> POV-1606</label><label><input type="checkbox" value="POV-1610"> POV-1610</label><label><input type="checkbox" value="POV-1611"> POV-1611</label><label><input type="checkbox" value="POV-1613"> POV-1613</label><label><input type="checkbox" value="POV-1615"> POV-1615</label><label><input type="checkbox" value="POV-1616"> POV-1616</label><label><input type="checkbox" value="POV-1619"> POV-1619</label><label><input type="checkbox" value="POV-1622"> POV-1622</label><label><input type="checkbox" value="POV-1623"> POV-1623</label><label><input type="checkbox" value="POV-1627"> POV-1627</label><label><input type="checkbox" value="POV-1680"> POV-1680</label><label><input type="checkbox" value="POV-1681"> POV-1681</label></div></div>
+   </div></div>
+   <button type="button" id="quickDispatchSubmit" class="btn primary quick-dispatch-submit">Dispatch Selected Units &amp; Post Call</button>
+  </div>
+  <div id="quickDispatchMessage" class="status-message" role="status" aria-live="polite"></div>
+ </div>
+</section>
 <div class="department-contact" id="reportContact"><strong>PEACE VALLEY–WHITE CHURCH FIRE DEPARTMENT</strong>Official Department Incident Report<br><b>After downloading the completed PDF, email the report to:</b><br><a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a></div>
 
 <section id="homeDashboard" class="dashboard" aria-label="Department dashboard">
@@ -654,6 +684,12 @@ function initPolicySearch(){
 }
 renderPolicyLock();
 
+let quickDispatchPin="";
+function closeQuickDispatch(){quickDispatchPin="";$("quickDispatchPassword").value="";$("quickDispatchLogin").classList.remove("hidden");$("quickDispatchForm").classList.add("hidden");$("quickDispatchMessage").textContent="";$("quickDispatchOverlay").classList.add("hidden");}
+$("quickDispatchOpen").addEventListener("click",()=>{$("quickDispatchOverlay").classList.remove("hidden");});
+$("quickDispatchClose").addEventListener("click",closeQuickDispatch);
+$("quickDispatchUnlock").addEventListener("click",async()=>{const pin=$("quickDispatchPassword").value.trim(),button=$("quickDispatchUnlock");if(!pin){$("quickDispatchMessage").textContent="Enter the department passcode.";return;}button.disabled=true;try{const response=await fetch(STATUS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"verify",pin})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Incorrect passcode.");quickDispatchPin=pin;$("quickDispatchLogin").classList.add("hidden");$("quickDispatchForm").classList.remove("hidden");$("quickDispatchMessage").textContent="Admin access unlocked. Select the call details and responding units.";}catch(error){$("quickDispatchMessage").textContent=error.message;}finally{button.disabled=false;}});
+$("quickDispatchSubmit").addEventListener("click",async()=>{const type=$("quickDispatchType").value,units=Array.from(document.querySelectorAll("#quickDispatchForm input[type=checkbox]:checked")).map(input=>input.value),notes=$("quickDispatchNotes").value.trim(),button=$("quickDispatchSubmit");if(!quickDispatchPin){$("quickDispatchMessage").textContent="Unlock admin access first.";return;}if(!type||!units.length){$("quickDispatchMessage").textContent="Choose a call type and at least one responding unit.";return;}button.disabled=true;button.textContent="Updating Status Board…";try{const response=await fetch(STATUS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"dispatch",pin:quickDispatchPin,type,units,notes})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to dispatch units.");$("quickDispatchType").value="";$("quickDispatchNotes").value="";document.querySelectorAll("#quickDispatchForm input[type=checkbox]:checked").forEach(input=>input.checked=false);$("quickDispatchMessage").textContent="Call posted. Selected units are now marked On a Call.";await refreshDashboard();await loadActiveCalls();}catch(error){$("quickDispatchMessage").textContent=error.message;}finally{button.disabled=false;button.textContent="Dispatch Selected Units & Post Call";}});
 const STATUS_API="https://pvwc-unit-status-live.onrender.com/api/status";
 const CALENDAR_API="https://pvwc-unit-status-live.onrender.com/api/calendar";
 const REPAIRS_API="https://pvwc-unit-status-live.onrender.com/api/repairs";

@@ -94,7 +94,13 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 #memberLoginOverlay{position:fixed;inset:0;z-index:9999;background:#f3f6f3;display:grid;place-items:center;padding:20px}#memberLoginOverlay .login-card{width:min(100%,420px);background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 12px 40px #173e2420}#memberLoginOverlay h2{margin:0 0 8px;color:var(--green)}#memberLoginOverlay p{color:var(--muted);font-size:14px}#memberLoginError{color:var(--red);font-size:13px;margin-top:10px}#memberSession{font-size:12px;color:#d8e9dc;margin-top:8px}#memberSession button{margin-left:8px;border:1px solid #cfe3d3;border-radius:7px;padding:4px 8px;background:transparent;color:white;font:inherit}#activityList{display:grid;gap:7px;margin-top:12px}.activity-entry{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;background:#f3f7f4;border:1px solid var(--line);border-radius:8px;font-size:13px}.activity-entry time{color:var(--muted);text-align:right}
 
 /* Compact public active-call summary; admin-only editor */
-.active-call-panel{padding:9px 12px;margin:0;max-width:100%}
+.active-call-panel{padding:15px 16px;margin:0 0 14px;max-width:100%;background:linear-gradient(135deg,#f0f8f1,#fff 72%);border:2px solid #236642;border-top:6px solid #236642;box-shadow:0 4px 14px #174b3224}
+.active-call-heading h2{font-size:18px}.active-call-heading button{font-size:12px;padding:7px 11px}
+.active-call-unit-choices{display:grid;gap:10px;padding:11px;background:#fff;border:1px solid #b9cbbf;border-radius:10px}
+.active-call-unit-group>strong{display:block;color:#174b32;font-size:12px;margin-bottom:7px}
+.active-call-unit-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:7px}
+.active-call-unit-options label{display:flex;align-items:center;gap:7px;min-height:38px;margin:0;padding:7px 9px;border:1px solid #c2d1c6;border-radius:8px;background:#f7faf7;font-size:13px;font-weight:700}
+.active-call-unit-options input{width:18px;min-height:18px;flex:0 0 18px;margin:0;accent-color:#174b32}
 .active-call-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0}
 .active-call-heading h2{margin:0;color:var(--green);font-size:16px}
 .active-call-heading button{padding:5px 9px;font-size:11px}
@@ -161,7 +167,14 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
   <div id="activeCallEditor" class="hidden">
    <div class="active-call-form">
     <div class="field"><label for="activeCallType">Call Type</label><select id="activeCallType"><option value="">Select call type</option><option>MVA</option><option>Medical Call</option><option>Brush Fire</option><option>Structure Fire</option><option>Grass / Field Fire</option><option>Vehicle Fire</option><option>Alarm</option><option>Rescue / Entrapment</option><option>Hazmat</option><option>Public Assist</option><option>Other</option></select></div>
-    <div class="field"><label for="activeCallUnits">Responding Unit Numbers</label><input id="activeCallUnits" type="text" maxlength="240" placeholder="Example: 1601, 1606, Engine, Tanker"></div>
+    <div class="field full"><label>Responding Units</label><div id="activeCallUnitChoices" class="active-call-unit-choices" aria-label="Select responding units">
+    <div class="active-call-unit-group"><strong>Apparatus</strong><div class="active-call-unit-options">
+     <label><input type="checkbox" value="Engine"> Engine</label><label><input type="checkbox" value="Tanker"> Tanker</label><label><input type="checkbox" value="Brush Truck 1"> Brush Truck 1</label><label><input type="checkbox" value="Brush Truck 2"> Brush Truck 2</label>
+    </div></div>
+    <div class="active-call-unit-group"><strong>Personnel Units</strong><div class="active-call-unit-options">
+     <label><input type="checkbox" value="POV-1601"> POV-1601</label><label><input type="checkbox" value="POV-1605"> POV-1605</label><label><input type="checkbox" value="POV-1606"> POV-1606</label><label><input type="checkbox" value="POV-1610"> POV-1610</label><label><input type="checkbox" value="POV-1611"> POV-1611</label><label><input type="checkbox" value="POV-1613"> POV-1613</label><label><input type="checkbox" value="POV-1615"> POV-1615</label><label><input type="checkbox" value="POV-1616"> POV-1616</label><label><input type="checkbox" value="POV-1619"> POV-1619</label><label><input type="checkbox" value="POV-1622"> POV-1622</label><label><input type="checkbox" value="POV-1623"> POV-1623</label><label><input type="checkbox" value="POV-1627"> POV-1627</label><label><input type="checkbox" value="POV-1680"> POV-1680</label><label><input type="checkbox" value="POV-1681"> POV-1681</label>
+    </div></div>
+   </div><small class="help">Select every apparatus and personnel unit responding to this call.</small></div>
     <div class="field"><label for="activeCallNotes">Additional Operational Notes</label><textarea id="activeCallNotes" rows="2" maxlength="500" placeholder="Operational information only; no patient-identifying or protected medical information."></textarea></div>
     <button class="btn primary" type="button" id="addActiveCallBtn">Add Active Call</button>
    </div>
@@ -541,10 +554,10 @@ async function unlockActiveCallAdmin(){
  finally{button.disabled=false;}
 }
 async function addActiveCall(){
- const type=$("activeCallType").value,units=$("activeCallUnits").value.trim(),notes=$("activeCallNotes").value.trim(),pin=activeCallPin(),button=$("addActiveCallBtn");
- if(!activeCallAdminUnlocked||!type||!units){$("activeCallsMessage").textContent="Unlock admin editing, select a call type, and enter responding units.";return;}
+ const type=$("activeCallType").value,units=Array.from(document.querySelectorAll("#activeCallUnitChoices input:checked")).map(input=>input.value).join(", "),notes=$("activeCallNotes").value.trim(),pin=activeCallPin(),button=$("addActiveCallBtn");
+ if(!activeCallAdminUnlocked||!type||!units){$("activeCallsMessage").textContent="Unlock admin editing, select a call type, and select at least one responding unit.";return;}
  button.disabled=true;
- try{const response=await fetch(ACTIVE_CALLS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",type,units,notes,pin})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to add active call.");$("activeCallType").value="";$("activeCallUnits").value="";$("activeCallNotes").value="";await loadActiveCalls();}
+ try{const response=await fetch(ACTIVE_CALLS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",type,units,notes,pin})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to add active call.");$("activeCallType").value="";document.querySelectorAll("#activeCallUnitChoices input:checked").forEach(input=>input.checked=false);$("activeCallNotes").value="";await loadActiveCalls();}
  catch(error){$("activeCallsMessage").textContent=error.message||"Unable to add active call.";}
  finally{button.disabled=false;}
 }

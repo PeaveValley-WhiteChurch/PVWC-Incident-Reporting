@@ -5,11 +5,12 @@ import { timingSafeEqual, randomUUID } from "node:crypto";
 const PORT = Number(process.env.PORT || 3000);
 const ORIGIN = process.env.CORS_ORIGIN || "https://pvwc-incident-reporting.onrender.com";
 const PIN = process.env.UNIT_STATUS_PIN || "";
-const UNITS = ["Engine", "Tanker", "Brush Truck 1", "Brush Truck 2", "POV-1601", "POV-1605", "POV-1606", "POV-1610", "POV-1611", "POV-1613", "POV-1615", "POV-1619", "POV-1622", "POV-1623", "POV-1627", "POV-1680", "POV-1681"];
+const UNITS = ["Engine", "Tanker", "Brush Truck 1", "Brush Truck 2", "POV-1601", "POV-1605", "POV-1606", "POV-1610", "POV-1611", "POV-1613", "POV-1615", "POV-1616", "POV-1619", "POV-1622", "POV-1623", "POV-1627", "POV-1680", "POV-1681"];
 const STATUSES = ["Available", "On a Call", "Unavailable", "Standby", "Extended ETA", "Out Of District", "Out Of Service"];
 const KEY = "pvwc:unit-status";
 const CALENDAR_KEY = "pvwc:department-calendar";
 const REPAIRS_KEY = "pvwc:repair-requests";
+const ACTIVITY_KEY = "pvwc:app-login-activity";
 const REPAIR_PRIORITIES = ["Routine", "Needs Attention", "Urgent", "Out of Service"];
 const REPAIR_STATUSES = ["Submitted", "Under Review", "Parts / Service Ordered", "In Progress", "Completed", "Declined"];
 const POLICY_PIN = process.env.POLICIES_PIN || "";
@@ -74,7 +75,8 @@ const app = http.createServer(async (req, res) => {
   const isPolicyVerify = url.pathname === "/api/policies/verify";
   const isPolicyContent = url.pathname === "/api/policies";
   const isUniformOrders = url.pathname === "/api/uniform-orders";
-  if (url.pathname !== "/api/status" && !isCalendar && !isRepairs && !isPolicyVerify && !isPolicyContent && !isUniformOrders) return send(res, 404, { error: "Not found" }, origin);
+  const isActivity = url.pathname === "/api/activity";
+  if (url.pathname !== "/api/status" && !isCalendar && !isRepairs && !isPolicyVerify && !isPolicyContent && !isUniformOrders && !isActivity) return send(res, 404, { error: "Not found" }, origin);
   if (origin && origin !== ORIGIN) return send(res, 403, { error: "Origin not allowed" }, origin);
   if (isPolicyVerify) {
     if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" }, origin);
@@ -131,6 +133,31 @@ const app = http.createServer(async (req, res) => {
     if (!redis.isReady) return send(res, 503, { error: "Shared status storage is starting. Try again shortly." }, origin);
     const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
     const body = await readBody(req);
+    if (isActivity) {
+      const PERSONNEL_NUMBERS = UNITS.filter(unit => unit.startsWith("POV-")).map(unit => unit.slice(4));
+      if (body.action === "login") {
+        const unitNumber = typeof body.unitNumber === "string" ? body.unitNumber.trim().replace(/^POV-/i, "") : "";
+        if (!PERSONNEL_NUMBERS.includes(unitNumber)) return send(res, 400, { error: "Select a valid department unit number." }, origin);
+        let entries = [];
+        const savedActivity = await redis.get(ACTIVITY_KEY);
+        if (savedActivity) { try { const parsed = JSON.parse(savedActivity); if (Array.isArray(parsed)) entries = parsed; } catch {} }
+        entries.unshift({ unitNumber, loggedAt: new Date().toISOString() });
+        if (entries.length > 1000) entries.length = 1000;
+        await redis.set(ACTIVITY_KEY, JSON.stringify(entries));
+        return send(res, 201, { success: true, unitNumber }, origin);
+      }
+      if (body.action === "list") {
+        if (!pinMatches(body.pin)) {
+          if (!rateAllowed("activity:" + ip)) return send(res, 429, { error: "Too many incorrect attempts. Try again later." }, origin);
+          return send(res, 401, { error: "Incorrect department passcode." }, origin);
+        }
+        let entries = [];
+        const savedActivity = await redis.get(ACTIVITY_KEY);
+        if (savedActivity) { try { const parsed = JSON.parse(savedActivity); if (Array.isArray(parsed)) entries = parsed; } catch {} }
+        return send(res, 200, { entries }, origin);
+      }
+      return send(res, 400, { error: "Invalid activity action." }, origin);
+    }
     if (isUniformOrders) {
       const UNIFORM_ORDER_KEY = "pvwc:uniform-orders";
       let orders = [];

@@ -186,6 +186,8 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 
 header > #quickDispatchOpen{position:absolute!important;left:12px!important;right:auto!important;top:12px!important;bottom:auto!important;margin:0!important;transform:none!important;display:inline-flex!important;align-items:center!important;width:auto!important;max-width:calc(100% - 24px)!important}
 @media(max-width:600px){header > #quickDispatchOpen{left:8px!important;top:8px!important}}
+header > #startTourBtn{position:absolute!important;right:12px!important;left:auto!important;top:12px!important;bottom:auto!important;margin:0!important;display:inline-flex!important;align-items:center!important;width:auto!important;max-width:calc(50% - 18px)!important}
+@media(max-width:600px){header > #startTourBtn{right:8px!important;top:8px!important;padding:7px 9px!important;font-size:12px!important}}
 @media(max-width:600px){.quick-dispatch-open{left:8px;top:8px;padding:7px 9px;font-size:12px}.quick-dispatch-overlay{padding:8px}.quick-dispatch-screen{padding:12px}.quick-dispatch-top{flex-direction:column}.quick-dispatch-login{align-items:stretch;flex-direction:column}.quick-dispatch-login button{width:100%}}
 </style>
 </head>
@@ -219,7 +221,7 @@ header > #quickDispatchOpen{position:absolute!important;left:12px!important;righ
   </form>
  </div>
 </div>
-<header><button type="button" id="quickDispatchOpen" class="quick-dispatch-open">⚡ Quick Dispatch</button><div class="brand-logo"><img src="logo.svg?v=17" alt="PVWCFD Report System"></div><h1>PVWC Fire Department</h1><p>Department Operations &amp; Reporting</p><div id="memberSession" class="hidden"></div></header>
+<header><button type="button" id="quickDispatchOpen" class="quick-dispatch-open">⚡ Quick Dispatch</button><button type="button" id="startTourBtn" class="tour-start">ⓘ App Tour</button><div class="brand-logo"><img src="logo.svg?v=17" alt="PVWCFD Report System"></div><h1>PVWC Fire Department</h1><p>Department Operations &amp; Reporting</p><div id="memberSession" class="hidden"></div></header>
 <main>
 <section id="quickDispatchOverlay" class="quick-dispatch-overlay hidden" aria-label="Quick dispatch">
  <div class="quick-dispatch-screen">
@@ -264,7 +266,7 @@ header > #quickDispatchOpen{position:absolute!important;left:12px!important;righ
  </div>
 </section>
 
- <div class="system-strip"><div class="system-check" aria-hidden="true">✓</div><div class="system-copy"><strong>Department Dashboard</strong><span id="dashboardUpdated">Live operational information • updates automatically</span></div><button class="tour-start" type="button" id="startTourBtn">ⓘ App Tour</button></div>
+ 
  <div class="dashboard-grid">
   <button class="dash-card red" type="button" id="trucksCard" aria-expanded="false"><span class="dash-top"><span class="dash-title">Trucks in Service</span><span class="dash-number" id="trucksCount">—</span></span><span class="dash-sub">Tap to view apparatus status</span><span class="dash-details" id="trucksDetails"></span></button>
   <button class="dash-card blue" type="button" id="callsCard" aria-expanded="false"><span class="dash-top"><span class="dash-title">Units on a Call</span><span class="dash-number" id="callsCount">—</span></span><span class="dash-sub">Tap to view units currently on calls</span><span class="dash-details" id="callsDetails"></span></button>
@@ -278,6 +280,7 @@ header > #quickDispatchOpen{position:absolute!important;left:12px!important;righ
   <button class="quick-btn" type="button" id="showTruckBtn"><span class="quick-icon" aria-hidden="true">🚒</span><span>Truck Inspections</span></button>
   <button class="quick-btn" type="button" id="showRepairsBtn"><span class="quick-icon" aria-hidden="true">🛠️</span><span>Maintenance</span></button>
  </div>
+ <div class="system-strip"><div class="system-check" aria-hidden="true">✓</div><div class="system-copy"><strong>Department Dashboard</strong><span id="dashboardUpdated">Live operational information • updates automatically</span></div></div>
 </section>
 <section id="loginRecordsSection" class="hidden">
  <section class="panel">

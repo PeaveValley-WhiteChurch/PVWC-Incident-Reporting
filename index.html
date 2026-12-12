@@ -104,20 +104,20 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
    <label for="memberUnitLogin">Unit number</label>
    <select id="memberUnitLogin" required>
     <option value="">Select your unit number</option>
-    <option value="1601">1601</option>
-    <option value="1605">1605</option>
-    <option value="1606">1606</option>
-    <option value="1610">1610</option>
-    <option value="1611">1611</option>
-    <option value="1613">1613</option>
-    <option value="1615">1615</option>
-    <option value="1616">1616</option>
-    <option value="1619">1619</option>
-    <option value="1622">1622</option>
-    <option value="1623">1623</option>
-    <option value="1627">1627</option>
-    <option value="1680">1680</option>
-    <option value="1681">1681</option>
+    <option value="1601">1601 — Tyler Hough</option>
+    <option value="1605">1605 — Tyler Morgan</option>
+    <option value="1606">1606 — Zackary Moreno</option>
+    <option value="1610">1610 — Lee Busbey</option>
+    <option value="1611">1611 — Steve Gleghorn</option>
+    <option value="1613">1613 — Caleb Fish</option>
+    <option value="1615">1615 — Cara Hopkins</option>
+    <option value="1616">1616 — Steven Johns</option>
+    <option value="1619">1619 — David Jens</option>
+    <option value="1622">1622 — Irene Hoyt</option>
+    <option value="1623">1623 — Jakob Rockwell</option>
+    <option value="1627">1627 — Kyle Duckett</option>
+    <option value="1680">1680 — Gabriel Reeves</option>
+    <option value="1681">1681 — William Grier</option>
    </select>
    <button class="btn primary" id="memberLoginBtn" type="submit" style="width:100%;margin-top:14px">Sign In</button>
    <div id="memberLoginError" role="alert"></div>
@@ -144,6 +144,16 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
   <button class="quick-btn" type="button" id="showRepairsBtn"><span class="quick-icon" aria-hidden="true">🛠️</span><span>Maintenance</span></button>
  </div>
 </section>
+<section id="loginRecordsSection" class="hidden">
+ <section class="panel">
+  <h2>🕒 Member Login Records</h2>
+  <p class="help">View recent member sign-ins by name, unit number, and time. Department passcode required.</p>
+  <div class="field"><label for="loginRecordsPin">Department passcode</label><input id="loginRecordsPin" type="password" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Enter department passcode"></div>
+  <div class="actions"><button class="btn primary" type="button" id="loadActivityBtn">View Login Records</button></div>
+  <div id="activityMessage" class="status-message" aria-live="polite"></div>
+  <div id="activityList"></div>
+ </section>
+</section>
 <section id="moreSection" class="hidden">
  <section class="panel"><h2>More Department Tools</h2><p>Additional department forms and resources.</p><div class="more-grid">
   <button class="btn secondary" type="button" id="showCalendarBtn">📅 Department Calendar</button>
@@ -152,6 +162,7 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
   <button class="btn secondary" type="button" id="showTruckMoreBtn">🚒 Monthly Truck Check</button>
   <button class="btn secondary" type="button" id="showUpdatesBtn">🆕 App Updates / What’s New</button>
    <button class="btn secondary" type="button" id="showUniformOrdersBtn">👕 Uniform Requests</button>
+  <button class="btn secondary" type="button" id="showLoginRecordsBtn">🕒 Login Records</button>
  </div></section>
 </section>
 <div class="notice" id="reportPrivacyNotice"><strong>Privacy:</strong> This form does not save or transmit reports. Information stays in this browser tab while you complete it. Generate a PDF and distribute it through your department's approved process. Close or clear the form when finished. Do not leave patient information on a shared device.</div>
@@ -368,13 +379,7 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 <div class="actions"><button class="btn primary" type="button" id="unlockStatusBtn">Unlock Editing</button></div>
 </div>
 <div id="statusUnlocked" class="hidden"><p>Editing is unlocked on this device.</p><button class="btn secondary" type="button" id="lockStatusBtn">Lock Editing</button>
-<div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
- <h3 style="margin:0 0 8px;color:var(--green)">Member Login Activity</h3>
- <p class="help">Recent app sign-ins by unit number and time.</p>
- <button class="btn secondary" type="button" id="loadActivityBtn">View Login Activity</button>
- <div id="activityMessage" class="status-message" aria-live="polite"></div>
- <div id="activityList"></div>
-</div></div>
+</div>
 </section>
 </section>
 
@@ -631,14 +636,17 @@ async function unlockUnitStatus(){
  catch(error){$("statusMessage").textContent=error.message;$("statusPin").select();}
  finally{button.disabled=false;button.textContent="Unlock Editing";}
 }
+const MEMBER_NAMES={"1601":"Tyler Hough","1605":"Tyler Morgan","1606":"Zackary Moreno","1610":"Lee Busbey","1611":"Steve Gleghorn","1613":"Caleb Fish","1615":"Cara Hopkins","1616":"Steven Johns","1619":"David Jens","1622":"Irene Hoyt","1623":"Jakob Rockwell","1627":"Kyle Duckett","1680":"Gabriel Reeves","1681":"William Grier"};
+function showLoginRecords(){ $("loginRecordsSection").classList.remove("hidden");$("moreSection").classList.add("hidden");$("homeDashboard").classList.add("hidden");$("personnelSection")?.classList.add("hidden");$("reportForm").classList.add("hidden");$("loginRecordsPin").value=departmentPin||"";if(departmentPin)loadActivityLog();}
 async function loadActivityLog(){
- const box=$("activityList"),message=$("activityMessage"),button=$("loadActivityBtn");box.replaceChildren();message.textContent="Loading login activity…";button.disabled=true;
- try{const response=await fetch(ACTIVITY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"list",pin:departmentPin})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load activity.");
+ const box=$("activityList"),message=$("activityMessage"),button=$("loadActivityBtn"),pin=$("loginRecordsPin").value.trim();box.replaceChildren();message.textContent="Loading login records…";button.disabled=true;
+ try{const response=await fetch(ACTIVITY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"list",pin})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load activity.");
  if(!Array.isArray(data.entries)||!data.entries.length){message.textContent="No member sign-ins recorded yet.";return;}
- data.entries.slice(0,100).forEach(entry=>{const row=document.createElement("div");row.className="activity-entry";const unit=document.createElement("strong");unit.textContent="Unit "+entry.unitNumber;const time=document.createElement("time");time.textContent=new Date(entry.loggedAt).toLocaleString();row.append(unit,time);box.append(row);});message.textContent="Showing the 100 most recent sign-ins.";
+ data.entries.slice(0,100).forEach(entry=>{const row=document.createElement("div");row.className="activity-entry";const identity=document.createElement("div");const name=document.createElement("strong");name.textContent=MEMBER_NAMES[entry.unitNumber]||"Unknown member";const unit=document.createElement("div");unit.textContent="Unit "+entry.unitNumber;identity.append(name,unit);const time=document.createElement("time");time.textContent=new Date(entry.loggedAt).toLocaleString();row.append(identity,time);box.append(row);});message.textContent="Showing the 100 most recent sign-ins.";
  }catch(e){message.textContent=e.message||"Unable to load activity.";}finally{button.disabled=false;}
 }
 $("loadActivityBtn").addEventListener("click",loadActivityLog);
+$("showLoginRecordsBtn").addEventListener("click",showLoginRecords);
 function lockUnitStatus(){departmentPin="";$("statusPin").value="";$("statusLocked").classList.remove("hidden");$("statusUnlocked").classList.add("hidden");document.querySelectorAll(".status-editor").forEach(el=>el.classList.add("hidden"));$("statusMessage").textContent="Editing is locked.";}
 async function saveUnitStatus(unit){
  if(!departmentPin)return;

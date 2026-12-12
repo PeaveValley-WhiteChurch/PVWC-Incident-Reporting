@@ -209,7 +209,7 @@ header > #quickDispatchOpen{position:absolute!important;left:12px!important;righ
     </div></div>
    </div><small class="help">Select every apparatus and personnel unit responding to this call.</small></div>
     <div class="field"><label for="activeCallNotes">Additional Operational Notes</label><textarea id="activeCallNotes" rows="2" maxlength="500" placeholder="Operational information only; no patient-identifying or protected medical information."></textarea></div>
-    <button class="btn primary" type="button" id="addActiveCallBtn">Add Active Call</button>
+    <button class="btn primary" type="button" id="addActiveCallBtn">Add Active Call</button><button class="btn secondary hidden" type="button" id="cancelActiveCallEditBtn">Cancel Edit</button>
    </div>
   </div>
  </div>
@@ -571,12 +571,13 @@ $("deficienciesCard").addEventListener("click",()=>toggleDashboardCard("deficien
 
 const activeCallTypes=["MVA","Medical Call","Brush Fire","Structure Fire","Grass / Field Fire","Vehicle Fire","Alarm","Rescue / Entrapment","Hazmat","Public Assist","Other"];
 let activeCallAdminUnlocked=false;
+let editingActiveCallId=null;
 function activeCallPin(){return $("activeCallPin").value.trim();}
 async function loadActiveCalls(){
  const list=$("activeCallsList"),message=$("activeCallsMessage");list.replaceChildren();
  try{const response=await fetch(ACTIVE_CALLS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"list"})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load active calls.");
  if(!data.calls?.length){message.textContent="No active calls are currently listed.";return;}
- data.calls.forEach(call=>{const card=document.createElement("article");card.className="active-call-entry";const title=document.createElement("h3");title.textContent=call.type;const units=document.createElement("div");units.className="call-units";units.textContent="Units: "+call.units;card.append(title,units);if(call.notes){const notes=document.createElement("p");notes.textContent=call.notes;card.append(notes);}if(activeCallAdminUnlocked){const meta=document.createElement("div");meta.className="call-meta";const del=document.createElement("button");del.type="button";del.className="btn secondary";del.textContent="Remove";del.addEventListener("click",()=>deleteActiveCall(call.id));meta.append(del);card.append(meta);}list.append(card);});
+ data.calls.forEach(call=>{const card=document.createElement("article");card.className="active-call-entry";const title=document.createElement("h3");title.textContent=call.type;const units=document.createElement("div");units.className="call-units";units.textContent="Units: "+call.units;card.append(title,units);if(call.notes){const notes=document.createElement("p");notes.textContent=call.notes;card.append(notes);}if(activeCallAdminUnlocked){const meta=document.createElement("div");meta.className="call-meta";const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="Edit";edit.addEventListener("click",()=>beginEditActiveCall(call));const del=document.createElement("button");del.type="button";del.className="btn secondary";del.textContent="Remove";del.addEventListener("click",()=>deleteActiveCall(call.id));meta.append(edit,del);card.append(meta);}list.append(card);});
  message.textContent=data.calls.length+" active call"+(data.calls.length===1?"":"s")+".";
  }catch(error){message.textContent=error.message||"Unable to load active calls.";}
 }
@@ -586,12 +587,37 @@ async function unlockActiveCallAdmin(){
  catch(error){$("activeCallsMessage").textContent=error.message||"Unable to unlock editing.";}
  finally{button.disabled=false;}
 }
+function beginEditActiveCall(call){
+ editingActiveCallId=call.id;
+ $("activeCallType").value=call.type;
+ $("activeCallNotes").value=call.notes||"";
+ const selected=new Set((call.dispatchedUnits||call.units.split(",").map(unit=>unit.trim())).filter(Boolean));
+ document.querySelectorAll("#activeCallUnitChoices input").forEach(input=>input.checked=selected.has(input.value));
+ $("addActiveCallBtn").textContent="Save Changes";
+ $("cancelActiveCallEditBtn").classList.remove("hidden");
+ $("activeCallsMessage").textContent="Editing selected call. Update the details and save changes.";
+ $("activeCallEditor").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function cancelActiveCallEdit(){
+ editingActiveCallId=null;
+ $("activeCallType").value="";$("activeCallNotes").value="";
+ document.querySelectorAll("#activeCallUnitChoices input:checked").forEach(input=>input.checked=false);
+ $("addActiveCallBtn").textContent="Add Active Call";
+ $("cancelActiveCallEditBtn").classList.add("hidden");
+}
 async function addActiveCall(){
- const type=$("activeCallType").value,units=Array.from(document.querySelectorAll("#activeCallUnitChoices input:checked")).map(input=>input.value).join(", "),notes=$("activeCallNotes").value.trim(),pin=activeCallPin(),button=$("addActiveCallBtn");
- if(!activeCallAdminUnlocked||!type||!units){$("activeCallsMessage").textContent="Unlock admin editing, select a call type, and select at least one responding unit.";return;}
+ const type=$("activeCallType").value,units=Array.from(document.querySelectorAll("#activeCallUnitChoices input:checked")).map(input=>input.value),notes=$("activeCallNotes").value.trim(),pin=activeCallPin(),button=$("addActiveCallBtn");
+ if(!activeCallAdminUnlocked||!type||!units.length){$("activeCallsMessage").textContent="Unlock admin editing, select a call type, and select at least one responding unit.";return;}
  button.disabled=true;
- try{const response=await fetch(ACTIVE_CALLS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",type,units,notes,pin})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to add active call.");$("activeCallType").value="";document.querySelectorAll("#activeCallUnitChoices input:checked").forEach(input=>input.checked=false);$("activeCallNotes").value="";await loadActiveCalls();}
- catch(error){$("activeCallsMessage").textContent=error.message||"Unable to add active call.";}
+ try{
+  const editing=Boolean(editingActiveCallId);
+  const payload={action:editing?"edit":"create",type,units:editing?units:units.join(", "),notes,pin};
+  if(editing)payload.id=editingActiveCallId;
+  const response=await fetch(ACTIVE_CALLS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to save active call.");
+  cancelActiveCallEdit();await loadActiveCalls();await loadUnitStatus();
+  $("activeCallsMessage").textContent=editing?"Call updated successfully.":"Active call added.";
+ }catch(error){$("activeCallsMessage").textContent=error.message||"Unable to save active call.";}
  finally{button.disabled=false;}
 }
 async function deleteActiveCall(id){
@@ -601,6 +627,7 @@ async function deleteActiveCall(id){
 }
 $("activeCallAdminToggle").addEventListener("click",()=>{$("activeCallAdminPanel").classList.toggle("hidden");});
 $("unlockActiveCallAdminBtn").addEventListener("click",unlockActiveCallAdmin);
+$("cancelActiveCallEditBtn").addEventListener("click",cancelActiveCallEdit);
 $("addActiveCallBtn").addEventListener("click",addActiveCall);
 async function refreshDashboard(){try{await Promise.all([loadUnitStatus(),loadCalendar(),loadRepairs()]);loadActiveCalls();const units=latestUnitStatuses||{};const apparatus=APPARATUS_UNITS.map(unit=>({unit,status:units[unit]?.status||"Available"}));const inService=apparatus.filter(item=>!["Out Of Service","Unavailable"].includes(item.status));const onCall=UNIT_NAMES.filter(unit=>(units[unit]?.status||"Available")==="On a Call");$("trucksCount").textContent=inService.length;$("callsCount").textContent=onCall.length;$("trucksDetails").innerHTML=inService.length?"<ul>"+inService.map(item=>"<li>"+item.unit+" — "+item.status+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No apparatus currently in service.</span>";$("callsDetails").innerHTML=onCall.length?"<ul>"+onCall.map(unit=>"<li>"+unit+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No units currently marked on a call.</span>";const upcoming=(calendarEvents||[]).filter(event=>event.date>=localCalendarDate()).sort((a,b)=>(a.date+(a.startTime||"23:59")).localeCompare(b.date+(b.startTime||"23:59")));$("eventsCount").textContent=upcoming.length;$("eventsSummary").textContent=upcoming.length?upcoming[0].title+" • "+calendarDate(upcoming[0].date):"No upcoming events scheduled";$("eventsDetails").innerHTML=upcoming.length?"<ul>"+upcoming.slice(0,5).map(event=>"<li>"+event.title+" — "+calendarDate(event.date)+" ("+event.type+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No upcoming events or training.</span>";const open=(repairRequests||[]).filter(item=>!["Completed","Declined"].includes(item.status));$("deficienciesCount").textContent=open.length;$("deficienciesDetails").innerHTML=open.length?"<ul>"+open.slice(0,8).map(item=>"<li>"+item.asset+(item.item?" — "+item.item:"")+" ("+item.status+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No outstanding repair requests.</span>";$("dashboardUpdated").textContent="Live operational information • updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}catch(error){$("dashboardUpdated").textContent="Some live dashboard information is temporarily unavailable.";}}
 const POLICY_API="https://pvwc-unit-status-live.onrender.com/api/policies";

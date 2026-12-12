@@ -93,6 +93,55 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 
 #memberLoginOverlay{position:fixed;inset:0;z-index:9999;background:#f3f6f3;display:grid;place-items:center;padding:20px}#memberLoginOverlay .login-card{width:min(100%,420px);background:#fff;border:1px solid var(--line);border-radius:16px;padding:24px;box-shadow:0 12px 40px #173e2420}#memberLoginOverlay h2{margin:0 0 8px;color:var(--green)}#memberLoginOverlay p{color:var(--muted);font-size:14px}#memberLoginError{color:var(--red);font-size:13px;margin-top:10px}#memberSession{font-size:12px;color:#d8e9dc;margin-top:8px}#memberSession button{margin-left:8px;border:1px solid #cfe3d3;border-radius:7px;padding:4px 8px;background:transparent;color:white;font:inherit}#activityList{display:grid;gap:7px;margin-top:12px}.activity-entry{display:flex;justify-content:space-between;gap:12px;padding:9px 10px;background:#f3f7f4;border:1px solid var(--line);border-radius:8px;font-size:13px}.activity-entry time{color:var(--muted);text-align:right}
 
+/* High-priority emergency active-call panel */
+.active-call-panel{
+ padding:14px 15px!important;margin:0 0 16px!important;
+ background:linear-gradient(145deg,#fff1f0 0%,#fff 78%)!important;
+ border:2px solid #b42318!important;border-top:7px solid #b42318!important;
+ border-radius:13px!important;box-shadow:0 5px 18px #7f1d1d24!important;
+ position:relative;overflow:hidden
+}
+.active-call-heading{
+ background:linear-gradient(100deg,#7f1d1d,#b42318)!important;
+ color:#fff!important;margin:-14px -15px 12px!important;padding:12px 14px!important;
+ border-radius:7px 7px 0 0
+}
+.active-call-heading h2{
+ color:#fff!important;font-size:17px!important;font-weight:900!important;
+ letter-spacing:.055em!important;text-transform:uppercase!important;
+ display:flex;align-items:center;gap:9px
+}
+.active-call-heading h2:before{
+ content:"";display:inline-block;width:11px;height:11px;flex:0 0 11px;
+ border-radius:50%;background:#fff;box-shadow:0 0 0 4px #ffffff35;
+ animation:activeCallPulse 1.5s ease-in-out infinite
+}
+.active-call-heading button{
+ color:#7f1d1d!important;background:#fff!important;border:1px solid #ffd1cc!important;
+ font-weight:800!important
+}
+#activeCallsMessage{
+ color:#7f1d1d!important;font-weight:750!important;font-size:13px!important;
+ padding:7px 9px!important;background:#ffe4e1!important;border:1px solid #fecaca!important;
+ border-radius:7px!important;margin:0 0 8px!important
+}
+.active-calls-list{gap:8px!important;margin-top:8px!important}
+.active-call-entry{
+ flex:1 1 100%;gap:8px!important;padding:9px 10px!important;
+ background:#fff!important;border:1px solid #f3a6a0!important;
+ border-left:5px solid #b42318!important;border-radius:9px!important;
+ box-shadow:0 2px 7px #7f1d1d12!important
+}
+.active-call-entry h3{
+ color:#991b1b!important;font-size:15px!important;font-weight:900!important;
+ text-transform:uppercase;letter-spacing:.025em
+}
+.active-call-entry .call-units{font-size:12px!important;color:#4b3030!important;font-weight:750}
+.active-call-entry p{font-size:12px!important;color:#4b3030!important}
+.active-call-entry button{font-size:11px!important;padding:5px 8px!important}
+@keyframes activeCallPulse{0%,100%{opacity:1;box-shadow:0 0 0 4px #ffffff35}50%{opacity:.65;box-shadow:0 0 0 7px #ffffff18}}
+@media(prefers-reduced-motion:reduce){.active-call-heading h2:before{animation:none}}
+
 /* Compact public active-call summary; admin-only editor */
 .active-call-panel{padding:15px 16px;margin:0 0 14px;max-width:100%;background:linear-gradient(135deg,#f0f8f1,#fff 72%);border:2px solid #236642;border-top:6px solid #236642;box-shadow:0 4px 14px #174b3224}
 .active-call-heading h2{font-size:18px}.active-call-heading button{font-size:12px;padding:7px 11px}

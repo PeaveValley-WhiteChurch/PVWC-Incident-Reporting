@@ -183,6 +183,8 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 .quick-dispatch-unit-grid label{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #c2d1c6;border-radius:8px;background:white;font-weight:750;font-size:13px;min-height:42px}
 .quick-dispatch-unit-grid input{width:18px;height:18px;margin:0;accent-color:#174b32;flex:0 0 18px}
 .quick-dispatch-submit{width:100%;min-height:48px;font-size:15px;font-weight:900}#quickDispatchMessage{margin-top:10px}
+.quick-dispatch-back{display:block;width:100%;margin:12px 0 0}
+
 
 header > #quickDispatchOpen{position:absolute!important;left:12px!important;right:auto!important;top:12px!important;bottom:auto!important;margin:0!important;transform:none!important;display:inline-flex!important;align-items:center!important;width:auto!important;max-width:calc(100% - 24px)!important}
 @media(max-width:600px){header > #quickDispatchOpen{left:8px!important;top:8px!important}}
@@ -225,8 +227,9 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <main>
 <section id="quickDispatchOverlay" class="quick-dispatch-overlay hidden" aria-label="Quick dispatch">
  <div class="quick-dispatch-screen">
-  <div class="quick-dispatch-top"><div><span class="quick-dispatch-kicker">PVWCFD ADMIN</span><h2>Quick Dispatch</h2><p>Update the status board and active call information together.</p></div><button type="button" id="quickDispatchClose" class="btn secondary">Back to Dashboard</button></div>
+  <div class="quick-dispatch-top"><div><span class="quick-dispatch-kicker">PVWCFD ADMIN</span><h2>Quick Dispatch</h2><p>Update the status board and active call information together.</p></div></div>
   <div id="quickDispatchLogin" class="quick-dispatch-login"><div class="field"><label for="quickDispatchPassword">Department admin passcode</label><input id="quickDispatchPassword" type="password" autocomplete="off" maxlength="32" placeholder="Enter passcode"></div><button type="button" class="btn primary" id="quickDispatchUnlock">Unlock Quick Dispatch</button></div>
+  <button type="button" id="quickDispatchClose" class="btn secondary quick-dispatch-back">Back to Dashboard</button>
   <div id="quickDispatchForm" class="hidden">
    <div class="quick-dispatch-section"><h3>1. Call information</h3><div class="field"><label for="quickDispatchType">Call type</label><select id="quickDispatchType"><option value="">Select call type</option><option>MVA</option><option>Medical Call</option><option>Brush Fire</option><option>Structure Fire</option><option>Grass / Field Fire</option><option>Vehicle Fire</option><option>Alarm</option><option>Rescue / Entrapment</option><option>Hazmat</option><option>Public Assist</option><option>Other</option></select></div><div class="field"><label for="quickDispatchNotes">Operational notes (optional)</label><textarea id="quickDispatchNotes" rows="2" maxlength="500" placeholder="Operational information only. Do not enter patient-identifying or protected medical information."></textarea></div></div>
    <div class="quick-dispatch-section"><h3>2. Select responding units</h3><p class="quick-dispatch-hint">Every selected unit will automatically change to <strong>On a Call</strong> on the status board.</p><div class="quick-dispatch-units">

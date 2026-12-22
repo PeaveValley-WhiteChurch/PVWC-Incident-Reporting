@@ -332,8 +332,8 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 </div></section>
 <section class="panel">
 <h2><span aria-hidden="true">👨‍🚒</span> Personnel & resources</h2><div class="grid">
-<div class="field"><label for="reporter">Reporting member name *</label><input id="reporter" required autocomplete="name"></div>
-<div class="field"><label for="memberno">Member number</label><input id="memberno"></div>
+<div class="field"><label for="reporter">Reporting member name *</label><select id="reporter" required><option value="">Select reporting member</option></select></div>
+<div class="field"><label for="memberno">Member number</label><input id="memberno" readonly aria-readonly="true" placeholder="Auto-filled from selected member"></div>
 <div class="field full"><label for="personnel">Responding personnel</label><textarea id="personnel" placeholder="List names and roles"></textarea></div>
 <div class="field full"><label for="apparatus">Apparatus / unit numbers</label><input id="apparatus" placeholder="Example: Engine 01, Tanker 1, 1606"></div>
 <div class="field full"><label for="mutual">Mutual aid / other agencies</label><textarea id="mutual" placeholder="Agency, units, personnel, or none"></textarea></div>
@@ -608,6 +608,21 @@ $("memberLoginForm").addEventListener("submit",async event=>{
  finally{button.disabled=false;button.textContent="Sign In";}
 });
 showMemberSession();
+// Use the sign-in roster as the single source of reporting member choices.
+const reportingMembers=[...$("memberUnitLogin").options].filter(option=>option.value).map(option=>({
+ unit:option.value,name:option.textContent.split(" — ").slice(1).join(" — ").trim(),label:option.textContent.trim()
+})).filter(member=>member.name);
+for(const member of reportingMembers){
+ const option=document.createElement("option");
+ option.value=member.name;option.textContent=member.label;$("reporter").append(option);
+}
+function syncReportingMemberNumber(){
+ const member=reportingMembers.find(item=>item.name===$("reporter").value);
+ $("memberno").value=member?.unit||"";
+}
+$("reporter").addEventListener("change",syncReportingMemberNumber);
+$("reporter").addEventListener("input",syncReportingMemberNumber);
+syncReportingMemberNumber();
 const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSection","Patient / Medical Incident":"medicalSection","General Incident":"generalSection"};
 $("date").value=new Date().toISOString().slice(0,10);
 $("reviewdate").value=new Date().toISOString().slice(0,10);
@@ -1142,6 +1157,7 @@ $("emailHelpBtn").addEventListener("click",()=>{$("emailHelpDialog").classList.r
 $("closeEmailHelpBtn").addEventListener("click",()=>{$("emailHelpDialog").classList.add("hidden");$("emailHelpBtn").focus();});
 $("emailHelpDialog").addEventListener("click",event=>{if(event.target===$("emailHelpDialog")){$("emailHelpDialog").classList.add("hidden");$("emailHelpBtn").focus();}});
 $("pdfBtn").addEventListener("click",async()=>{
+ syncReportingMemberNumber();
  if(!$("reportForm").reportValidity())return;
  const btn=$("pdfBtn"),status=$("pdfStatus");btn.disabled=true;btn.textContent="Preparing PDF…";
  try{
@@ -1168,6 +1184,7 @@ $("truckPrintBtn").addEventListener("click",()=>{if($("truckForm").reportValidit
 $("truckClearBtn").addEventListener("click",()=>{if(!confirm("Clear all monthly inspection information from this page? This cannot be undone."))return;$("truckForm").reset();$("inspectionMonth").value=new Date().toISOString().slice(0,7);$("truckPdfStatus").textContent="";window.scrollTo({top:0,behavior:"smooth"});});
 
 $("printBtn").addEventListener("click",()=>{
+ syncReportingMemberNumber();
  if(!$("reportForm").reportValidity())return;
  window.print();
 });
@@ -1181,7 +1198,7 @@ function draftValues(source){
  if(!draftReportTypes.includes(type))return null;
  const result={type};
  for(const id of draftFieldIds){
-  if(id==="type"||(id.startsWith("fire")&&type!=="Fire Incident"))continue;
+  if(id==="type"||id==="reporter"||id==="memberno"||(id.startsWith("fire")&&type!=="Fire Incident"))continue;
   const value=source[id];
   if(typeof value!=="string"||!value)continue;
   const control=$(id);
@@ -1190,6 +1207,10 @@ function draftValues(source){
   if(control.type==="time"&&!/^\d{2}:\d{2}$/.test(value))continue;
   result[id]=value.slice(0,160);
  }
+ // Normalize old free-text draft names against the current roster.
+ const reporter=typeof source.reporter==="string"?source.reporter.trim().toLowerCase():"";
+ const member=reportingMembers.find(item=>item.name.toLowerCase()===reporter);
+ if(member){result.reporter=member.name;result.memberno=member.unit;}
  return result;
 }
 function readReportDrafts(){
@@ -1233,7 +1254,7 @@ function renderReportDrafts(){
  }catch(error){$("reportDraftCount").textContent="";draftMessage("Saved drafts are unavailable. Sign in and make sure device storage is enabled.");}
 }
 function resetReportEditor(){
- $("reportForm").reset();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);
+ $("reportForm").reset();syncReportingMemberNumber();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);
  $("photoList").replaceChildren();photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];$("pdfStatus").textContent="";openReportDraftId=null;updateType();
 }
 function reportHasData(){
@@ -1265,7 +1286,7 @@ function resumeReportDraft(id){
   const item=readReportDrafts().find(d=>d.id===id);
   if(!item){renderReportDrafts();draftMessage("This draft no longer exists.");return;}
   if(!tryResetReport())return;
-  Object.entries(item.fields).forEach(([key,value])=>{$(key).value=value;});
+  Object.entries(item.fields).forEach(([key,value])=>{$(key).value=value;});syncReportingMemberNumber();
   openReportDraftId=id;updateType();renderReportDrafts();draftMessage("Draft opened. Re-enter any information that was not saved.");
   $("reportDrafts").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){alert("Unable to open this draft.");}

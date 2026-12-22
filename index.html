@@ -191,6 +191,10 @@ header > #quickDispatchOpen{position:absolute!important;left:12px!important;righ
 header > #startTourBtn{position:absolute!important;right:12px!important;left:auto!important;top:12px!important;bottom:auto!important;margin:0!important;display:inline-flex!important;align-items:center!important;width:auto!important;max-width:calc(50% - 18px)!important}
 @media(max-width:600px){header > #startTourBtn{right:8px!important;top:8px!important;padding:7px 9px!important;font-size:12px!important}}
 @media(max-width:600px){.quick-dispatch-open{left:8px;top:8px;padding:7px 9px;font-size:12px}.quick-dispatch-overlay{padding:8px}.quick-dispatch-screen{padding:12px}.quick-dispatch-top{flex-direction:column}.quick-dispatch-login{align-items:stretch;flex-direction:column}.quick-dispatch-login button{width:100%}}
+#reportDrafts{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:15px}
+.draft-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.draft-heading h2{font-size:17px;color:var(--green);margin:0}.draft-heading .btn{width:auto;min-height:42px;padding:8px 12px}.draft-help,#reportDraftMessage{font-size:13px;color:var(--muted);margin:8px 0}.draft-item{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:8px;background:#fbfdfb}.draft-item.is-open{border:2px solid var(--green)}.draft-item h3{font-size:15px;margin:0;color:var(--green)}.draft-item p{font-size:13px;margin:4px 0;color:var(--muted)}.draft-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.draft-buttons .btn{flex:1;width:auto;min-height:40px;font-size:13px;padding:8px 10px}.draft-buttons .btn:disabled{opacity:.65}.draft-empty{font-size:14px;color:var(--muted);margin:8px 0}.draft-heading .btn:disabled{opacity:.65}
+@media(max-width:620px){#reportForm>.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#reportForm>.actions .btn{min-height:44px;padding:9px 6px;font-size:13px}}
+@media print{#reportDrafts{display:none!important}}
 </style>
 </head>
 <body>
@@ -306,8 +310,14 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="btn secondary" type="button" id="showLoginRecordsBtn">🕒 Login Records</button>
  </div></section>
 </section>
-<div class="notice" id="reportPrivacyNotice"><strong>Privacy:</strong> This form does not save or transmit reports. Information stays in this browser tab while you complete it. Generate a PDF and distribute it through your department's approved process. Close or clear the form when finished. Do not leave patient information on a shared device.</div>
-<form id="reportForm">
+<div class="notice" id="reportPrivacyNotice"><strong>Privacy:</strong> Optional non-medical drafts save only basic operational fields on this device, under your member number. Patient/medical reports, narratives, notes, addresses, incident numbers, signatures and photos are never saved as drafts. Generate a PDF and distribute it through your department’s approved process. Clear the form when finished; do not leave patient information on a shared device.</div>
+<form id="reportForm" autocomplete="off">
+<section id="reportDrafts" aria-labelledby="reportDraftsTitle">
+ <div class="draft-heading"><h2 id="reportDraftsTitle">Saved drafts <span id="reportDraftCount"></span></h2><button class="btn secondary" type="button" id="newReportBtn">New report</button></div>
+ <p class="draft-help">Save basic non-medical report details for later on this device. Narratives, patient details, notes, addresses, CAD numbers, signatures and attachments must be entered again.</p>
+ <div id="reportDraftList"></div>
+ <div id="reportDraftMessage" role="status" aria-live="polite"></div>
+</section>
 <section class="panel">
 <h2><span aria-hidden="true">🚨</span> Incident details</h2>
 <div class="grid">
@@ -376,7 +386,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <div class="field full"><label for="signature">Officer signature (type full name)</label><input id="signature"></div>
 <div class="field"><label for="reviewdate">Review date</label><input id="reviewdate" type="date"></div>
 </div></section>
-<div class="actions"><button class="btn primary" type="button" id="pdfBtn">Download PDF</button><button class="btn secondary" type="button" id="emailHelpBtn">ⓘ How to Email PDF</button><button class="btn secondary" type="button" id="printBtn">Print Report</button><button class="btn secondary" type="button" id="clearBtn">Clear form</button></div><div id="pdfStatus" role="status" aria-live="polite" style="font-size:13px;color:#236642;margin:8px 2px"></div>
+<div class="actions"><button class="btn primary" type="button" id="pdfBtn">Download PDF</button><button class="btn secondary" type="button" id="saveReportDraftBtn">Save draft</button><button class="btn secondary" type="button" id="completeReportDraftBtn">Mark complete</button><button class="btn secondary" type="button" id="emailHelpBtn">ⓘ How to Email PDF</button><button class="btn secondary" type="button" id="printBtn">Print Report</button><button class="btn secondary" type="button" id="clearBtn">Clear form</button></div><div id="pdfStatus" role="status" aria-live="polite" style="font-size:13px;color:#236642;margin:8px 2px"></div>
 <div id="emailHelpDialog" class="email-help-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="emailHelpTitle">
  <section class="email-help-card">
   <div class="tour-kicker">Incident report help</div><h2 id="emailHelpTitle">How to email your downloaded PDF</h2>
@@ -602,7 +612,7 @@ const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSect
 $("date").value=new Date().toISOString().slice(0,10);
 $("reviewdate").value=new Date().toISOString().slice(0,10);
 function updateType(){Object.values(sections).forEach(id=>$(id).classList.add("hidden"));const id=sections[$("type").value];if(id)$(id).classList.remove("hidden")}
-function showForm(which){$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":which==="more"?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
+function showForm(which){$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":which==="more"?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident")renderReportDrafts();if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
@@ -1161,7 +1171,122 @@ $("printBtn").addEventListener("click",()=>{
  if(!$("reportForm").reportValidity())return;
  window.print();
 });
-$("clearBtn").addEventListener("click",()=>{if(!confirm("Clear all report information from this page? This cannot be undone."))return;$("reportForm").reset();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);$("photoList").replaceChildren();photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];updateType();window.scrollTo({top:0,behavior:"smooth"})});
+/* Local report drafts: explicit allowlist, no network or sensitive report content. */
+const draftReportTypes=["Fire Incident","Motor Vehicle Accident","General Incident"];
+const draftFieldIds=["type","date","dispatch","enroute","arrival","clear","reporter","memberno","apparatus","firetype","firestatus","officer","officerno","reviewdate"];
+let openReportDraftId=null;
+const reportDraftStorageKey=()=>{const unit=memberSession()?.unitNumber;return unit?"pvwc-report-drafts-v1:"+String(unit):null;};
+function draftValues(source){
+ const type=source.type;
+ if(!draftReportTypes.includes(type))return null;
+ const result={type};
+ for(const id of draftFieldIds){
+  if(id==="type"||(id.startsWith("fire")&&type!=="Fire Incident"))continue;
+  const value=source[id];
+  if(typeof value!=="string"||!value)continue;
+  const control=$(id);
+  if(control.tagName==="SELECT"&&![...control.options].some(o=>o.value===value))continue;
+  if(control.type==="date"&&!/^\d{4}-\d{2}-\d{2}$/.test(value))continue;
+  if(control.type==="time"&&!/^\d{2}:\d{2}$/.test(value))continue;
+  result[id]=value.slice(0,160);
+ }
+ return result;
+}
+function readReportDrafts(){
+ const key=reportDraftStorageKey();
+ if(!key)throw new Error("Sign in to use saved drafts.");
+ const data=JSON.parse(localStorage.getItem(key)||"[]");
+ if(!Array.isArray(data))throw new Error("Saved drafts could not be read.");
+ return data.flatMap(item=>{
+  if(!item||typeof item.id!=="string"||!Number.isFinite(item.updated))return [];
+  const fields=draftValues(item.fields||{});
+  return fields?[{id:item.id,updated:item.updated,fields}]:[];
+ });
+}
+function writeReportDrafts(drafts){
+ const key=reportDraftStorageKey();
+ if(!key)throw new Error("Sign in to use saved drafts.");
+ if(drafts.length)localStorage.setItem(key,JSON.stringify(drafts));
+ else localStorage.removeItem(key);
+}
+function draftMessage(message){$("reportDraftMessage").textContent=message;}
+function draftListButton(text,style,fn){
+ const b=document.createElement("button");b.type="button";b.className="btn "+style;b.textContent=text;b.addEventListener("click",fn);return b;
+}
+function renderReportDrafts(){
+ const list=$("reportDraftList");list.replaceChildren();
+ $("saveReportDraftBtn").textContent=openReportDraftId?"Update saved draft":"Save draft";
+ $("completeReportDraftBtn").textContent=openReportDraftId?"Complete draft":"Mark complete";
+ try{
+  const drafts=readReportDrafts().sort((a,b)=>b.updated-a.updated);
+  $("reportDraftCount").textContent="("+drafts.length+")";
+  if(!drafts.length){const p=document.createElement("p");p.className="draft-empty";p.textContent="No saved drafts on this device.";list.append(p);}
+  for(const draft of drafts){
+   const entry=document.createElement("article");entry.className="draft-item"+(draft.id===openReportDraftId?" is-open":"");
+   const h=document.createElement("h3");h.textContent=draft.fields.type+(draft.id===openReportDraftId?" — open":"");
+   const p=document.createElement("p");p.textContent=(draft.fields.date||"No incident date")+" • Saved "+new Date(draft.updated).toLocaleString();
+   const controls=document.createElement("div");controls.className="draft-buttons";
+   const resume=draftListButton(draft.id===openReportDraftId?"Open":"Resume","secondary",()=>resumeReportDraft(draft.id));resume.disabled=draft.id===openReportDraftId;
+   controls.append(resume,draftListButton("Complete","primary",()=>removeReportDraft(draft.id,true)),draftListButton("Delete","danger",()=>removeReportDraft(draft.id,false)));
+   entry.append(h,p,controls);list.append(entry);
+  }
+ }catch(error){$("reportDraftCount").textContent="";draftMessage("Saved drafts are unavailable. Sign in and make sure device storage is enabled.");}
+}
+function resetReportEditor(){
+ $("reportForm").reset();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);
+ $("photoList").replaceChildren();photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];$("pdfStatus").textContent="";openReportDraftId=null;updateType();
+}
+function reportHasData(){
+ return openReportDraftId||[...$("reportForm").querySelectorAll("input,select,textarea")].some(el=>el.id!=="date"&&el.id!=="reviewdate"&&Boolean(el.value));
+}
+function tryResetReport(){
+ if(reportHasData()&&!confirm("Start with a blank form? Any unsaved changes, narratives and attachments will be cleared. Previously saved drafts will remain."))return false;
+ resetReportEditor();return true;
+}
+function saveReportDraft(){
+ if(!draftReportTypes.includes($("type").value)){
+  alert($("type").value==="Patient / Medical Incident"?"Patient/medical reports cannot be saved as drafts. Complete and download the report without saving it.":"Choose a non-medical report type first.");return;
+ }
+ if(!confirm("Save basic operational details only? Narratives, patient information, addresses, CAD numbers, notes, signatures and photos will not be saved. Keep patient information out of all personnel and apparatus fields."))return;
+ try{
+  const fields=draftValues(Object.fromEntries(draftFieldIds.map(id=>[id,$(id).value])));
+  const drafts=readReportDrafts();
+  const index=drafts.findIndex(d=>d.id===openReportDraftId);
+  if(openReportDraftId&&index<0){openReportDraftId=null;renderReportDrafts();alert("This draft was removed in another tab. Tap Save draft again to create a new one.");return;}
+  const entry={id:openReportDraftId||(globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2)),updated:Date.now(),fields};
+  if(index>=0)drafts[index]=entry;else drafts.push(entry);
+  writeReportDrafts(drafts);openReportDraftId=entry.id;renderReportDrafts();
+  draftMessage("Draft saved on this device. Restricted fields are not saved.");
+  $("reportDrafts").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){alert("Unable to save the draft. Check that device storage is available.");}
+}
+function resumeReportDraft(id){
+ try{
+  const item=readReportDrafts().find(d=>d.id===id);
+  if(!item){renderReportDrafts();draftMessage("This draft no longer exists.");return;}
+  if(!tryResetReport())return;
+  Object.entries(item.fields).forEach(([key,value])=>{$(key).value=value;});
+  openReportDraftId=id;updateType();renderReportDrafts();draftMessage("Draft opened. Re-enter any information that was not saved.");
+  $("reportDrafts").scrollIntoView({behavior:"smooth",block:"start"});
+ }catch(error){alert("Unable to open this draft.");}
+}
+function removeReportDraft(id,complete){
+ if(!confirm(complete?"Confirm the report has been downloaded and distributed as required. Mark complete and permanently remove this saved draft?":"Permanently delete this saved draft?"))return;
+ try{
+  writeReportDrafts(readReportDrafts().filter(d=>d.id!==id));
+  if(id===openReportDraftId)resetReportEditor();
+  renderReportDrafts();draftMessage(complete?"Report marked complete. Saved draft removed.":"Saved draft deleted.");
+ }catch(error){alert("Unable to remove the draft. Please try again.");}
+}
+$("saveReportDraftBtn").addEventListener("click",saveReportDraft);
+$("newReportBtn").addEventListener("click",()=>{if(tryResetReport()){renderReportDrafts();draftMessage("Ready for a new report.");}});
+$("clearBtn").addEventListener("click",()=>{if(tryResetReport()){renderReportDrafts();draftMessage("Form cleared. Saved drafts are unchanged.");window.scrollTo({top:0,behavior:"smooth"});}});
+$("completeReportDraftBtn").addEventListener("click",()=>{
+ if(openReportDraftId){removeReportDraft(openReportDraftId,true);return;}
+ if(!reportHasData())return;
+ if(confirm("Confirm the report has been downloaded and distributed as required. Mark complete and clear the form?")){resetReportEditor();renderReportDrafts();draftMessage("Report marked complete and form cleared.");}
+});
+window.addEventListener("storage",event=>{if(event.key===reportDraftStorageKey()||event.key===null)renderReportDrafts();});
 window.addEventListener("beforeunload",()=>photoUrls.forEach(URL.revokeObjectURL));
 
 /* Optional, on-demand guided tour. It only highlights existing app controls;

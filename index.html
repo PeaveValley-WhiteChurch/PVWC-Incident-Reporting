@@ -310,11 +310,11 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="btn secondary" type="button" id="showLoginRecordsBtn">🕒 Login Records</button>
  </div></section>
 </section>
-<div class="notice" id="reportPrivacyNotice"><strong>Privacy:</strong> Optional non-medical drafts save only basic operational fields on this device, under your member number. Patient/medical reports, narratives, notes, addresses, incident numbers, signatures and photos are never saved as drafts. Generate a PDF and distribute it through your department’s approved process. Clear the form when finished; do not leave patient information on a shared device.</div>
+<div class="notice" id="reportPrivacyNotice"><strong>Privacy:</strong> Optional non-medical drafts save operational fields and written text on this device, under your member number. Do not include any patient information in saved drafts, including in narratives or notes. Patient/medical reports, patient fields, officer signatures and photos are excluded from draft storage. Generate a PDF and distribute it through your department’s approved process. Clear the form when finished; do not leave patient information on a shared device.</div>
 <form id="reportForm" autocomplete="off">
 <section id="reportDrafts" aria-labelledby="reportDraftsTitle">
  <div class="draft-heading"><h2 id="reportDraftsTitle">Saved drafts <span id="reportDraftCount"></span></h2><button class="btn secondary" type="button" id="newReportBtn">New report</button></div>
- <p class="draft-help">Save basic non-medical report details for later on this device. Narratives, patient details, notes, addresses, CAD numbers, signatures and attachments must be entered again.</p>
+ <p class="draft-help">Save non-medical report details, including written narratives and notes, for later on this device. Never include patient information in any draft. Signatures and attachments must be added again.</p>
  <div id="reportDraftList"></div>
  <div id="reportDraftMessage" role="status" aria-live="polite"></div>
 </section>
@@ -1190,22 +1190,24 @@ $("printBtn").addEventListener("click",()=>{
 });
 /* Local report drafts: explicit allowlist, no network or sensitive report content. */
 const draftReportTypes=["Fire Incident","Motor Vehicle Accident","General Incident"];
-const draftFieldIds=["type","date","dispatch","enroute","arrival","clear","reporter","memberno","apparatus","firetype","firestatus","officer","officerno","reviewdate"];
+const commonDraftFields=["type","number","date","location","dispatch","enroute","arrival","clear","reporter","memberno","personnel","apparatus","mutual","narrative","officer","officerno","review","reviewdate"];
+const incidentDraftFields={"Fire Incident":["firetype","firestatus","fireactions"],"Motor Vehicle Accident":["vehicles","hazards","mvaactions","mvaagencies"],"General Incident":["generaltype","generalactions"]};
+const draftFieldIds=[...commonDraftFields,...Object.values(incidentDraftFields).flat()];
 let openReportDraftId=null;
 const reportDraftStorageKey=()=>{const unit=memberSession()?.unitNumber;return unit?"pvwc-report-drafts-v1:"+String(unit):null;};
 function draftValues(source){
  const type=source.type;
  if(!draftReportTypes.includes(type))return null;
  const result={type};
- for(const id of draftFieldIds){
-  if(id==="type"||id==="reporter"||id==="memberno"||(id.startsWith("fire")&&type!=="Fire Incident"))continue;
+ for(const id of [...commonDraftFields,...incidentDraftFields[type]]){
+  if(id==="type"||id==="reporter"||id==="memberno")continue;
   const value=source[id];
   if(typeof value!=="string"||!value)continue;
   const control=$(id);
   if(control.tagName==="SELECT"&&![...control.options].some(o=>o.value===value))continue;
   if(control.type==="date"&&!/^\d{4}-\d{2}-\d{2}$/.test(value))continue;
   if(control.type==="time"&&!/^\d{2}:\d{2}$/.test(value))continue;
-  result[id]=value.slice(0,160);
+  result[id]=value;
  }
  // Normalize old free-text draft names against the current roster.
  const reporter=typeof source.reporter==="string"?source.reporter.trim().toLowerCase():"";
@@ -1261,14 +1263,17 @@ function reportHasData(){
  return openReportDraftId||[...$("reportForm").querySelectorAll("input,select,textarea")].some(el=>el.id!=="date"&&el.id!=="reviewdate"&&Boolean(el.value));
 }
 function tryResetReport(){
- if(reportHasData()&&!confirm("Start with a blank form? Any unsaved changes, narratives and attachments will be cleared. Previously saved drafts will remain."))return false;
+ if(reportHasData()&&!confirm("Start with a blank form? Any unsaved changes and attachments will be cleared. Previously saved drafts will remain."))return false;
  resetReportEditor();return true;
 }
 function saveReportDraft(){
  if(!draftReportTypes.includes($("type").value)){
   alert($("type").value==="Patient / Medical Incident"?"Patient/medical reports cannot be saved as drafts. Complete and download the report without saving it.":"Choose a non-medical report type first.");return;
  }
- if(!confirm("Save basic operational details only? Narratives, patient information, addresses, CAD numbers, notes, signatures and photos will not be saved. Keep patient information out of all personnel and apparatus fields."))return;
+ if([...$("medicalSection").querySelectorAll("input,select,textarea")].some(field=>field.value.trim())){
+  alert("Patient information is present in the form. This report cannot be saved as a draft. Complete and export it without saving.");return;
+ }
+ if(!confirm("Save this non-medical draft, including written text, on this device? Confirm that NONE of the entered information contains patient names, identifiers, symptoms, medical assessments, care details or patient addresses. Signatures and photos will not be saved."))return;
  try{
   const fields=draftValues(Object.fromEntries(draftFieldIds.map(id=>[id,$(id).value])));
   const drafts=readReportDrafts();
@@ -1277,7 +1282,7 @@ function saveReportDraft(){
   const entry={id:openReportDraftId||(globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2)),updated:Date.now(),fields};
   if(index>=0)drafts[index]=entry;else drafts.push(entry);
   writeReportDrafts(drafts);openReportDraftId=entry.id;renderReportDrafts();
-  draftMessage("Draft saved on this device. Restricted fields are not saved.");
+  draftMessage("Draft saved on this device, including written text. Signatures and photos are not saved.");
   $("reportDrafts").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){alert("Unable to save the draft. Check that device storage is available.");}
 }
@@ -1287,7 +1292,7 @@ function resumeReportDraft(id){
   if(!item){renderReportDrafts();draftMessage("This draft no longer exists.");return;}
   if(!tryResetReport())return;
   Object.entries(item.fields).forEach(([key,value])=>{$(key).value=value;});syncReportingMemberNumber();
-  openReportDraftId=id;updateType();renderReportDrafts();draftMessage("Draft opened. Re-enter any information that was not saved.");
+  openReportDraftId=id;updateType();renderReportDrafts();draftMessage("Draft restored, including saved text. Add any signatures or photos again if needed.");
   $("reportDrafts").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){alert("Unable to open this draft.");}
 }

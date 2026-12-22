@@ -316,16 +316,16 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
  <div class="draft-heading"><h2 id="reportDraftsTitle">Saved drafts <span id="reportDraftCount"></span></h2><button class="btn secondary" type="button" id="newReportBtn">New report</button></div>
  <p class="draft-help">Save non-medical report details, including narratives and notes. Never include patient information in any draft. Signatures and attachments must be added again.</p>
  <div id="draftSyncPanel" class="draft-item">
-  <h3>Sync across devices</h3><p id="draftSyncStatus">Not connected. Existing local drafts can be transferred when you connect.</p>
+  <h3>Sync across devices</h3><p id="draftSyncStatus" role="status" aria-live="polite">Not connected. Existing local drafts can be transferred when you connect.</p><p id="draftSyncFeedback" role="status" aria-live="polite" style="font-weight:700;overflow-wrap:anywhere"></p>
   <div id="draftSyncSetup">
    <label for="draftSyncCode">Personal sync key</label>
-   <input type="password" id="draftSyncCode" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Enter your sync key from another device">
+   <input type="password" id="draftSyncCode" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste your 32-character sync key"><label class="checkrow"><input type="checkbox" id="draftRevealInput"> Show entered key</label><small id="draftKeyLength" class="help">0 of 32 characters</small>
    <div class="draft-buttons"><button class="btn primary" id="draftConnectBtn" type="button">Connect</button><button class="btn secondary" id="draftCreateBtn" type="button">Create sync key</button></div>
    <p>First device? Create a key, then use that exact key and the same member number on your other devices. Keep it private; lost keys cannot be recovered.</p>
   </div>
   <div id="draftSyncConnected" class="hidden">
-   <div class="draft-buttons"><button class="btn secondary" id="draftCopyKeyBtn" type="button">Copy sync key</button><button class="btn secondary" id="draftRefreshBtn" type="button">Refresh drafts</button><button class="btn secondary" id="draftLockBtn" type="button">Disconnect</button></div>
-   <label class="checkrow"><input type="checkbox" id="draftRememberKey"> Remember key on this private device</label>
+   <div class="draft-buttons"><button class="btn secondary" id="draftCopyKeyBtn" type="button">Copy sync key</button><button class="btn secondary" id="draftShowKeyBtn" type="button">Show sync key</button><button class="btn secondary" id="draftRefreshBtn" type="button">Refresh drafts</button><button class="btn secondary" id="draftLockBtn" type="button">Disconnect</button></div>
+   <div id="draftKeyDisplay" class="hidden"><label for="draftCurrentKey">Your private sync key</label><input id="draftCurrentKey" type="text" readonly autocomplete="off" spellcheck="false" style="font-family:monospace"></div><label class="checkrow"><input type="checkbox" id="draftRememberKey"> Remember key on this private device</label>
    <p>Do not remember your key on a shared device. Sign out or disconnect when finished.</p>
   </div>
  </div>
@@ -1227,10 +1227,14 @@ async function deriveDraftVault(code){
  return {unit,code,key,token,revision:0,drafts:[]};
 }
 async function draftVaultApi(vault,params){
- const response=await fetch(DRAFT_API,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+vault.token},body:JSON.stringify({unitNumber:vault.unit,...params})});
- const data=await response.json();
- if(!response.ok){const error=new Error(data.error||"Sync failed.");error.status=response.status;throw error;}
- return data;
+ const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),25000);
+ try{
+  const response=await fetch(DRAFT_API,{method:"POST",cache:"no-store",signal:controller.signal,headers:{"Content-Type":"application/json","Authorization":"Bearer "+vault.token},body:JSON.stringify({unitNumber:vault.unit,...params})});
+  const data=await response.json().catch(()=>null);
+  if(!response.ok||!data){const error=new Error(data?.error||"Sync service returned an error. Try again.");error.status=response.status;throw error;}
+  return data;
+ }catch(error){if(error.name==="AbortError")throw new Error("Connection timed out. Check your internet connection and try again.");if(error instanceof TypeError)throw new Error("Could not reach the sync service. Check your internet connection and try again.");throw error;}
+ finally{clearTimeout(timeout);}
 }
 async function fetchDraftVault(vault){
  const data=await draftVaultApi(vault,{action:"get"});
@@ -1252,18 +1256,26 @@ async function writeDraftVault(vault,drafts){
  const data=await draftVaultApi(vault,{action:"put",revision:vault.revision,blob});
  vault.revision=data.revision;vault.drafts=drafts;
 }
+function normalizeSyncCode(value){return String(value||"").replace(/[\s\-\u200b\u200c\u200d\ufeff]/g,"").toLowerCase();}
+function syncFeedback(message,error=false){const el=$("draftSyncFeedback");el.textContent=message;el.style.color=error?"#a12b2b":"#236642";}
+function updateKeyLength(){const count=normalizeSyncCode($("draftSyncCode").value).length;$("draftKeyLength").textContent=count+" of 32 characters";}
 function updateDraftSyncPanel(){
- $("draftSyncStatus").textContent=syncVault?"Connected. Drafts are encrypted and synced across devices using your key.":"Not connected. Drafts saved here remain local until you connect.";
+ const unit=memberSession()?.unitNumber;
+ $("draftSyncStatus").textContent=(unit?"Member "+unit+" — ":"")+(draftBusy?"Working on your drafts…":syncVault?"Connected. Drafts are encrypted and synced across devices.":"Not connected. Drafts saved here remain local until you connect.");
+ $("draftConnectBtn").textContent=draftBusy?"Connecting…":"Connect";
+ $("draftCreateBtn").textContent=draftBusy?"Please wait…":"Create sync key";
  $("draftSyncSetup").classList.toggle("hidden",Boolean(syncVault));$("draftSyncConnected").classList.toggle("hidden",!syncVault);
  $("draftConnectBtn").disabled=draftBusy;$("draftCreateBtn").disabled=draftBusy;$("draftRefreshBtn").disabled=draftBusy;$("draftLockBtn").disabled=draftBusy;
  $("saveReportDraftBtn").disabled=draftBusy;$("completeReportDraftBtn").disabled=draftBusy;$("newReportBtn").disabled=draftBusy;$("clearBtn").disabled=draftBusy;
 }
 async function connectDraftSync(code,create=false){
  if(draftBusy)return;
- draftBusy=true;updateDraftSyncPanel();
+ code=normalizeSyncCode(code);
+ if(!/^[a-f0-9]{32}$/.test(code)){syncFeedback("Enter the full 32-character sync key from your first device. It contains only numbers and letters A–F.",true);return;}
+ draftBusy=true;syncFeedback("Contacting the sync service…");updateDraftSyncPanel();
  try{
   const vault=await deriveDraftVault(code);await fetchDraftVault(vault);
-  if(!create&&!vault.revision)throw new Error("No sync vault found for that key and member number. Check the key.");
+  if(!create&&!vault.revision)throw new Error("No drafts found for this key and member number. Confirm you are signed in to the same unit on both devices, then copy the key again from the original device.");
   if(create&&vault.revision)throw new Error("A sync key already exists. Try connecting.");
   const local=readLocalReportDrafts();
   if(local.length||create){
@@ -1274,12 +1286,12 @@ async function connectDraftSync(code,create=false){
   }
   syncVault=vault;
   try{sessionStorage.setItem(draftKeyStorage(),code);}catch{}
-  $("draftSyncCode").value="";
+  $("draftSyncCode").value="";$("draftRevealInput").checked=false;$("draftSyncCode").type="password";updateKeyLength();
   try{$("draftRememberKey").checked=localStorage.getItem(draftKeyStorage())===code;}catch{}
   if(openReportDraftId)openReportDraftUpdated=vault.drafts.find(d=>d.id===openReportDraftId)?.updated??null;
-  draftMessage(local.length?"Connected. Existing local drafts transferred to encrypted sync.":"Connected to encrypted draft sync.");
+  syncFeedback(local.length?"Connected. Existing local drafts transferred to encrypted sync.":"Connected successfully.");draftMessage(local.length?"Connected. Existing local drafts transferred to encrypted sync.":"Connected to encrypted draft sync.");
   if(create)alert("Your personal sync key is ready. Use Copy sync key and enter it on your other device with the same member number. Keep it somewhere safe.");
- }catch(error){draftMessage(error.message||"Could not connect. Existing local drafts have not been removed.");}
+ }catch(error){syncFeedback(error.message||"Could not connect. Existing local drafts have not been removed.",true);draftMessage(error.message||"Could not connect. Existing local drafts have not been removed.");}
  finally{draftBusy=false;updateDraftSyncPanel();renderReportDrafts();}
 }
 async function refreshDraftSync(){
@@ -1295,12 +1307,16 @@ function loadDraftSyncOnEntry(){
  let code="";try{const key=draftKeyStorage();if(key)code=sessionStorage.getItem(key)||localStorage.getItem(key)||"";}catch{}
  if(code)connectDraftSync(code);
 }
-$("draftConnectBtn").addEventListener("click",()=>connectDraftSync($("draftSyncCode").value.trim().toLowerCase()));
+$("draftSyncCode").addEventListener("input",()=>{updateKeyLength();syncFeedback("");});
+$("draftRevealInput").addEventListener("change",()=>{$("draftSyncCode").type=$("draftRevealInput").checked?"text":"password";});
+$("draftSyncCode").addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();connectDraftSync($("draftSyncCode").value);}});
+$("draftConnectBtn").addEventListener("click",()=>connectDraftSync($("draftSyncCode").value));
 $("draftCreateBtn").addEventListener("click",()=>{const code=hexBytes(crypto.getRandomValues(new Uint8Array(16)));connectDraftSync(code,true);});
-$("draftCopyKeyBtn").addEventListener("click",async()=>{if(!syncVault)return;try{await navigator.clipboard.writeText(syncVault.code);draftMessage("Sync key copied. Paste it on your other device.");}catch{prompt("Copy this private sync key:",syncVault.code);}});
+$("draftShowKeyBtn").addEventListener("click",()=>{if(!syncVault)return;const hidden=$("draftKeyDisplay").classList.contains("hidden");$("draftKeyDisplay").classList.toggle("hidden",!hidden);$("draftCurrentKey").value=hidden?syncVault.code:"";$("draftShowKeyBtn").textContent=hidden?"Hide sync key":"Show sync key";});
+$("draftCopyKeyBtn").addEventListener("click",async()=>{if(!syncVault)return;try{await navigator.clipboard.writeText(syncVault.code);syncFeedback("Sync key copied. Paste it on your other device.");}catch{$("draftKeyDisplay").classList.remove("hidden");$("draftCurrentKey").value=syncVault.code;$("draftShowKeyBtn").textContent="Hide sync key";$("draftCurrentKey").focus();$("draftCurrentKey").select();syncFeedback("Copy the displayed key manually.");}});
 $("draftRememberKey").addEventListener("change",()=>{if(!syncVault)return;try{if($("draftRememberKey").checked)localStorage.setItem(draftKeyStorage(),syncVault.code);else localStorage.removeItem(draftKeyStorage());}catch{$("draftRememberKey").checked=false;draftMessage("Could not remember the key on this device.");}});
 $("draftRefreshBtn").addEventListener("click",refreshDraftSync);
-$("draftLockBtn").addEventListener("click",()=>{if(draftBusy||!syncVault)return;if(reportHasData()&&!confirm("Disconnect syncing and clear the current form? Unsaved changes will be lost. Saved drafts remain synced."))return;clearDraftSyncCredentials();syncVault=null;resetReportEditor();$("draftSyncCode").value="";$("draftRememberKey").checked=false;updateDraftSyncPanel();renderReportDrafts();draftMessage("Disconnected. Your synced drafts remain available after reconnecting.");});
+$("draftLockBtn").addEventListener("click",()=>{if(draftBusy||!syncVault)return;if(reportHasData()&&!confirm("Disconnect syncing and clear the current form? Unsaved changes will be lost. Saved drafts remain synced."))return;clearDraftSyncCredentials();syncVault=null;resetReportEditor();$("draftCurrentKey").value="";$("draftKeyDisplay").classList.add("hidden");$("draftShowKeyBtn").textContent="Show sync key";syncFeedback("");$("draftSyncCode").value="";updateKeyLength();$("draftRememberKey").checked=false;updateDraftSyncPanel();renderReportDrafts();draftMessage("Disconnected. Your synced drafts remain available after reconnecting.");});
 const reportDraftStorageKey=()=>{const unit=memberSession()?.unitNumber;return unit?"pvwc-report-drafts-v1:"+String(unit):null;};
 function draftValues(source){
  const type=source.type;

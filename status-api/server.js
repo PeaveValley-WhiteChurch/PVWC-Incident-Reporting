@@ -1,6 +1,6 @@
 import http from "node:http";
 import { createClient } from "redis";
-import { timingSafeEqual, randomUUID } from "node:crypto";
+import { timingSafeEqual, randomUUID, createHash } from "node:crypto";
 
 const PORT = Number(process.env.PORT || 3000);
 const ORIGIN = process.env.CORS_ORIGIN || "https://pvwc-incident-reporting.onrender.com";
@@ -39,9 +39,9 @@ const send = (res, code, data, origin) => {
   });
   res.end(JSON.stringify(data));
 };
-const readBody = req => new Promise((resolve, reject) => {
+const readBody = (req, maxBytes = 16384) => new Promise((resolve, reject) => {
   let raw = "";
-  req.on("data", chunk => { raw += chunk; if (raw.length > 16384) reject(new Error("Request too large")); });
+  req.on("data", chunk => { if (raw.length <= maxBytes) raw += chunk; if (raw.length > maxBytes) reject(new Error("Request too large")); });
   req.on("end", () => { try { resolve(JSON.parse(raw || "{}")); } catch { reject(new Error("Invalid JSON")); } });
   req.on("error", reject);
 });
@@ -57,6 +57,39 @@ const rateAllowed = ip => {
   if (prior.length >= 10) { attempts.set(ip, prior); return false; }
   prior.push(now); attempts.set(ip, prior); return true;
 };
+// Each vault is addressed by a high-entropy capability, not the public unit number.
+const DRAFT_MAX = 960000;
+const DRAFT_CAS = `
+local saved=redis.call('GET',KEYS[1])
+local revision=0
+if saved then revision=cjson.decode(saved).revision end
+if revision~=tonumber(ARGV[1]) then return 0 end
+redis.call('SET',KEYS[1],ARGV[2])
+return 1
+`;
+async function handleDraftVault(req,res,origin){
+ if(req.method!=="POST")return send(res,405,{error:"Method not allowed"},origin);
+ if(origin&&origin!==ORIGIN)return send(res,403,{error:"Origin not allowed"},origin);
+ if(!redis.isReady)return send(res,503,{error:"Draft storage is starting. Try again shortly."},origin);
+ const token=(req.headers.authorization||"").replace(/^Bearer /i,"");
+ if(!/^[a-f0-9]{64}$/.test(token))return send(res,401,{error:"A valid sync key is required."},origin);
+ try{
+  const body=await readBody(req,DRAFT_MAX+2048);
+  if(!body||typeof body!=="object"||!UNITS.includes("POV-"+body.unitNumber))return send(res,400,{error:"Invalid member number."},origin);
+  const key="pvwc:encrypted-drafts:v1:"+body.unitNumber+":"+createHash("sha256").update(token).digest("hex");
+  if(body.action==="get"){
+   const saved=await redis.get(key);
+   return send(res,200,saved?JSON.parse(saved):{revision:0,blob:null},origin);
+  }
+  if(body.action!=="put"||!Number.isSafeInteger(body.revision)||body.revision<0||body.revision>=Number.MAX_SAFE_INTEGER||typeof body.blob!=="string"||body.blob.length<40||body.blob.length>DRAFT_MAX||!/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(body.blob))
+   return send(res,400,{error:"Invalid encrypted draft update."},origin);
+  if(body.revision===0&&!rateAllowed("draft-create:"+(req.headers["x-forwarded-for"]?.split(",")[0]?.trim()||req.socket.remoteAddress||"unknown")))return send(res,429,{error:"Too many new vaults. Try again later."},origin);
+  const next={revision:body.revision+1,blob:body.blob};
+  const changed=await redis.eval(DRAFT_CAS,{keys:[key],arguments:[String(body.revision),JSON.stringify(next)]});
+  if(Number(changed)!==1)return send(res,409,{error:"Drafts changed on another device. Refresh and try again."},origin);
+  return send(res,200,{revision:next.revision},origin);
+ }catch{return send(res,503,{error:"Unable to access encrypted draft storage. Try again shortly."},origin);}
+}
 const app = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (req.method === "OPTIONS") {
@@ -71,6 +104,7 @@ const app = http.createServer(async (req, res) => {
   }
   const url = new URL(req.url, "http://localhost");
   if (url.pathname === "/health") return send(res, 200, { ok: true, storageReady: redis.isReady }, origin);
+  if (url.pathname === "/api/report-drafts") return handleDraftVault(req,res,origin);
   const isCalendar = url.pathname === "/api/calendar";
   const isRepairs = url.pathname === "/api/repairs";
   const isPolicyVerify = url.pathname === "/api/policies/verify";

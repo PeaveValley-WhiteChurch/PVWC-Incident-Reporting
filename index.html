@@ -310,11 +310,25 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="btn secondary" type="button" id="showLoginRecordsBtn">🕒 Login Records</button>
  </div></section>
 </section>
-<div class="notice" id="reportPrivacyNotice"><strong>Privacy:</strong> Optional non-medical drafts save operational fields and written text on this device, under your member number. Do not include any patient information in saved drafts, including in narratives or notes. Patient/medical reports, patient fields, officer signatures and photos are excluded from draft storage. Generate a PDF and distribute it through your department’s approved process. Clear the form when finished; do not leave patient information on a shared device.</div>
+<div class="notice" id="reportPrivacyNotice"><strong>Privacy:</strong> Optional non-medical drafts save operational fields and written text locally or, when connected with a personal sync key, encrypted across devices. Do not include any patient information in saved drafts, including in narratives or notes. Patient/medical reports, patient fields, officer signatures and photos are excluded from draft storage. Generate a PDF and distribute it through your department’s approved process. Clear the form when finished; do not leave patient information on a shared device.</div>
 <form id="reportForm" autocomplete="off">
 <section id="reportDrafts" aria-labelledby="reportDraftsTitle">
  <div class="draft-heading"><h2 id="reportDraftsTitle">Saved drafts <span id="reportDraftCount"></span></h2><button class="btn secondary" type="button" id="newReportBtn">New report</button></div>
- <p class="draft-help">Save non-medical report details, including written narratives and notes, for later on this device. Never include patient information in any draft. Signatures and attachments must be added again.</p>
+ <p class="draft-help">Save non-medical report details, including narratives and notes. Never include patient information in any draft. Signatures and attachments must be added again.</p>
+ <div id="draftSyncPanel" class="draft-item">
+  <h3>Sync across devices</h3><p id="draftSyncStatus">Not connected. Existing local drafts can be transferred when you connect.</p>
+  <div id="draftSyncSetup">
+   <label for="draftSyncCode">Personal sync key</label>
+   <input type="password" id="draftSyncCode" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Enter your sync key from another device">
+   <div class="draft-buttons"><button class="btn primary" id="draftConnectBtn" type="button">Connect</button><button class="btn secondary" id="draftCreateBtn" type="button">Create sync key</button></div>
+   <p>First device? Create a key, then use that exact key and the same member number on your other devices. Keep it private; lost keys cannot be recovered.</p>
+  </div>
+  <div id="draftSyncConnected" class="hidden">
+   <div class="draft-buttons"><button class="btn secondary" id="draftCopyKeyBtn" type="button">Copy sync key</button><button class="btn secondary" id="draftRefreshBtn" type="button">Refresh drafts</button><button class="btn secondary" id="draftLockBtn" type="button">Disconnect</button></div>
+   <label class="checkrow"><input type="checkbox" id="draftRememberKey"> Remember key on this private device</label>
+   <p>Do not remember your key on a shared device. Sign out or disconnect when finished.</p>
+  </div>
+ </div>
  <div id="reportDraftList"></div>
  <div id="reportDraftMessage" role="status" aria-live="polite"></div>
 </section>
@@ -597,7 +611,7 @@ const MEMBER_SESSION_KEY="pvwc-member-session";
 const memberSession=()=>{try{return JSON.parse(sessionStorage.getItem(MEMBER_SESSION_KEY)||"null")}catch{return null}};
 function showMemberSession(){
  const session=memberSession(),overlay=$("memberLoginOverlay"),label=$("memberSession");
- if(session?.unitNumber){overlay.classList.add("hidden");label.classList.remove("hidden");label.textContent="Signed in: "+session.unitNumber;const out=document.createElement("button");out.type="button";out.textContent="Sign Out";out.addEventListener("click",()=>{sessionStorage.removeItem(MEMBER_SESSION_KEY);location.reload()});label.append(out);}
+ if(session?.unitNumber){overlay.classList.add("hidden");label.classList.remove("hidden");label.textContent="Signed in: "+session.unitNumber;const out=document.createElement("button");out.type="button";out.textContent="Sign Out";out.addEventListener("click",()=>{clearDraftSyncCredentials();sessionStorage.removeItem(MEMBER_SESSION_KEY);location.reload()});label.append(out);}
  else{overlay.classList.remove("hidden");label.classList.add("hidden");}
 }
 $("memberLoginForm").addEventListener("submit",async event=>{
@@ -627,7 +641,7 @@ const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSect
 $("date").value=new Date().toISOString().slice(0,10);
 $("reviewdate").value=new Date().toISOString().slice(0,10);
 function updateType(){Object.values(sections).forEach(id=>$(id).classList.add("hidden"));const id=sections[$("type").value];if(id)$(id).classList.remove("hidden")}
-function showForm(which){$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":which==="more"?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident")renderReportDrafts();if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
+function showForm(which){$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":which==="more"?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
@@ -1188,12 +1202,104 @@ $("printBtn").addEventListener("click",()=>{
  if(!$("reportForm").reportValidity())return;
  window.print();
 });
-/* Local report drafts: explicit allowlist, no network or sensitive report content. */
+/* Non-medical drafts: local storage or end-to-end encrypted cross-device vault. */
 const draftReportTypes=["Fire Incident","Motor Vehicle Accident","General Incident"];
 const commonDraftFields=["type","number","date","location","dispatch","enroute","arrival","clear","reporter","memberno","personnel","apparatus","mutual","narrative","officer","officerno","review","reviewdate"];
 const incidentDraftFields={"Fire Incident":["firetype","firestatus","fireactions"],"Motor Vehicle Accident":["vehicles","hazards","mvaactions","mvaagencies"],"General Incident":["generaltype","generalactions"]};
 const draftFieldIds=[...commonDraftFields,...Object.values(incidentDraftFields).flat()];
-let openReportDraftId=null;
+let openReportDraftId=null,openReportDraftUpdated=null;
+const DRAFT_API="https://pvwc-unit-status-live.onrender.com/api/report-drafts";
+let syncVault=null,draftBusy=false;
+const draftKeyStorage=()=>{const unit=memberSession()?.unitNumber;return unit?"pvwc-draft-sync-key-v1:"+String(unit):null;};
+function clearDraftSyncCredentials(){const key=draftKeyStorage();if(key){try{sessionStorage.removeItem(key);localStorage.removeItem(key);}catch{}}}
+const utf8=new TextEncoder(),utf8Decoder=new TextDecoder();
+const toBase64Url=bytes=>{let binary="";for(const byte of bytes)binary+=String.fromCharCode(byte);return btoa(binary).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const fromBase64Url=value=>Uint8Array.from(atob(value.replace(/-/g,"+").replace(/_/g,"/")),char=>char.charCodeAt(0));
+const hexBytes=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("");
+async function deriveDraftVault(code){
+ const unit=String(memberSession()?.unitNumber||"");
+ if(!unit||!/^[a-f0-9]{32}$/.test(code))throw new Error("Enter the 32-character sync key from your first device.");
+ if(!globalThis.crypto?.subtle)throw new Error("Encrypted syncing requires a secure browser.");
+ const material=await crypto.subtle.digest("SHA-256",utf8.encode("pvwc-draft-encryption-v1:"+unit+":"+code));
+ const token=hexBytes(new Uint8Array(await crypto.subtle.digest("SHA-256",utf8.encode("pvwc-draft-access-v1:"+unit+":"+code))));
+ const key=await crypto.subtle.importKey("raw",material,{name:"AES-GCM"},false,["encrypt","decrypt"]);
+ return {unit,code,key,token,revision:0,drafts:[]};
+}
+async function draftVaultApi(vault,params){
+ const response=await fetch(DRAFT_API,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json","Authorization":"Bearer "+vault.token},body:JSON.stringify({unitNumber:vault.unit,...params})});
+ const data=await response.json();
+ if(!response.ok){const error=new Error(data.error||"Sync failed.");error.status=response.status;throw error;}
+ return data;
+}
+async function fetchDraftVault(vault){
+ const data=await draftVaultApi(vault,{action:"get"});
+ if(!Number.isSafeInteger(data.revision)||data.revision<0)throw new Error("Invalid sync response.");
+ let drafts=[];
+ if(data.blob){
+  const parts=data.blob.split(".");
+  if(parts.length!==2)throw new Error("Invalid encrypted draft data.");
+  const plain=await crypto.subtle.decrypt({name:"AES-GCM",iv:fromBase64Url(parts[0]),additionalData:utf8.encode(vault.unit)},vault.key,fromBase64Url(parts[1]));
+  drafts=normalizeReportDrafts(JSON.parse(utf8Decoder.decode(plain)));
+ }
+ vault.revision=data.revision;vault.drafts=drafts;
+}
+async function writeDraftVault(vault,drafts){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:utf8.encode(vault.unit)},vault.key,utf8.encode(JSON.stringify(drafts)));
+ const blob=toBase64Url(iv)+"."+toBase64Url(new Uint8Array(encrypted));
+ if(blob.length>960000)throw new Error("The synced drafts are too large. Complete or delete an older draft first.");
+ const data=await draftVaultApi(vault,{action:"put",revision:vault.revision,blob});
+ vault.revision=data.revision;vault.drafts=drafts;
+}
+function updateDraftSyncPanel(){
+ $("draftSyncStatus").textContent=syncVault?"Connected. Drafts are encrypted and synced across devices using your key.":"Not connected. Drafts saved here remain local until you connect.";
+ $("draftSyncSetup").classList.toggle("hidden",Boolean(syncVault));$("draftSyncConnected").classList.toggle("hidden",!syncVault);
+ $("draftConnectBtn").disabled=draftBusy;$("draftCreateBtn").disabled=draftBusy;$("draftRefreshBtn").disabled=draftBusy;$("draftLockBtn").disabled=draftBusy;
+ $("saveReportDraftBtn").disabled=draftBusy;$("completeReportDraftBtn").disabled=draftBusy;$("newReportBtn").disabled=draftBusy;$("clearBtn").disabled=draftBusy;
+}
+async function connectDraftSync(code,create=false){
+ if(draftBusy)return;
+ draftBusy=true;updateDraftSyncPanel();
+ try{
+  const vault=await deriveDraftVault(code);await fetchDraftVault(vault);
+  if(!create&&!vault.revision)throw new Error("No sync vault found for that key and member number. Check the key.");
+  if(create&&vault.revision)throw new Error("A sync key already exists. Try connecting.");
+  const local=readLocalReportDrafts();
+  if(local.length||create){
+   const merged=new Map(vault.drafts.map(d=>[d.id,d]));
+   for(const item of local)if(!merged.has(item.id))merged.set(item.id,item);
+   await writeDraftVault(vault,[...merged.values()]);
+   const localKey=reportDraftStorageKey();if(localKey)localStorage.removeItem(localKey);
+  }
+  syncVault=vault;
+  try{sessionStorage.setItem(draftKeyStorage(),code);}catch{}
+  $("draftSyncCode").value="";
+  try{$("draftRememberKey").checked=localStorage.getItem(draftKeyStorage())===code;}catch{}
+  if(openReportDraftId)openReportDraftUpdated=vault.drafts.find(d=>d.id===openReportDraftId)?.updated??null;
+  draftMessage(local.length?"Connected. Existing local drafts transferred to encrypted sync.":"Connected to encrypted draft sync.");
+  if(create)alert("Your personal sync key is ready. Use Copy sync key and enter it on your other device with the same member number. Keep it somewhere safe.");
+ }catch(error){draftMessage(error.message||"Could not connect. Existing local drafts have not been removed.");}
+ finally{draftBusy=false;updateDraftSyncPanel();renderReportDrafts();}
+}
+async function refreshDraftSync(){
+ if(!syncVault||draftBusy)return;
+ draftBusy=true;updateDraftSyncPanel();
+ try{await fetchDraftVault(syncVault);draftMessage("Synced drafts refreshed.");}
+ catch(error){draftMessage(error.message||"Unable to refresh synced drafts.");}
+ finally{draftBusy=false;updateDraftSyncPanel();renderReportDrafts();}
+}
+function loadDraftSyncOnEntry(){
+ if(draftBusy)return;
+ if(syncVault){refreshDraftSync();return;}
+ let code="";try{const key=draftKeyStorage();if(key)code=sessionStorage.getItem(key)||localStorage.getItem(key)||"";}catch{}
+ if(code)connectDraftSync(code);
+}
+$("draftConnectBtn").addEventListener("click",()=>connectDraftSync($("draftSyncCode").value.trim().toLowerCase()));
+$("draftCreateBtn").addEventListener("click",()=>{const code=hexBytes(crypto.getRandomValues(new Uint8Array(16)));connectDraftSync(code,true);});
+$("draftCopyKeyBtn").addEventListener("click",async()=>{if(!syncVault)return;try{await navigator.clipboard.writeText(syncVault.code);draftMessage("Sync key copied. Paste it on your other device.");}catch{prompt("Copy this private sync key:",syncVault.code);}});
+$("draftRememberKey").addEventListener("change",()=>{if(!syncVault)return;try{if($("draftRememberKey").checked)localStorage.setItem(draftKeyStorage(),syncVault.code);else localStorage.removeItem(draftKeyStorage());}catch{$("draftRememberKey").checked=false;draftMessage("Could not remember the key on this device.");}});
+$("draftRefreshBtn").addEventListener("click",refreshDraftSync);
+$("draftLockBtn").addEventListener("click",()=>{if(draftBusy||!syncVault)return;if(reportHasData()&&!confirm("Disconnect syncing and clear the current form? Unsaved changes will be lost. Saved drafts remain synced."))return;clearDraftSyncCredentials();syncVault=null;resetReportEditor();$("draftSyncCode").value="";$("draftRememberKey").checked=false;updateDraftSyncPanel();renderReportDrafts();draftMessage("Disconnected. Your synced drafts remain available after reconnecting.");});
 const reportDraftStorageKey=()=>{const unit=memberSession()?.unitNumber;return unit?"pvwc-report-drafts-v1:"+String(unit):null;};
 function draftValues(source){
  const type=source.type;
@@ -1215,10 +1321,7 @@ function draftValues(source){
  if(member){result.reporter=member.name;result.memberno=member.unit;}
  return result;
 }
-function readReportDrafts(){
- const key=reportDraftStorageKey();
- if(!key)throw new Error("Sign in to use saved drafts.");
- const data=JSON.parse(localStorage.getItem(key)||"[]");
+function normalizeReportDrafts(data){
  if(!Array.isArray(data))throw new Error("Saved drafts could not be read.");
  return data.flatMap(item=>{
   if(!item||typeof item.id!=="string"||!Number.isFinite(item.updated))return [];
@@ -1226,7 +1329,10 @@ function readReportDrafts(){
   return fields?[{id:item.id,updated:item.updated,fields}]:[];
  });
 }
-function writeReportDrafts(drafts){
+function readLocalReportDrafts(){const key=reportDraftStorageKey();if(!key)throw new Error("Sign in to use saved drafts.");return normalizeReportDrafts(JSON.parse(localStorage.getItem(key)||"[]"));}
+function readReportDrafts(){return syncVault?[...syncVault.drafts]:readLocalReportDrafts();}
+async function writeReportDrafts(drafts){
+ if(syncVault){await writeDraftVault(syncVault,drafts);return;}
  const key=reportDraftStorageKey();
  if(!key)throw new Error("Sign in to use saved drafts.");
  if(drafts.length)localStorage.setItem(key,JSON.stringify(drafts));
@@ -1243,48 +1349,52 @@ function renderReportDrafts(){
  try{
   const drafts=readReportDrafts().sort((a,b)=>b.updated-a.updated);
   $("reportDraftCount").textContent="("+drafts.length+")";
-  if(!drafts.length){const p=document.createElement("p");p.className="draft-empty";p.textContent="No saved drafts on this device.";list.append(p);}
+  if(!drafts.length){const p=document.createElement("p");p.className="draft-empty";p.textContent=syncVault?"No synced drafts.":"No saved drafts on this device.";list.append(p);}
   for(const draft of drafts){
    const entry=document.createElement("article");entry.className="draft-item"+(draft.id===openReportDraftId?" is-open":"");
    const h=document.createElement("h3");h.textContent=draft.fields.type+(draft.id===openReportDraftId?" — open":"");
    const p=document.createElement("p");p.textContent=(draft.fields.date||"No incident date")+" • Saved "+new Date(draft.updated).toLocaleString();
    const controls=document.createElement("div");controls.className="draft-buttons";
-   const resume=draftListButton(draft.id===openReportDraftId?"Open":"Resume","secondary",()=>resumeReportDraft(draft.id));resume.disabled=draft.id===openReportDraftId;
+   const resume=draftListButton(draft.id===openReportDraftId?"Open":"Resume","secondary",()=>resumeReportDraft(draft.id));resume.disabled=draftBusy||draft.id===openReportDraftId;
    controls.append(resume,draftListButton("Complete","primary",()=>removeReportDraft(draft.id,true)),draftListButton("Delete","danger",()=>removeReportDraft(draft.id,false)));
-   entry.append(h,p,controls);list.append(entry);
+   if(draftBusy)controls.querySelectorAll("button").forEach(button=>button.disabled=true);entry.append(h,p,controls);list.append(entry);
   }
  }catch(error){$("reportDraftCount").textContent="";draftMessage("Saved drafts are unavailable. Sign in and make sure device storage is enabled.");}
 }
 function resetReportEditor(){
  $("reportForm").reset();syncReportingMemberNumber();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);
- $("photoList").replaceChildren();photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];$("pdfStatus").textContent="";openReportDraftId=null;updateType();
+ $("photoList").replaceChildren();photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];$("pdfStatus").textContent="";openReportDraftId=null;openReportDraftUpdated=null;updateType();
 }
 function reportHasData(){
- return openReportDraftId||[...$("reportForm").querySelectorAll("input,select,textarea")].some(el=>el.id!=="date"&&el.id!=="reviewdate"&&Boolean(el.value));
+ return openReportDraftId||[...$("reportForm").querySelectorAll("input,select,textarea")].some(el=>!el.closest("#reportDrafts")&&el.id!=="date"&&el.id!=="reviewdate"&&Boolean(el.value));
 }
 function tryResetReport(){
  if(reportHasData()&&!confirm("Start with a blank form? Any unsaved changes and attachments will be cleared. Previously saved drafts will remain."))return false;
  resetReportEditor();return true;
 }
-function saveReportDraft(){
+async function saveReportDraft(){
+ if(draftBusy)return;
  if(!draftReportTypes.includes($("type").value)){
   alert($("type").value==="Patient / Medical Incident"?"Patient/medical reports cannot be saved as drafts. Complete and download the report without saving it.":"Choose a non-medical report type first.");return;
  }
  if([...$("medicalSection").querySelectorAll("input,select,textarea")].some(field=>field.value.trim())){
   alert("Patient information is present in the form. This report cannot be saved as a draft. Complete and export it without saving.");return;
  }
- if(!confirm("Save this non-medical draft, including written text, on this device? Confirm that NONE of the entered information contains patient names, identifiers, symptoms, medical assessments, care details or patient addresses. Signatures and photos will not be saved."))return;
+ if(!confirm("Save this non-medical draft, including written text? Confirm that NONE of the entered information contains patient names, identifiers, symptoms, medical assessments, care details or patient addresses. Signatures and photos will not be saved."))return;
+ const fields=draftValues(Object.fromEntries(draftFieldIds.map(id=>[id,$(id).value])));
+ draftBusy=true;updateDraftSyncPanel();renderReportDrafts();
  try{
-  const fields=draftValues(Object.fromEntries(draftFieldIds.map(id=>[id,$(id).value])));
+  if(syncVault)await fetchDraftVault(syncVault);
   const drafts=readReportDrafts();
   const index=drafts.findIndex(d=>d.id===openReportDraftId);
-  if(openReportDraftId&&index<0){openReportDraftId=null;renderReportDrafts();alert("This draft was removed in another tab. Tap Save draft again to create a new one.");return;}
+  if(openReportDraftId&&index<0){openReportDraftId=null;openReportDraftUpdated=null;renderReportDrafts();alert("This draft was removed on another device or tab. Tap Save draft again only if you intend to create a new one.");return;}
+  if(index>=0&&openReportDraftUpdated!==null&&drafts[index].updated!==openReportDraftUpdated){alert("This draft was updated on another device. Your changes have not been saved. Copy any unsaved text before reopening the latest draft.");openReportDraftId=null;openReportDraftUpdated=null;return;}
   const entry={id:openReportDraftId||(globalThis.crypto?.randomUUID?.()||Date.now()+"-"+Math.random().toString(36).slice(2)),updated:Date.now(),fields};
   if(index>=0)drafts[index]=entry;else drafts.push(entry);
-  writeReportDrafts(drafts);openReportDraftId=entry.id;renderReportDrafts();
-  draftMessage("Draft saved on this device, including written text. Signatures and photos are not saved.");
+  await writeReportDrafts(drafts);openReportDraftId=entry.id;openReportDraftUpdated=entry.updated;renderReportDrafts();
+  draftMessage(syncVault?"Draft saved and synced across devices.":"Draft saved on this device. Connect sync to access it on another device.");
   $("reportDrafts").scrollIntoView({behavior:"smooth",block:"start"});
- }catch(error){alert("Unable to save the draft. Check that device storage is available.");}
+ }catch(error){alert(error.message||"Unable to save the draft.");}finally{draftBusy=false;updateDraftSyncPanel();renderReportDrafts();}
 }
 function resumeReportDraft(id){
  try{
@@ -1292,17 +1402,20 @@ function resumeReportDraft(id){
   if(!item){renderReportDrafts();draftMessage("This draft no longer exists.");return;}
   if(!tryResetReport())return;
   Object.entries(item.fields).forEach(([key,value])=>{$(key).value=value;});syncReportingMemberNumber();
-  openReportDraftId=id;updateType();renderReportDrafts();draftMessage("Draft restored, including saved text. Add any signatures or photos again if needed.");
+  openReportDraftId=id;openReportDraftUpdated=item.updated;updateType();renderReportDrafts();draftMessage("Draft restored, including saved text. Add any signatures or photos again if needed.");
   $("reportDrafts").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){alert("Unable to open this draft.");}
 }
-function removeReportDraft(id,complete){
+async function removeReportDraft(id,complete){
+ if(draftBusy)return;
  if(!confirm(complete?"Confirm the report has been downloaded and distributed as required. Mark complete and permanently remove this saved draft?":"Permanently delete this saved draft?"))return;
+ draftBusy=true;updateDraftSyncPanel();renderReportDrafts();
  try{
-  writeReportDrafts(readReportDrafts().filter(d=>d.id!==id));
+  if(syncVault)await fetchDraftVault(syncVault);
+  await writeReportDrafts(readReportDrafts().filter(d=>d.id!==id));
   if(id===openReportDraftId)resetReportEditor();
   renderReportDrafts();draftMessage(complete?"Report marked complete. Saved draft removed.":"Saved draft deleted.");
- }catch(error){alert("Unable to remove the draft. Please try again.");}
+ }catch(error){alert(error.message||"Unable to remove the draft. Please try again.");}finally{draftBusy=false;updateDraftSyncPanel();renderReportDrafts();}
 }
 $("saveReportDraftBtn").addEventListener("click",saveReportDraft);
 $("newReportBtn").addEventListener("click",()=>{if(tryResetReport()){renderReportDrafts();draftMessage("Ready for a new report.");}});
@@ -1312,7 +1425,9 @@ $("completeReportDraftBtn").addEventListener("click",()=>{
  if(!reportHasData())return;
  if(confirm("Confirm the report has been downloaded and distributed as required. Mark complete and clear the form?")){resetReportEditor();renderReportDrafts();draftMessage("Report marked complete and form cleared.");}
 });
-window.addEventListener("storage",event=>{if(event.key===reportDraftStorageKey()||event.key===null)renderReportDrafts();});
+window.addEventListener("storage",event=>{if(!syncVault&&(event.key===reportDraftStorageKey()||event.key===null))renderReportDrafts();});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&!$("reportForm").classList.contains("hidden"))loadDraftSyncOnEntry();});
+updateDraftSyncPanel();
 window.addEventListener("beforeunload",()=>photoUrls.forEach(URL.revokeObjectURL));
 
 /* Optional, on-demand guided tour. It only highlights existing app controls;

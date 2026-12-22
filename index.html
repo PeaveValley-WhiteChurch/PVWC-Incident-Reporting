@@ -395,7 +395,8 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <section class="panel">
 <h2><span aria-hidden="true">🛡️</span> Officer review</h2><div class="grid">
 <div class="field"><label for="officer">Reviewing officer name</label><input id="officer"></div>
-<div class="field"><label for="officerno">Officer member number / rank</label><input id="officerno"></div>
+<div class="field"><label for="officerno">Reviewer member number</label><input id="officerno"></div>
+<div class="field"><label for="officerrank">Reviewer rank</label><select id="officerrank"><option value="">Select rank</option><option>Chief</option><option>Captain</option><option>Lieutenant</option><option>Sergeant</option><option>Safety Officer</option><option>EMS Supervisor</option></select></div>
 <div class="field full"><label for="review">Review notes / corrective action</label><textarea id="review"></textarea></div>
 <div class="field full"><label for="signature">Officer signature (type full name)</label><input id="signature"></div>
 <div class="field"><label for="reviewdate">Review date</label><input id="reviewdate" type="date"></div>
@@ -1204,7 +1205,7 @@ $("printBtn").addEventListener("click",()=>{
 });
 /* Non-medical drafts: local storage or end-to-end encrypted cross-device vault. */
 const draftReportTypes=["Fire Incident","Motor Vehicle Accident","General Incident"];
-const commonDraftFields=["type","number","date","location","dispatch","enroute","arrival","clear","reporter","memberno","personnel","apparatus","mutual","narrative","officer","officerno","review","reviewdate"];
+const commonDraftFields=["type","number","date","location","dispatch","enroute","arrival","clear","reporter","memberno","personnel","apparatus","mutual","narrative","officer","officerno","officerrank","review","reviewdate"];
 const incidentDraftFields={"Fire Incident":["firetype","firestatus","fireactions"],"Motor Vehicle Accident":["vehicles","hazards","mvaactions","mvaagencies"],"General Incident":["generaltype","generalactions"]};
 const draftFieldIds=[...commonDraftFields,...Object.values(incidentDraftFields).flat()];
 let openReportDraftId=null,openReportDraftUpdated=null;

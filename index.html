@@ -340,9 +340,9 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <h2><span aria-hidden="true">🚨</span> Incident details</h2>
 <div class="grid">
 <div class="field"><label for="type">Report type *</label><select id="type" required><option value="">Choose report type</option><option>Fire Incident</option><option>Motor Vehicle Accident</option><option>Patient / Medical Incident</option><option>General Incident</option><option>Internal Department Incident</option></select></div>
-<div class="field"><label for="number">Incident / CAD number</label><input id="number" autocomplete="off" placeholder="Incident number"></div>
+<div class="field"><label for="number" id="reportNumberLabel">Incident / CAD number</label><input id="number" autocomplete="off" placeholder="Incident number"></div>
 <div class="field"><label for="date">Incident date *</label><input id="date" type="date" required></div>
-<div class="field"><label for="location">Incident location / address *</label><input id="location" required autocomplete="street-address"></div>
+<div class="field"><label for="location" id="reportLocationLabel">Incident location / address *</label><input id="location" required autocomplete="street-address"></div>
 <div class="field response-time"><label for="dispatch">Dispatch time</label><input id="dispatch" type="time"></div>
 <div class="field response-time"><label for="enroute">En route time</label><input id="enroute" type="time"></div>
 <div class="field response-time"><label for="arrival">Arrival time</label><input id="arrival" type="time"></div>
@@ -352,9 +352,9 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <h2><span aria-hidden="true">👨‍🚒</span> Personnel & resources</h2><div class="grid">
 <div class="field"><label for="reporter">Reporting member name *</label><select id="reporter" required><option value="">Select reporting member</option></select></div>
 <div class="field"><label for="memberno">Member number</label><input id="memberno" readonly aria-readonly="true" placeholder="Auto-filled from selected member"></div>
-<div class="field full"><label for="personnel" id="personnelLabel">Responding personnel</label><textarea id="personnel" placeholder="List names and roles"></textarea></div>
-<div class="field full"><label for="apparatus">Apparatus / unit numbers</label><input id="apparatus" placeholder="Example: Engine 01, Tanker 1, 1606"></div>
-<div class="field full"><label for="mutual">Mutual aid / other agencies</label><textarea id="mutual" placeholder="Agency, units, personnel, or none"></textarea></div>
+<div class="field full external-response-field"><label for="personnel" id="personnelLabel">Responding personnel</label><textarea id="personnel" placeholder="List names and roles"></textarea></div>
+<div class="field full external-response-field"><label for="apparatus">Apparatus / unit numbers</label><input id="apparatus" placeholder="Example: Engine 01, Tanker 1, 1606"></div>
+<div class="field full external-response-field"><label for="mutual">Mutual aid / other agencies</label><textarea id="mutual" placeholder="Agency, units, personnel, or none"></textarea></div>
 </div></section>
 <section class="panel hidden" id="fireSection">
 <h2><span aria-hidden="true">🔥</span> Fire incident details</h2><div class="grid">
@@ -397,14 +397,24 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <div class="grid">
 <div class="field"><label for="internalCategory">Incident category</label><select id="internalCategory"><option value="">Select category</option><option>Apparatus / vehicle damage</option><option>Station / building damage</option><option>Equipment damage / loss</option><option>Personnel conduct / policy infraction</option><option>Safety concern / near miss</option><option>Other internal incident</option></select></div>
 <div class="field"><label for="internalTime">Time of incident</label><input id="internalTime" type="time"></div>
-<div class="field"><label for="internalAsset">Affected apparatus, building or equipment</label><input id="internalAsset" placeholder="Asset or location, if applicable"></div>
-<div class="field"><label for="internalMember">Involved member(s) / unit number(s)</label><input id="internalMember" placeholder="If applicable"></div>
-<div class="field full"><label for="internalWitnesses">Witnesses / contact information</label><textarea id="internalWitnesses" rows="2"></textarea></div>
-<div class="field full"><label for="internalPolicy">Policy / SOP / specific infraction</label><input id="internalPolicy" placeholder="If applicable"></div>
-<div class="field full"><label for="internalDamage">Damage / impact / observed issue</label><textarea id="internalDamage" rows="3"></textarea></div>
-<div class="field full"><label for="internalImmediate">Immediate actions / leadership notified</label><textarea id="internalImmediate" rows="3"></textarea></div>
-<div class="field full"><label for="internalFollowup">Recommended corrective action / follow-up</label><textarea id="internalFollowup" rows="3"></textarea></div>
-<div class="field"><label for="internalStatus">Follow-up status</label><select id="internalStatus"><option value="">Select</option><option>Pending officer review</option><option>Referred for follow-up</option><option>Repair / corrective action pending</option><option>Resolved</option></select></div>
+<div class="field hidden" data-internal-for="apparatus station equipment safety other"><label for="internalAsset" id="internalAssetLabel">Affected asset / location</label><input id="internalAsset"></div>
+<div class="field hidden" data-internal-for="apparatus"><label for="internalVehicleDetail">Vehicle identification / unit number</label><input id="internalVehicleDetail" placeholder="Unit number or vehicle identifier"></div>
+<div class="field hidden" data-internal-for="apparatus"><label for="internalApparatusStatus">Apparatus operational status</label><select id="internalApparatusStatus"><option value="">Select</option><option>In service</option><option>Restricted use</option><option>Out of service</option><option>Pending inspection</option><option>Unknown</option></select></div>
+<div class="field hidden" data-internal-for="station"><label for="internalBuildingArea">Affected area of building</label><input id="internalBuildingArea" placeholder="Bay, roof, door, etc."></div>
+<div class="field hidden" data-internal-for="station"><label for="internalBuildingStatus">Facility condition</label><select id="internalBuildingStatus"><option value="">Select</option><option>Usable</option><option>Restricted access</option><option>Unsafe / secured</option><option>Pending assessment</option><option>Unknown</option></select></div>
+<div class="field hidden" data-internal-for="equipment"><label for="internalEquipmentId">Equipment ID / serial number</label><input id="internalEquipmentId" placeholder="If available"></div>
+<div class="field hidden" data-internal-for="equipment"><label for="internalEquipmentStatus">Equipment condition</label><select id="internalEquipmentStatus"><option value="">Select</option><option>Damaged but usable</option><option>Damaged / out of service</option><option>Missing / unaccounted for</option><option>Pending inspection</option></select></div>
+<div class="field hidden" data-internal-for="personnel"><label for="internalInfractionType">Reported infraction type</label><select id="internalInfractionType"><option value="">Select</option><option>Conduct / professionalism</option><option>Attendance / availability</option><option>Policy / SOP compliance</option><option>Safety violation</option><option>Uniform / equipment compliance</option><option>Other</option></select></div>
+<div class="field hidden" data-internal-for="safety"><label for="internalHazardType">Safety concern type</label><select id="internalHazardType"><option value="">Select</option><option>Near miss</option><option>Unsafe condition</option><option>Unsafe practice</option><option>Equipment or PPE concern</option><option>Other hazard</option></select></div>
+<div class="field hidden" data-internal-for="safety"><label for="internalHazardStatus">Hazard status</label><select id="internalHazardStatus"><option value="">Select</option><option>Corrected / eliminated</option><option>Area secured or equipment isolated</option><option>Still present / follow-up required</option><option>Unknown</option></select></div>
+<div class="field hidden" data-internal-for="all"><label for="internalMember" id="internalMemberLabel">Involved member(s) / unit number(s)</label><input id="internalMember" placeholder="If applicable"></div>
+<div class="field full hidden" data-internal-for="all"><label for="internalWitnesses">Witnesses / contact information</label><textarea id="internalWitnesses" rows="2"></textarea></div>
+<div class="field full hidden" data-internal-for="personnel safety"><label for="internalPolicy" id="internalPolicyLabel">Applicable policy / SOP</label><input id="internalPolicy" placeholder="If known"></div>
+<div class="field full hidden" data-internal-for="all"><label for="internalDamage" id="internalDamageLabel">Observed facts</label><textarea id="internalDamage" rows="3"></textarea></div>
+<div class="field full hidden" data-internal-for="all"><label for="internalImmediate" id="internalImmediateLabel">Immediate actions / leadership notified</label><textarea id="internalImmediate" rows="3"></textarea></div>
+<div class="field full hidden" data-internal-for="all"><label for="internalFollowup" id="internalFollowupLabel">Recommended follow-up</label><textarea id="internalFollowup" rows="3"></textarea></div>
+<div class="field hidden" data-internal-for="all"><label for="internalStatus">Follow-up status</label><select id="internalStatus"><option value="">Select</option><option>Pending officer review</option><option>Referred for follow-up</option><option>Repair / corrective action pending</option><option>Resolved</option></select></div>
+<div class="field hidden" data-internal-for="apparatus station equipment other"><label for="internalThirdParty">Is property owned by someone outside the department involved?</label><select id="internalThirdParty"><option value="">Select if applicable</option><option>No</option><option>Yes</option><option>Unknown</option></select></div>
 </div></section>
 <section class="panel hidden" id="ownerSection">
 <h2><span aria-hidden="true">👤</span> Owner information</h2>
@@ -677,7 +687,40 @@ syncReportingMemberNumber();
 const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSection","Patient / Medical Incident":"medicalSection","General Incident":"generalSection","Internal Department Incident":"internalSection"};
 $("date").value=new Date().toISOString().slice(0,10);
 $("reviewdate").value=new Date().toISOString().slice(0,10);
-function updateType(){const type=$("type").value;Object.values(sections).forEach(id=>$(id).classList.add("hidden"));const id=sections[type];if(id)$(id).classList.remove("hidden");const internal=type==="Internal Department Incident";$("ownerSection").classList.toggle("hidden",!id||type==="Patient / Medical Incident");document.querySelectorAll("#reportForm .response-time").forEach(field=>field.classList.toggle("hidden",internal));$("personnelLabel").textContent=internal?"Personnel involved / reporting roles":"Responding personnel";$("standardEmailRecipient").classList.toggle("hidden",internal);$("internalEmailRecipient").classList.toggle("hidden",!internal);$("standardReportContact").classList.toggle("hidden",internal);$("internalReportContact").classList.toggle("hidden",!internal);}
+const internalCategorySettings={
+ "Apparatus / vehicle damage":{key:"apparatus",asset:"Affected apparatus / vehicle",member:"Driver / involved member(s) and unit number(s)",damage:"Description and extent of vehicle damage",immediate:"Immediate actions / supervisor notified",followup:"Recommended repairs / inspection / follow-up"},
+ "Station / building damage":{key:"station",asset:"Affected station / building",member:"Involved member(s) / unit number(s)",damage:"Description and extent of building damage",immediate:"Immediate actions / site secured / leadership notified",followup:"Recommended building repairs / follow-up"},
+ "Equipment damage / loss":{key:"equipment",asset:"Affected equipment",member:"Assigned / involved member(s) and unit number(s)",damage:"Equipment damage or circumstances of loss",immediate:"Immediate actions / equipment isolated / leadership notified",followup:"Recommended repair, replacement or recovery"},
+ "Personnel conduct / policy infraction":{key:"personnel",member:"Member(s) involved / unit number(s)",policy:"Applicable policy / SOP / reported infraction",damage:"Reported conduct / observed facts",immediate:"Immediate actions / officer notified",followup:"Recommended corrective action / officer follow-up"},
+ "Safety concern / near miss":{key:"safety",asset:"Hazard location / affected equipment (if applicable)",member:"Involved member(s) / unit number(s)",policy:"Relevant safety procedure / SOP (if applicable)",damage:"Description of hazard or near miss / potential consequences",immediate:"Immediate mitigation / safety officer or leadership notified",followup:"Recommended prevention / corrective action"},
+ "Other internal incident":{key:"other",asset:"Affected property or equipment (if applicable)",member:"Involved member(s) / unit number(s)",damage:"Description of incident / observed impact",immediate:"Immediate actions / leadership notified",followup:"Recommended follow-up"}
+};
+function updateInternalCategory(){
+ const internal=$("type").value==="Internal Department Incident";
+ const config=internalCategorySettings[$("internalCategory").value];
+ const category=config?.key||"";
+ const allowsOwner=["apparatus","station","equipment","other"].includes(category);
+ document.querySelectorAll("#internalSection [data-internal-for]").forEach(field=>{
+  const applies=field.dataset.internalFor.split(" ");
+  field.classList.toggle("hidden",!internal||!category||!(applies.includes("all")||applies.includes(category)));
+ });
+ const labels={internalAssetLabel:config?.asset||"Affected asset / location",internalMemberLabel:config?.member||"Involved member(s) / unit number(s)",internalPolicyLabel:config?.policy||"Applicable policy / SOP",internalDamageLabel:config?.damage||"Observed facts",internalImmediateLabel:config?.immediate||"Immediate actions / leadership notified",internalFollowupLabel:config?.followup||"Recommended follow-up"};
+ Object.entries(labels).forEach(([id,value])=>{$(id).textContent=value;});
+ const type=$("type").value;
+ $("ownerSection").classList.toggle("hidden",internal?!(allowsOwner&&$("internalThirdParty").value==="Yes"):!sections[type]||type==="Patient / Medical Incident");
+}
+function updateType(){
+ const type=$("type").value;Object.values(sections).forEach(id=>$(id).classList.add("hidden"));
+ const id=sections[type];if(id)$(id).classList.remove("hidden");
+ const internal=type==="Internal Department Incident";
+ $("internalCategory").required=internal;
+ document.querySelectorAll("#reportForm .response-time,#reportForm .external-response-field").forEach(field=>field.classList.toggle("hidden",internal));
+ $("reportNumberLabel").textContent=internal?"Internal incident / reference number":"Incident / CAD number";
+ $("reportLocationLabel").textContent=internal?"Incident location / station *":"Incident location / address *";
+ $("standardEmailRecipient").classList.toggle("hidden",internal);$("internalEmailRecipient").classList.toggle("hidden",!internal);
+ $("standardReportContact").classList.toggle("hidden",internal);$("internalReportContact").classList.toggle("hidden",!internal);
+ updateInternalCategory();
+}
 function showForm(which){$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":which==="more"?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
@@ -1129,6 +1172,8 @@ setInterval(()=>{if(!$("calendarSection").classList.contains("hidden"))loadCalen
 
 $("inspectionMonth").value=new Date().toISOString().slice(0,7);
 $("type").addEventListener("change",updateType);
+$("internalCategory").addEventListener("change",updateInternalCategory);
+$("internalThirdParty").addEventListener("change",updateInternalCategory);
 let photoUrls=[];
 const printTextareas=[];
 window.addEventListener("beforeprint",()=>{document.querySelectorAll("#reportForm textarea,#truckForm textarea").forEach(el=>{const out=document.createElement("div");out.className="print-value";out.textContent=el.value||" ";el.insertAdjacentElement("afterend",out);printTextareas.push(out)})});

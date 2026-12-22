@@ -191,7 +191,8 @@ header > #quickDispatchOpen{position:absolute!important;left:12px!important;righ
 header > #startTourBtn{position:absolute!important;right:12px!important;left:auto!important;top:12px!important;bottom:auto!important;margin:0!important;display:inline-flex!important;align-items:center!important;width:auto!important;max-width:calc(50% - 18px)!important}
 @media(max-width:600px){header > #startTourBtn{right:8px!important;top:8px!important;padding:7px 9px!important;font-size:12px!important}}
 @media(max-width:600px){.quick-dispatch-open{left:8px;top:8px;padding:7px 9px;font-size:12px}.quick-dispatch-overlay{padding:8px}.quick-dispatch-screen{padding:12px}.quick-dispatch-top{flex-direction:column}.quick-dispatch-login{align-items:stretch;flex-direction:column}.quick-dispatch-login button{width:100%}}
-#reportDrafts{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:15px}
+#reportDrafts{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:12px}
+.draft-heading{min-height:42px}.draft-toggle{display:flex;align-items:center;gap:7px;background:transparent;border:0;color:var(--green);font:inherit;font-weight:750;padding:7px 0;text-align:left;cursor:pointer;min-height:42px}.draft-toggle:focus-visible{outline:2px solid var(--green2);outline-offset:3px}.draft-toggle[aria-expanded="true"] .draft-chevron{transform:rotate(90deg)}.draft-chevron{display:inline-block;font-size:15px;transition:transform .15s}.draft-heading h2{flex:1}#reportDraftMessage:empty{display:none}#draftSyncPanel summary{cursor:pointer;color:var(--green);font-size:14px;font-weight:700;list-style-position:inside;padding:4px 0}#draftSyncFeedback:empty{display:none}.draft-sync-tag{color:var(--muted);font-size:11px;font-weight:600;white-space:nowrap}#draftSyncPanel{padding:7px 10px}#reportDrafts .draft-item:not(#draftSyncPanel){padding:8px 10px}.internal-help{font-size:13px;color:var(--muted);margin:0 0 12px}@media print{.internal-help{display:none!important}}
 .draft-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}.draft-heading h2{font-size:17px;color:var(--green);margin:0}.draft-heading .btn{width:auto;min-height:42px;padding:8px 12px}.draft-help,#reportDraftMessage{font-size:13px;color:var(--muted);margin:8px 0}.draft-item{border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:8px;background:#fbfdfb}.draft-item.is-open{border:2px solid var(--green)}.draft-item h3{font-size:15px;margin:0;color:var(--green)}.draft-item p{font-size:13px;margin:4px 0;color:var(--muted)}.draft-buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.draft-buttons .btn{flex:1;width:auto;min-height:40px;font-size:13px;padding:8px 10px}.draft-buttons .btn:disabled{opacity:.65}.draft-empty{font-size:14px;color:var(--muted);margin:8px 0}.draft-heading .btn:disabled{opacity:.65}
 @media(max-width:620px){#reportForm>.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#reportForm>.actions .btn{min-height:44px;padding:9px 6px;font-size:13px}}
 @media print{#reportDrafts{display:none!important}}
@@ -245,7 +246,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <div id="quickDispatchMessage" class="status-message" role="status" aria-live="polite"></div>
  </div>
 </section>
-<div class="department-contact" id="reportContact"><strong>PEACE VALLEY–WHITE CHURCH FIRE DEPARTMENT</strong>Official Department Incident Report<br><b>After downloading the completed PDF, email the report to:</b><br><a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a></div>
+<div class="department-contact" id="reportContact"><strong>PEACE VALLEY–WHITE CHURCH FIRE DEPARTMENT</strong>Official Department Incident Report<br><span id="standardReportContact"><b>After downloading the completed PDF, email the report to:</b><br><a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a></span><span id="internalReportContact" class="hidden"><b>Internal report: distribute only to authorized department leadership.</b></span></div>
 
 <section id="homeDashboard" class="dashboard" aria-label="Department dashboard">
  <section class="panel active-call-panel" id="activeCallPanel">
@@ -310,13 +311,14 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="btn secondary" type="button" id="showLoginRecordsBtn">🕒 Login Records</button>
  </div></section>
 </section>
-<div class="notice" id="reportPrivacyNotice"><strong>Privacy:</strong> Optional non-medical drafts save operational fields and written text locally or, when connected with a personal sync key, encrypted across devices. Do not include any patient information in saved drafts, including in narratives or notes. Patient/medical reports, patient fields, officer signatures and photos are excluded from draft storage. Generate a PDF and distribute it through your department’s approved process. Clear the form when finished; do not leave patient information on a shared device.</div>
+<div class="notice" id="reportPrivacyNotice"><strong>Privacy:</strong> Drafts save non-medical operational details only, locally or encrypted across devices. Narratives, action/review notes, owner information, internal personnel details, patient information, signatures and photos are not saved. Download the PDF for the complete report and distribute it through your department’s approved process. Clear the form when finished.</div>
 <form id="reportForm" autocomplete="off">
 <section id="reportDrafts" aria-labelledby="reportDraftsTitle">
- <div class="draft-heading"><h2 id="reportDraftsTitle">Saved drafts <span id="reportDraftCount"></span></h2><button class="btn secondary" type="button" id="newReportBtn">New report</button></div>
- <p class="draft-help">Save non-medical report details, including narratives and notes. Never include patient information in any draft. Signatures and attachments must be added again.</p>
- <div id="draftSyncPanel" class="draft-item">
-  <h3>Sync across devices</h3><p id="draftSyncStatus" role="status" aria-live="polite">Not connected. Existing local drafts can be transferred when you connect.</p><p id="draftSyncFeedback" role="status" aria-live="polite" style="font-weight:700;overflow-wrap:anywhere"></p>
+ <div class="draft-heading"><h2 id="reportDraftsTitle"><button class="draft-toggle" type="button" id="draftToggle" aria-expanded="false" aria-controls="draftBody"><span class="draft-chevron" aria-hidden="true">›</span><span>Saved drafts <span id="reportDraftCount"></span></span></button></h2><button class="btn secondary" type="button" id="newReportBtn">New report</button></div>
+ <div id="draftBody" class="hidden">
+ <p class="draft-help">Drafts save non-medical operational details only. Re-enter narratives, notes, owner information, internal personnel details, signatures and attachments before exporting. Export any written text previously saved in older drafts before making changes to draft storage.</p>
+ <details id="draftSyncPanel" class="draft-item">
+  <summary>Sync across devices <span class="draft-sync-tag" id="draftSyncTag"></span></summary><p id="draftSyncStatus" role="status" aria-live="polite">Not connected. Existing local drafts can be transferred when you connect.</p><p id="draftSyncFeedback" role="status" aria-live="polite" style="font-weight:700;overflow-wrap:anywhere"></p>
   <div id="draftSyncSetup">
    <label for="draftSyncCode">Personal sync key</label>
    <input type="password" id="draftSyncCode" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Paste your 32-character sync key"><label class="checkrow"><input type="checkbox" id="draftRevealInput"> Show entered key</label><small id="draftKeyLength" class="help">0 of 32 characters</small>
@@ -328,27 +330,28 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
    <div id="draftKeyDisplay" class="hidden"><label for="draftCurrentKey">Your private sync key</label><input id="draftCurrentKey" type="text" readonly autocomplete="off" spellcheck="false" style="font-family:monospace"></div><label class="checkrow"><input type="checkbox" id="draftRememberKey"> Remember key on this private device</label>
    <p>Do not remember your key on a shared device. Sign out or disconnect when finished.</p>
   </div>
- </div>
+ </details>
  <div id="reportDraftList"></div>
+ </div>
  <div id="reportDraftMessage" role="status" aria-live="polite"></div>
 </section>
 <section class="panel">
 <h2><span aria-hidden="true">🚨</span> Incident details</h2>
 <div class="grid">
-<div class="field"><label for="type">Report type *</label><select id="type" required><option value="">Choose report type</option><option>Fire Incident</option><option>Motor Vehicle Accident</option><option>Patient / Medical Incident</option><option>General Incident</option></select></div>
+<div class="field"><label for="type">Report type *</label><select id="type" required><option value="">Choose report type</option><option>Fire Incident</option><option>Motor Vehicle Accident</option><option>Patient / Medical Incident</option><option>General Incident</option><option>Internal Department Incident</option></select></div>
 <div class="field"><label for="number">Incident / CAD number</label><input id="number" autocomplete="off" placeholder="Incident number"></div>
 <div class="field"><label for="date">Incident date *</label><input id="date" type="date" required></div>
 <div class="field"><label for="location">Incident location / address *</label><input id="location" required autocomplete="street-address"></div>
-<div class="field"><label for="dispatch">Dispatch time</label><input id="dispatch" type="time"></div>
-<div class="field"><label for="enroute">En route time</label><input id="enroute" type="time"></div>
-<div class="field"><label for="arrival">Arrival time</label><input id="arrival" type="time"></div>
-<div class="field"><label for="clear">Clear / available time</label><input id="clear" type="time"></div>
+<div class="field response-time"><label for="dispatch">Dispatch time</label><input id="dispatch" type="time"></div>
+<div class="field response-time"><label for="enroute">En route time</label><input id="enroute" type="time"></div>
+<div class="field response-time"><label for="arrival">Arrival time</label><input id="arrival" type="time"></div>
+<div class="field response-time"><label for="clear">Clear / available time</label><input id="clear" type="time"></div>
 </div></section>
 <section class="panel">
 <h2><span aria-hidden="true">👨‍🚒</span> Personnel & resources</h2><div class="grid">
 <div class="field"><label for="reporter">Reporting member name *</label><select id="reporter" required><option value="">Select reporting member</option></select></div>
 <div class="field"><label for="memberno">Member number</label><input id="memberno" readonly aria-readonly="true" placeholder="Auto-filled from selected member"></div>
-<div class="field full"><label for="personnel">Responding personnel</label><textarea id="personnel" placeholder="List names and roles"></textarea></div>
+<div class="field full"><label for="personnel" id="personnelLabel">Responding personnel</label><textarea id="personnel" placeholder="List names and roles"></textarea></div>
 <div class="field full"><label for="apparatus">Apparatus / unit numbers</label><input id="apparatus" placeholder="Example: Engine 01, Tanker 1, 1606"></div>
 <div class="field full"><label for="mutual">Mutual aid / other agencies</label><textarea id="mutual" placeholder="Agency, units, personnel, or none"></textarea></div>
 </div></section>
@@ -387,6 +390,37 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <div class="field"><label for="generaltype">Incident category</label><input id="generaltype" placeholder="Example: Public assistance, service call"></div>
 <div class="field full"><label for="generalactions">Actions taken</label><textarea id="generalactions"></textarea></div>
 </div></section>
+<section class="panel hidden" id="internalSection">
+<h2><span aria-hidden="true">🛡️</span> Internal department incident details</h2>
+<p class="internal-help">Document damage, safety concerns or personnel infractions objectively. Distribute sensitive reports only to authorized leadership.</p>
+<div class="grid">
+<div class="field"><label for="internalCategory">Incident category</label><select id="internalCategory"><option value="">Select category</option><option>Apparatus / vehicle damage</option><option>Station / building damage</option><option>Equipment damage / loss</option><option>Personnel conduct / policy infraction</option><option>Safety concern / near miss</option><option>Other internal incident</option></select></div>
+<div class="field"><label for="internalTime">Time of incident</label><input id="internalTime" type="time"></div>
+<div class="field"><label for="internalAsset">Affected apparatus, building or equipment</label><input id="internalAsset" placeholder="Asset or location, if applicable"></div>
+<div class="field"><label for="internalMember">Involved member(s) / unit number(s)</label><input id="internalMember" placeholder="If applicable"></div>
+<div class="field full"><label for="internalWitnesses">Witnesses / contact information</label><textarea id="internalWitnesses" rows="2"></textarea></div>
+<div class="field full"><label for="internalPolicy">Policy / SOP / specific infraction</label><input id="internalPolicy" placeholder="If applicable"></div>
+<div class="field full"><label for="internalDamage">Damage / impact / observed issue</label><textarea id="internalDamage" rows="3"></textarea></div>
+<div class="field full"><label for="internalImmediate">Immediate actions / leadership notified</label><textarea id="internalImmediate" rows="3"></textarea></div>
+<div class="field full"><label for="internalFollowup">Recommended corrective action / follow-up</label><textarea id="internalFollowup" rows="3"></textarea></div>
+<div class="field"><label for="internalStatus">Follow-up status</label><select id="internalStatus"><option value="">Select</option><option>Pending officer review</option><option>Referred for follow-up</option><option>Repair / corrective action pending</option><option>Resolved</option></select></div>
+</div></section>
+<section class="panel hidden" id="ownerSection">
+<h2><span aria-hidden="true">👤</span> Owner information</h2>
+<div class="grid">
+<div class="field"><label for="ownerName">Owner full name / business name</label><input id="ownerName"></div>
+<div class="field"><label for="ownerDob">Date of birth (if applicable)</label><input id="ownerDob" type="date"></div>
+<div class="field"><label for="ownerPhone">Phone number</label><input id="ownerPhone" type="tel"></div>
+<div class="field"><label for="ownerEmail">Email address</label><input id="ownerEmail" type="text" inputmode="email"></div>
+<div class="field full"><label for="ownerAddress">Mailing address</label><input id="ownerAddress"></div>
+<div class="field"><label for="ownerRelationship">Relationship to property / vehicle</label><select id="ownerRelationship"><option value="">Select</option><option>Owner</option><option>Tenant / occupant</option><option>Vehicle operator</option><option>Business representative</option><option>Other</option><option>Unknown</option></select></div>
+<div class="field"><label for="ownerProperty">Property / vehicle / asset owned</label><input id="ownerProperty"></div>
+<div class="field"><label for="ownerInsuranceStatus">Insurance status (if applicable)</label><select id="ownerInsuranceStatus"><option value="">Select</option><option>Insured</option><option>Uninsured</option><option>Unknown</option><option>Not applicable</option></select></div>
+<div class="field"><label for="ownerInsurance">Insurance company</label><input id="ownerInsurance"></div>
+<div class="field"><label for="ownerPolicyNumber">Insurance policy number</label><input id="ownerPolicyNumber"></div>
+<div class="field"><label for="ownerClaimNumber">Claim number (if available)</label><input id="ownerClaimNumber"></div>
+<div class="field full"><label for="ownerInsuranceContact">Insurance agent / contact number</label><input id="ownerInsuranceContact"></div>
+</div></section>
 <section class="panel">
 <h2><span aria-hidden="true">📝</span> Incident narrative</h2><div class="grid">
 <div class="field full"><label for="narrative">Narrative / sequence of events</label><textarea id="narrative" placeholder="Document the incident objectively, including actions and outcomes."></textarea></div>
@@ -409,7 +443,8 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
    <li><strong>Download the report.</strong> Tap <em>Download PDF</em> and wait for the download to finish.</li>
    <li><strong>Find the PDF in Files.</strong> Open your device's <strong>Files</strong> app and go to <strong>Downloads</strong>. Find the PVWC incident report PDF you just downloaded.</li>
    <li><strong>Open your email.</strong> Open your email app or email website in your browser and start a new message.</li>
-   <li><strong>Enter the department email.</strong> In the <strong>To</strong> field, enter <a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a>.</li>
+   <li id="standardEmailRecipient"><strong>Enter the department email.</strong> In the <strong>To</strong> field, enter <a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a>.</li>
+   <li id="internalEmailRecipient" class="hidden"><strong>Choose the authorized recipient.</strong> Use the reviewing officer’s approved address; do not distribute personnel or disciplinary reports broadly.</li>
    <li><strong>Attach the report.</strong> Use the paperclip or attachment button, choose <strong>Browse</strong> or <strong>Files</strong>, open <strong>Downloads</strong>, and select the PDF.</li>
    <li><strong>Send it.</strong> Confirm the PDF is attached, then tap <strong>Send</strong>.</li>
   </ol>
@@ -638,10 +673,10 @@ function syncReportingMemberNumber(){
 $("reporter").addEventListener("change",syncReportingMemberNumber);
 $("reporter").addEventListener("input",syncReportingMemberNumber);
 syncReportingMemberNumber();
-const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSection","Patient / Medical Incident":"medicalSection","General Incident":"generalSection"};
+const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSection","Patient / Medical Incident":"medicalSection","General Incident":"generalSection","Internal Department Incident":"internalSection"};
 $("date").value=new Date().toISOString().slice(0,10);
 $("reviewdate").value=new Date().toISOString().slice(0,10);
-function updateType(){Object.values(sections).forEach(id=>$(id).classList.add("hidden"));const id=sections[$("type").value];if(id)$(id).classList.remove("hidden")}
+function updateType(){const type=$("type").value;Object.values(sections).forEach(id=>$(id).classList.add("hidden"));const id=sections[type];if(id)$(id).classList.remove("hidden");const internal=type==="Internal Department Incident";$("ownerSection").classList.toggle("hidden",!id||type==="Patient / Medical Incident");document.querySelectorAll("#reportForm .response-time").forEach(field=>field.classList.toggle("hidden",internal));$("personnelLabel").textContent=internal?"Personnel involved / reporting roles":"Responding personnel";$("standardEmailRecipient").classList.toggle("hidden",internal);$("internalEmailRecipient").classList.toggle("hidden",!internal);$("standardReportContact").classList.toggle("hidden",internal);$("internalReportContact").classList.toggle("hidden",!internal);}
 function showForm(which){$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":which==="more"?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
@@ -1150,7 +1185,7 @@ async function buildPdf(formEl){
  const imageId=add(imgObj),pageIds=[];
  pages.forEach((items,index)=>{
   let stream="";
-  if(index===0)stream+="q 64 0 0 64 48 724 cm /Logo Do Q\nBT /F2 14 Tf 126 766 Td (PEACE VALLEY-WHITE CHURCH FIRE DEPARTMENT) Tj ET\nBT /F2 11 Tf 126 747 Td (OFFICIAL INCIDENT REPORT) Tj ET\nBT /F2 9 Tf 126 730 Td (EMAIL COMPLETED REPORTS TO: pvwcfpd@gmail.com) Tj ET\n";
+  if(index===0)stream+="q 64 0 0 64 48 724 cm /Logo Do Q\nBT /F2 14 Tf 126 766 Td (PEACE VALLEY-WHITE CHURCH FIRE DEPARTMENT) Tj ET\nBT /F2 11 Tf 126 747 Td (OFFICIAL INCIDENT REPORT) Tj ET\nBT /F2 9 Tf 126 730 Td ("+(formEl===$("reportForm")&&$("type").value==="Internal Department Incident"?"FOR AUTHORIZED DEPARTMENT LEADERSHIP ONLY":"EMAIL COMPLETED REPORTS TO: pvwcfpd@gmail.com")+") Tj ET\n";
   items.forEach(line=>{if(!line.text)return;const h=line.kind==="heading";stream+="BT /"+(h?"F2":"F1")+" "+(h?13:9.5)+" Tf 48 "+line.y+" Td ("+pdfEscape(line.text)+") Tj ET\n";});
   const bytes=enc.encode(stream),content=add("<< /Length "+bytes.length+" >>\nstream\n"+stream+"endstream");
   const pageId=add("<< /Type /Page /Parent "+pagesObj+" 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 "+font+" 0 R /F2 "+bold+" 0 R >> /XObject << /Logo "+imageId+" 0 R >> >> /Contents "+content+" 0 R >>");
@@ -1204,11 +1239,12 @@ $("printBtn").addEventListener("click",()=>{
  window.print();
 });
 /* Non-medical drafts: local storage or end-to-end encrypted cross-device vault. */
-const draftReportTypes=["Fire Incident","Motor Vehicle Accident","General Incident"];
-const commonDraftFields=["type","number","date","location","dispatch","enroute","arrival","clear","reporter","memberno","personnel","apparatus","mutual","narrative","officer","officerno","officerrank","review","reviewdate"];
-const incidentDraftFields={"Fire Incident":["firetype","firestatus","fireactions"],"Motor Vehicle Accident":["vehicles","hazards","mvaactions","mvaagencies"],"General Incident":["generaltype","generalactions"]};
+const draftReportTypes=["Fire Incident","Motor Vehicle Accident","General Incident","Internal Department Incident"];
+const commonDraftFields=["type","number","date","location","dispatch","enroute","arrival","clear","reporter","memberno","personnel","apparatus","mutual","officer","officerno","officerrank","reviewdate"];
+const incidentDraftFields={"Fire Incident":["firetype","firestatus"],"Motor Vehicle Accident":["vehicles","hazards","mvaagencies"],"General Incident":["generaltype"],"Internal Department Incident":["internalCategory","internalTime","internalStatus"]};
 const draftFieldIds=[...commonDraftFields,...Object.values(incidentDraftFields).flat()];
 let openReportDraftId=null,openReportDraftUpdated=null;
+$("draftToggle").addEventListener("click",()=>{const expanded=$("draftToggle").getAttribute("aria-expanded")==="true";$("draftToggle").setAttribute("aria-expanded",String(!expanded));$("draftBody").classList.toggle("hidden",expanded);});
 const DRAFT_API="https://pvwc-unit-status-live.onrender.com/api/report-drafts";
 let syncVault=null,draftBusy=false;
 const draftKeyStorage=()=>{const unit=memberSession()?.unitNumber;return unit?"pvwc-draft-sync-key-v1:"+String(unit):null;};
@@ -1249,6 +1285,7 @@ async function fetchDraftVault(vault){
  vault.revision=data.revision;vault.drafts=drafts;
 }
 async function writeDraftVault(vault,drafts){
+ drafts=storableDrafts(drafts);
  const iv=crypto.getRandomValues(new Uint8Array(12));
  const encrypted=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:utf8.encode(vault.unit)},vault.key,utf8.encode(JSON.stringify(drafts)));
  const blob=toBase64Url(iv)+"."+toBase64Url(new Uint8Array(encrypted));
@@ -1261,6 +1298,7 @@ function syncFeedback(message,error=false){const el=$("draftSyncFeedback");el.te
 function updateKeyLength(){const count=normalizeSyncCode($("draftSyncCode").value).length;$("draftKeyLength").textContent=count+" of 32 characters";}
 function updateDraftSyncPanel(){
  const unit=memberSession()?.unitNumber;
+ $("draftSyncTag").textContent=draftBusy?"· Connecting…":syncVault?"· Connected":"· Not connected";
  $("draftSyncStatus").textContent=(unit?"Member "+unit+" — ":"")+(draftBusy?"Working on your drafts…":syncVault?"Connected. Drafts are encrypted and synced across devices.":"Not connected. Drafts saved here remain local until you connect.");
  $("draftConnectBtn").textContent=draftBusy?"Connecting…":"Connect";
  $("draftCreateBtn").textContent=draftBusy?"Please wait…":"Create sync key";
@@ -1278,6 +1316,7 @@ async function connectDraftSync(code,create=false){
   if(!create&&!vault.revision)throw new Error("No drafts found for this key and member number. Confirm you are signed in to the same unit on both devices, then copy the key again from the original device.");
   if(create&&vault.revision)throw new Error("A sync key already exists. Try connecting.");
   const local=readLocalReportDrafts();
+  if((create||local.length)&&[...local,...vault.drafts].some(d=>d.legacyText)&&!confirm("Older drafts contain previously saved written text. Syncing will no longer retain that text. Export any needed information before continuing. Continue syncing?"))throw new Error("Sync canceled. Existing drafts were not changed.");
   if(local.length||create){
    const merged=new Map(vault.drafts.map(d=>[d.id,d]));
    for(const item of local)if(!merged.has(item.id))merged.set(item.id,item);
@@ -1324,6 +1363,7 @@ function draftValues(source){
  const result={type};
  for(const id of [...commonDraftFields,...incidentDraftFields[type]]){
   if(id==="type"||id==="reporter"||id==="memberno")continue;
+  if(type==="Internal Department Incident"&&["dispatch","enroute","arrival","clear","personnel","apparatus","mutual"].includes(id))continue;
   const value=source[id];
   if(typeof value!=="string"||!value)continue;
   const control=$(id);
@@ -1343,16 +1383,22 @@ function normalizeReportDrafts(data){
  return data.flatMap(item=>{
   if(!item||typeof item.id!=="string"||!Number.isFinite(item.updated))return [];
   const fields=draftValues(item.fields||{});
-  return fields?[{id:item.id,updated:item.updated,fields}]:[];
+  if(!fields)return [];
+  // Previously saved text may be opened in the editor, but is never persisted again.
+  const legacyText={};
+  const legacyIds=["narrative","review","fireactions","mvaactions","generalactions"];
+  for(const id of legacyIds){const value=item.fields?.[id]??item.legacyText?.[id];if(typeof value==="string"&&value)legacyText[id]=value;}
+  return [{id:item.id,updated:item.updated,fields,...(Object.keys(legacyText).length?{legacyText}:{})}];
  });
 }
+function storableDrafts(drafts){return drafts.map(({id,updated,fields})=>({id,updated,fields:draftValues(fields)})).filter(d=>d.fields);}
 function readLocalReportDrafts(){const key=reportDraftStorageKey();if(!key)throw new Error("Sign in to use saved drafts.");return normalizeReportDrafts(JSON.parse(localStorage.getItem(key)||"[]"));}
 function readReportDrafts(){return syncVault?[...syncVault.drafts]:readLocalReportDrafts();}
 async function writeReportDrafts(drafts){
  if(syncVault){await writeDraftVault(syncVault,drafts);return;}
  const key=reportDraftStorageKey();
  if(!key)throw new Error("Sign in to use saved drafts.");
- if(drafts.length)localStorage.setItem(key,JSON.stringify(drafts));
+ if(drafts.length)localStorage.setItem(key,JSON.stringify(storableDrafts(drafts)));
  else localStorage.removeItem(key);
 }
 function draftMessage(message){$("reportDraftMessage").textContent=message;}
@@ -1397,7 +1443,7 @@ async function saveReportDraft(){
  if([...$("medicalSection").querySelectorAll("input,select,textarea")].some(field=>field.value.trim())){
   alert("Patient information is present in the form. This report cannot be saved as a draft. Complete and export it without saving.");return;
  }
- if(!confirm("Save this non-medical draft, including written text? Confirm that NONE of the entered information contains patient names, identifiers, symptoms, medical assessments, care details or patient addresses. Signatures and photos will not be saved."))return;
+ if(!confirm("Save operational details only? Narratives, action/review notes, owner information, internal personnel details, signatures and photos will not be saved. Confirm that no saved fields contain patient information. If older drafts contain previously saved written text, export it before continuing; it will no longer be retained."))return;
  const fields=draftValues(Object.fromEntries(draftFieldIds.map(id=>[id,$(id).value])));
  draftBusy=true;updateDraftSyncPanel();renderReportDrafts();
  try{
@@ -1418,8 +1464,8 @@ function resumeReportDraft(id){
   const item=readReportDrafts().find(d=>d.id===id);
   if(!item){renderReportDrafts();draftMessage("This draft no longer exists.");return;}
   if(!tryResetReport())return;
-  Object.entries(item.fields).forEach(([key,value])=>{$(key).value=value;});syncReportingMemberNumber();
-  openReportDraftId=id;openReportDraftUpdated=item.updated;updateType();renderReportDrafts();draftMessage("Draft restored, including saved text. Add any signatures or photos again if needed.");
+  Object.entries({...item.fields,...item.legacyText}).forEach(([key,value])=>{$(key).value=value;});syncReportingMemberNumber();
+  openReportDraftId=id;openReportDraftUpdated=item.updated;updateType();renderReportDrafts();draftMessage(item.legacyText?"Older draft restored. Export any previously saved text before saving or syncing again; written notes are no longer retained.":"Draft restored. Re-enter narratives, action/review notes, owner information, internal personnel details, signatures or photos if needed.");
   $("reportDrafts").scrollIntoView({behavior:"smooth",block:"start"});
  }catch(error){alert("Unable to open this draft.");}
 }
@@ -1429,7 +1475,9 @@ async function removeReportDraft(id,complete){
  draftBusy=true;updateDraftSyncPanel();renderReportDrafts();
  try{
   if(syncVault)await fetchDraftVault(syncVault);
-  await writeReportDrafts(readReportDrafts().filter(d=>d.id!==id));
+  const remaining=readReportDrafts().filter(d=>d.id!==id);
+  if(remaining.some(d=>d.legacyText)&&!confirm("Other older drafts contain previously saved written text. This change will no longer retain that text. Export any needed information before continuing. Continue?"))return;
+  await writeReportDrafts(remaining);
   if(id===openReportDraftId)resetReportEditor();
   renderReportDrafts();draftMessage(complete?"Report marked complete. Saved draft removed.":"Saved draft deleted.");
  }catch(error){alert(error.message||"Unable to remove the draft. Please try again.");}finally{draftBusy=false;updateDraftSyncPanel();renderReportDrafts();}

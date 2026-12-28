@@ -90,6 +90,80 @@ async function handleDraftVault(req,res,origin){
   return send(res,200,{revision:next.revision},origin);
  }catch{return send(res,503,{error:"Unable to access encrypted draft storage. Try again shortly."},origin);}
 }
+const MANUAL_META="pvwc:operation-manuals:meta:v1";
+const MANUAL_PDFS="pvwc:operation-manuals:pdf:v1";
+const MANUAL_BYTES="pvwc:operation-manuals:bytes:v1";
+const MAX_MANUAL_BYTES=2*1024*1024;
+const MAX_MANUAL_BASE64=4*Math.ceil(MAX_MANUAL_BYTES/3);
+// Cap aggregate encoded PDF storage so uploads cannot crowd out operational data.
+const MANUAL_ADD=`
+local used=tonumber(redis.call('GET',KEYS[3]) or '0')
+if redis.call('HLEN',KEYS[1])>=40 or used+string.len(ARGV[3])>8388608 then return 0 end
+redis.call('HSET',KEYS[1],ARGV[1],ARGV[2])
+redis.call('HSET',KEYS[2],ARGV[1],ARGV[3])
+redis.call('SET',KEYS[3],used+string.len(ARGV[3]))
+return 1
+`;
+const MANUAL_DELETE=`
+local pdf=redis.call('HGET',KEYS[2],ARGV[1])
+if not pdf then return 0 end
+local used=tonumber(redis.call('GET',KEYS[3]) or '0')
+redis.call('HDEL',KEYS[1],ARGV[1])
+redis.call('HDEL',KEYS[2],ARGV[1])
+redis.call('SET',KEYS[3],math.max(0,used-string.len(pdf)))
+return 1
+`;
+async function handleOperationManuals(req,res,origin,url){
+ if(origin&&origin!==ORIGIN)return send(res,403,{error:"Origin not allowed"},origin);
+ if(!redis.isReady)return send(res,503,{error:"Manual storage is starting. Try again shortly."},origin);
+ const root="/api/operation-manuals";
+ const id=url.pathname.startsWith(root+"/")?url.pathname.slice(root.length+1):"";
+ const validId=value=>typeof value==="string"&&/^[a-f0-9-]{36}$/.test(value);
+ try{
+  if(req.method==="GET"&&id){
+   if(!validId(id))return send(res,404,{error:"Manual not found."},origin);
+   const [meta,pdf]=await Promise.all([redis.hGet(MANUAL_META,id),redis.hGet(MANUAL_PDFS,id)]);
+   if(!meta||!pdf)return send(res,404,{error:"Manual not found."},origin);
+   const item=JSON.parse(meta),bytes=Buffer.from(pdf,"base64");
+   const fileName=(item.title.replace(/[^a-zA-Z0-9 _-]/g,"").trim()||"PVWC-manual").slice(0,90)+".pdf";
+   res.writeHead(200,{"Content-Type":"application/pdf","Content-Length":bytes.length,"Content-Disposition":(url.searchParams.get("download")==="1"?"attachment":"inline")+'; filename="'+fileName+'"',"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Access-Control-Allow-Origin":ORIGIN,"Vary":"Origin"});
+   return res.end(bytes);
+  }
+  if(req.method==="GET"&&!id){
+   const manuals=(await redis.hVals(MANUAL_META)).map(raw=>JSON.parse(raw)).sort((a,b)=>a.createdAt.localeCompare(b.createdAt));
+   return send(res,200,{manuals},origin);
+  }
+  if(req.method!=="POST"||id)return send(res,405,{error:"Method not allowed."},origin);
+  const body=await readBody(req,MAX_MANUAL_BASE64+4096);
+  if(!body||typeof body!=="object")return send(res,400,{error:"Invalid request."},origin);
+  const ip=req.headers["x-forwarded-for"]?.split(",")[0]?.trim()||req.socket.remoteAddress||"unknown";
+  if(!pinMatches(body.pin)){
+   if(!rateAllowed("operation-manuals:"+ip))return send(res,429,{error:"Too many incorrect attempts. Try again later."},origin);
+   return send(res,401,{error:"Incorrect department passcode."},origin);
+  }
+  if(body.action==="verify")return send(res,200,{success:true},origin);
+  if(body.action==="add"){
+   const title=typeof body.title==="string"?body.title.trim():"";
+   const pdf=body.pdf;
+   if(!title||title.length>100||/[\u0000-\u001f\u007f]/.test(title)||typeof pdf!=="string"||pdf.length>MAX_MANUAL_BASE64||pdf.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(pdf))
+    return send(res,400,{error:"Enter a valid title and a PDF up to 2 MB."},origin);
+   const bytes=Buffer.from(pdf,"base64");
+   if(bytes.toString("base64")!==pdf||bytes.length<8||bytes.length>MAX_MANUAL_BYTES||bytes.subarray(0,5).toString()!=="%PDF-"||!bytes.subarray(-1024).toString().includes("%%EOF"))return send(res,400,{error:"Choose a complete PDF document (maximum 2 MB)."},origin);
+   const item={id:randomUUID(),title,size:bytes.length,createdAt:new Date().toISOString()};
+   const ok=await redis.eval(MANUAL_ADD,{keys:[MANUAL_META,MANUAL_PDFS,MANUAL_BYTES],arguments:[item.id,JSON.stringify(item),pdf]});
+   if(Number(ok)!==1)return send(res,409,{error:"Shared manual storage is full. Remove unused manuals before adding more."},origin);
+   return send(res,201,{id:item.id},origin);
+  }
+  if(body.action==="delete"&&validId(body.id)){
+   const ok=await redis.eval(MANUAL_DELETE,{keys:[MANUAL_META,MANUAL_PDFS,MANUAL_BYTES],arguments:[body.id]});
+   return Number(ok)===1?send(res,200,{success:true},origin):send(res,404,{error:"Manual not found."},origin);
+  }
+  return send(res,400,{error:"Invalid manual action."},origin);
+ }catch(e){
+  return send(res,e.message==="Request too large"?413:e.message==="Invalid JSON"?400:503,{error:e.message==="Request too large"?"PDF upload exceeds the limit.":e.message==="Invalid JSON"?"Invalid request.":"Unable to access shared manual storage. Try again shortly."},origin);
+ }
+}
+
 const app = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (req.method === "OPTIONS") {
@@ -104,6 +178,7 @@ const app = http.createServer(async (req, res) => {
   }
   const url = new URL(req.url, "http://localhost");
   if (url.pathname === "/health") return send(res, 200, { ok: true, storageReady: redis.isReady }, origin);
+  if (url.pathname === "/api/operation-manuals" || url.pathname.startsWith("/api/operation-manuals/")) return handleOperationManuals(req,res,origin,url);
   if (url.pathname === "/api/report-drafts") return handleDraftVault(req,res,origin);
   const isCalendar = url.pathname === "/api/calendar";
   const isRepairs = url.pathname === "/api/repairs";

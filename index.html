@@ -197,6 +197,15 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 @media(max-width:620px){#reportForm>.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#reportForm>.actions .btn{min-height:44px;padding:9px 6px;font-size:13px}}
 @media print{#reportDrafts{display:none!important}}
 #reportPrivacyNotice{padding:0;margin-bottom:10px}#reportPrivacyNotice summary{cursor:pointer;padding:8px 12px;font-weight:750;min-height:36px;line-height:20px}#reportPrivacyNotice summary:focus-visible{outline:2px solid var(--green2);outline-offset:2px;border-radius:8px}#reportPrivacyNotice p{margin:0;padding:0 12px 10px;overflow-wrap:anywhere}
+.manual-tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:thin}
+.manual-tabs button{flex:0 0 auto;max-width:260px;white-space:normal;text-align:left;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:#f5f8f6;color:var(--green);font-weight:700;cursor:pointer;box-shadow:none}
+.manual-tabs button[aria-selected="true"]{background:var(--green);color:white;border-color:var(--green)}
+.manual-detail{border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:8px;background:#f8faf9}
+.manual-detail h3{margin:0 0 8px;overflow-wrap:anywhere}
+.manual-detail .manual-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.manual-detail .manual-actions a{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+#manualManager summary{cursor:pointer;margin-bottom:12px}
+#manualManager .field{margin-top:12px;margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -305,12 +314,39 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
  <section class="panel"><h2>More Department Tools</h2><p>Additional department forms and resources.</p><div class="more-grid">
   <button class="btn secondary" type="button" id="showCalendarBtn">📅 Department Calendar</button>
   <button class="btn secondary" type="button" id="showPoliciesBtn">📚 Policies &amp; Procedures</button>
+  <button class="btn secondary" type="button" id="showOperationManualsBtn">📖 Operation Manuals</button>
   <button class="btn secondary" type="button" id="showRepairsMoreBtn">🛠️ Repair Requests</button>
   <button class="btn secondary" type="button" id="showTruckMoreBtn">🚒 Monthly Truck Check</button>
   <button class="btn secondary" type="button" id="showUpdatesBtn">🆕 App Updates / What’s New</button>
    <button class="btn secondary" type="button" id="showUniformOrdersBtn">👕 Uniform Requests</button>
   <button class="btn secondary" type="button" id="showLoginRecordsBtn">🕒 Login Records</button>
  </div></section>
+</section>
+<section id="operationManualsSection" class="hidden" aria-labelledby="operationManualsTitle">
+ <section class="panel">
+  <button class="btn secondary" type="button" id="manualsBackBtn">‹ More</button>
+  <h2 id="operationManualsTitle" style="margin-top:16px">Operation Manuals</h2>
+  <div class="manual-tabs" id="manualTabs" role="tablist" aria-label="Operation manuals"></div>
+  <div class="manual-detail" id="manualDetail" role="tabpanel" aria-live="polite"></div>
+  <p id="manualListMessage" class="status-message" role="status" aria-live="polite"></p>
+  <button class="btn secondary" type="button" id="refreshManualsBtn">Refresh manuals</button>
+ </section>
+ <section class="panel">
+  <details id="manualManager"><summary><strong>Manage manuals</strong> · Department passcode required</summary>
+   <div id="manualAdminLocked">
+    <div class="field"><label for="manualAdminPin">Department passcode</label><input id="manualAdminPin" type="password" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="Enter department passcode"></div>
+    <button class="btn primary" type="button" id="unlockManualsBtn">Unlock editing</button>
+   </div>
+   <div id="manualAdminUnlocked" class="hidden">
+    <form id="manualUploadForm" autocomplete="off">
+     <div class="field"><label for="manualTitle">Manual title *</label><input id="manualTitle" maxlength="100" required placeholder="e.g. Apparatus Driver Manual"></div>
+     <div class="field"><label for="manualFile">PDF document *</label><input id="manualFile" type="file" accept=".pdf,application/pdf" required><small class="help">PDF only, up to 2 MB. Upload only approved operational documents, never incident narratives, patient information or personnel records.</small></div>
+     <div class="actions" style="position:static"><button class="btn primary" type="submit" id="uploadManualBtn">Add manual</button><button class="btn secondary" type="button" id="lockManualsBtn">Lock editing</button></div>
+    </form>
+   </div>
+   <p id="manualAdminMessage" class="status-message" role="status" aria-live="polite"></p>
+  </details>
+ </section>
 </section>
 <details class="notice" id="reportPrivacyNotice"><summary>Privacy</summary><p>Drafts save non-medical operational details only, locally or encrypted across devices. Narratives, action/review notes, owner information, internal personnel details, patient information, signatures and photos are not saved. Download the PDF for the complete report and distribute it through your department’s approved process. Clear the form when finished.</p></details>
 <form id="reportForm" autocomplete="off">
@@ -684,6 +720,83 @@ function syncReportingMemberNumber(){
 $("reporter").addEventListener("change",syncReportingMemberNumber);
 $("reporter").addEventListener("input",syncReportingMemberNumber);
 syncReportingMemberNumber();
+const MANUAL_API="https://pvwc-unit-status-live.onrender.com/api/operation-manuals";
+const BASE_MANUAL={id:"pvwc-pump",title:"Apparatus Pump Operations Manual",size:16209,bundled:true,url:"./manuals/pvwc-apparatus-pump-operations.pdf"};
+const MANUAL_MAX=2*1024*1024;
+let operationManuals=[BASE_MANUAL],currentManual=BASE_MANUAL.id,manualPin="",manualGeneration=0;
+function manualLink(manual,download=false){
+ return manual.bundled?manual.url:MANUAL_API+"/"+encodeURIComponent(manual.id)+(download?"?download=1":"");
+}
+function renderOperationManuals(){
+ const list=$("manualTabs"),detail=$("manualDetail");
+ if(!operationManuals.some(m=>m.id===currentManual))currentManual=BASE_MANUAL.id;
+ list.replaceChildren();detail.replaceChildren();
+ for(const manual of operationManuals){
+  const tab=document.createElement("button");tab.type="button";tab.id="manual-tab-"+manual.id;tab.setAttribute("role","tab");tab.setAttribute("aria-controls","manualDetail");tab.setAttribute("aria-selected",String(manual.id===currentManual));tab.textContent=manual.title;
+  tab.addEventListener("click",()=>{currentManual=manual.id;renderOperationManuals();$("manual-tab-"+manual.id)?.focus();});list.append(tab);
+ }
+ const m=operationManuals.find(item=>item.id===currentManual)||BASE_MANUAL;
+ detail.setAttribute("aria-labelledby","manual-tab-"+m.id);
+ const title=document.createElement("h3");title.textContent=m.title;detail.append(title);
+ const info=document.createElement("p");info.className="help";info.textContent=m.bundled?"5-page PDF · Includes pump start-up, shutdown, hydrant refill and a quick-reference sheet.":"PDF manual · "+Math.max(1,Math.round(m.size/1024))+" KB";detail.append(info);
+ const controls=document.createElement("div");controls.className="manual-actions";
+ const view=document.createElement("a");view.className="btn primary";view.textContent="Open PDF";view.href=manualLink(m);view.target="_blank";view.rel="noopener noreferrer";controls.append(view);
+ const download=document.createElement("a");download.className="btn secondary";download.textContent="Download PDF";download.href=manualLink(m,true);download.target="_blank";download.rel="noopener noreferrer";if(m.bundled)download.download="PVWC_Apparatus_Pump_Operations_Manual.pdf";controls.append(download);
+ if(manualPin&&!m.bundled){const remove=document.createElement("button");remove.className="btn secondary";remove.type="button";remove.textContent="Remove manual";remove.addEventListener("click",()=>deleteOperationManual(m,remove));controls.append(remove);}
+ detail.append(controls);
+}
+async function loadOperationManuals(){
+ renderOperationManuals();$("manualListMessage").textContent="Loading shared manuals…";
+ try{
+  const r=await fetch(MANUAL_API,{cache:"no-store"});const d=await r.json();
+  if(!r.ok||!Array.isArray(d.manuals))throw new Error(d.error||"Unable to load shared manuals.");
+  operationManuals=[BASE_MANUAL,...d.manuals.filter(m=>m&&/^[a-f0-9-]{36}$/.test(m.id)&&typeof m.title==="string"&&Number.isFinite(m.size))];
+  renderOperationManuals();$("manualListMessage").textContent="";
+ }catch(e){$("manualListMessage").textContent="Shared manuals are temporarily unavailable. The built-in pump manual remains available; refresh to try again.";}
+}
+function lockOperationManuals(){
+ manualPin="";manualGeneration++;$("manualAdminPin").value="";$("manualAdminLocked").classList.remove("hidden");$("manualAdminUnlocked").classList.add("hidden");$("manualUploadForm").reset();$("manualAdminMessage").textContent="";$("manualManager").open=false;renderOperationManuals();
+}
+async function unlockOperationManuals(){
+ const pin=$("manualAdminPin").value.trim(),button=$("unlockManualsBtn"),gen=manualGeneration;
+ if(!pin){$("manualAdminMessage").textContent="Enter the department passcode.";return;}
+ button.disabled=true;
+ try{const r=await fetch(MANUAL_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"verify",pin})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to unlock.");if(gen!==manualGeneration)return;manualPin=pin;$("manualAdminPin").value="";$("manualAdminLocked").classList.add("hidden");$("manualAdminUnlocked").classList.remove("hidden");$("manualAdminMessage").textContent="Editing unlocked.";renderOperationManuals();}
+ catch(e){if(gen===manualGeneration)$("manualAdminMessage").textContent=e.message;}
+ finally{button.disabled=false;}
+}
+async function manualPdfBase64(file){
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ if(bytes.length<8||String.fromCharCode(...bytes.slice(0,5))!=="%PDF-")throw new Error("Choose a valid PDF document.");
+ let binary="";for(let pos=0;pos<bytes.length;pos+=16384)binary+=String.fromCharCode(...bytes.subarray(pos,pos+16384));return btoa(binary);
+}
+async function uploadOperationManual(event){
+ event.preventDefault();if(!manualPin)return;
+ const title=$("manualTitle").value.trim(),file=$("manualFile").files[0],button=$("uploadManualBtn"),pin=manualPin,gen=manualGeneration;
+ if(!title||!file||file.size>MANUAL_MAX){$("manualAdminMessage").textContent="Enter a title and choose a PDF no larger than 2 MB.";return;}
+ button.disabled=true;$("manualAdminMessage").textContent="Uploading manual…";
+ try{
+  const pdf=await manualPdfBase64(file);if(gen!==manualGeneration)return;
+  const r=await fetch(MANUAL_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"add",pin,title,pdf})});const d=await r.json();
+  if(!r.ok)throw new Error(d.error||"Unable to upload manual.");
+  if(gen===manualGeneration){currentManual=d.id;$("manualUploadForm").reset();$("manualAdminMessage").textContent="Manual added for all members.";await loadOperationManuals();}
+ }catch(e){if(gen===manualGeneration)$("manualAdminMessage").textContent=e.message;}
+ finally{button.disabled=false;}
+}
+async function deleteOperationManual(manual,button){
+ if(!manualPin||!confirm("Remove "+manual.title+" for everyone? This cannot be undone."))return;
+ const gen=manualGeneration;button.disabled=true;
+ try{const r=await fetch(MANUAL_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete",pin:manualPin,id:manual.id})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to remove manual.");if(gen===manualGeneration){currentManual=BASE_MANUAL.id;$("manualAdminMessage").textContent="Manual removed.";await loadOperationManuals();}}
+ catch(e){if(gen===manualGeneration)$("manualAdminMessage").textContent=e.message;}
+ finally{button.disabled=false;}
+}
+$("manualsBackBtn").addEventListener("click",()=>showForm("more"));
+$("refreshManualsBtn").addEventListener("click",loadOperationManuals);
+$("unlockManualsBtn").addEventListener("click",unlockOperationManuals);
+$("manualAdminPin").addEventListener("keydown",e=>{if(e.key==="Enter")unlockOperationManuals();});
+$("manualUploadForm").addEventListener("submit",uploadOperationManual);
+$("lockManualsBtn").addEventListener("click",lockOperationManuals);
+
 const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSection","Patient / Medical Incident":"medicalSection","General Incident":"generalSection","Internal Department Incident":"internalSection"};
 $("date").value=new Date().toISOString().slice(0,10);
 $("reviewdate").value=new Date().toISOString().slice(0,10);
@@ -721,13 +834,14 @@ function updateType(){
  $("standardReportContact").classList.toggle("hidden",internal);$("internalReportContact").classList.toggle("hidden",!internal);
  updateInternalCategory();
 }
-function showForm(which){$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":which==="more"?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
+function showForm(which){$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
 $("showRepairsBtn").addEventListener("click",()=>showForm("repairs"));
 $("showCalendarBtn").addEventListener("click",()=>showForm("calendar"));
 $("showPoliciesBtn").addEventListener("click",()=>showForm("policies"));
+$("showOperationManualsBtn").addEventListener("click",()=>showForm("operationManuals"));
 $("showRepairsMoreBtn").addEventListener("click",()=>showForm("repairs"));
 $("showTruckMoreBtn").addEventListener("click",()=>showForm("truck"));
 $("showUpdatesBtn").addEventListener("click",openUpdates);
@@ -1552,7 +1666,7 @@ const tourSteps=[
  {title:"Truck Inspections",description:"Use the monthly truck check to record inspection results. Document failed items and deficiencies before generating the inspection PDF.",screen:"truck",target:"#truckForm"},
  {title:"Maintenance and repair requests",description:"Submit a repair request when apparatus or equipment needs attention. The maintenance area also displays submitted requests and their current status.",screen:"repairs",target:"#repairsSection"},
  {title:"Department Calendar",description:"The calendar is where members can review upcoming department events, training, and scheduled activities. Use the available controls to view or manage entries.",screen:"calendar",target:"#calendarSection"},
- {title:"More department tools",description:"The More section contains additional resources, including Policies & Procedures, Repair Requests, and the Monthly Truck Check. Some resources may be restricted to authorized members.",screen:"more",target:"#moreSection"},
+ {title:"More department tools",description:"The More section contains additional resources, including Policies & Procedures, Operation Manuals, Repair Requests, and the Monthly Truck Check. Some resources may be restricted to authorized members.",screen:"more",target:"#moreSection"},
  {title:"You're ready to explore",description:"That's the tour! You can start it again anytime using the App Tour button on the home dashboard. Exit the tour to return to the dashboard.",screen:"home",target:".system-strip"}
 ];
 let tourIndex=0,tourActive=false,tourTarget=null;

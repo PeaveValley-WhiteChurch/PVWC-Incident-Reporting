@@ -206,6 +206,19 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 .manual-detail .manual-actions a{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 #manualManager summary{cursor:pointer;margin-bottom:12px}
 #manualManager .field{margin-top:12px;margin-bottom:12px}
+.manual-viewer{position:fixed;inset:0;z-index:10015;display:flex;flex-direction:column;background:#edf1ee;color:var(--ink);overscroll-behavior:contain}
+.manual-viewer-header{background:#174b32;color:white;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;box-shadow:0 2px 7px #0004;flex:none}
+.manual-viewer-header h2{min-width:0;font-size:15px;line-height:1.3;margin:0;color:white;overflow-wrap:anywhere;flex:1}
+.manual-viewer-header button{flex:none;background:white;color:#174b32;border:1px solid #d2e1d5;border-radius:9px;font-size:15px;font-weight:800;padding:10px 13px;min-height:44px;cursor:pointer}
+.manual-viewer-toolbar{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;padding:8px;background:white;border-bottom:1px solid var(--line);flex:none}
+.manual-viewer-toolbar button,.manual-viewer-toolbar a{min-height:40px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;padding:8px 11px;border:1px solid var(--line);border-radius:8px;background:white;color:#174b32;font-weight:750;text-decoration:none;cursor:pointer}
+.manual-viewer-toolbar button:disabled{opacity:.45;cursor:default}
+.manual-viewer-toolbar span{font-size:13px;font-weight:700;white-space:nowrap}
+.manual-viewer-scroll{overflow:auto;flex:1;min-height:0;padding:10px 10px calc(16px + env(safe-area-inset-bottom,0px));overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.manual-viewer-scroll canvas{display:block;background:#fff;box-shadow:0 2px 8px #0002;margin:0 auto;max-width:none}
+.manual-viewer-scroll iframe{display:block;width:100%;height:100%;min-height:260px;border:0;background:white}
+.manual-viewer-status{text-align:center;padding:8px;margin:0;color:var(--muted);font-size:13px;flex:none}
+@media print{.manual-viewer{display:none!important}}
 </style>
 </head>
 <body>
@@ -347,6 +360,25 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
    <p id="manualAdminMessage" class="status-message" role="status" aria-live="polite"></p>
   </details>
  </section>
+</section>
+<section id="manualViewer" class="manual-viewer hidden" role="dialog" aria-modal="true" aria-labelledby="manualViewerTitle">
+ <div class="manual-viewer-header">
+  <button id="exitManualViewer" type="button" aria-label="Exit PDF and return to Operation Manuals">‹ Exit</button>
+  <h2 id="manualViewerTitle">Operation Manual</h2>
+ </div>
+ <div class="manual-viewer-toolbar">
+  <button type="button" id="manualPrevPage" aria-label="Previous page" disabled>‹ Prev</button>
+  <span id="manualPageIndicator" aria-live="polite">Page —</span>
+  <button type="button" id="manualNextPage" aria-label="Next page" disabled>Next ›</button>
+  <button type="button" id="manualZoomOut" aria-label="Zoom out" disabled>−</button>
+  <button type="button" id="manualZoomIn" aria-label="Zoom in" disabled>+</button>
+  <a id="manualViewerDownload" target="_blank" rel="noopener noreferrer">Download PDF</a>
+ </div>
+ <p class="manual-viewer-status" id="manualViewerStatus" role="status" aria-live="polite">Loading PDF…</p>
+ <div id="manualViewerScroll" class="manual-viewer-scroll" tabindex="0" aria-label="PDF page">
+  <canvas id="manualViewerCanvas" class="hidden" aria-label="Rendered PDF page"></canvas>
+  <iframe id="manualViewerFallback" class="hidden" title="Manual PDF"></iframe>
+ </div>
 </section>
 <details class="notice" id="reportPrivacyNotice"><summary>Privacy</summary><p>Drafts save non-medical operational details only, locally or encrypted across devices. Narratives, action/review notes, owner information, internal personnel details, patient information, signatures and photos are not saved. Download the PDF for the complete report and distribute it through your department’s approved process. Clear the form when finished.</p></details>
 <form id="reportForm" autocomplete="off">
@@ -727,6 +759,87 @@ let operationManuals=[BASE_MANUAL],currentManual=BASE_MANUAL.id,manualPin="",man
 function manualLink(manual,download=false){
  return manual.bundled?manual.url:MANUAL_API+"/"+encodeURIComponent(manual.id)+(download?"?download=1":"");
 }
+let manualViewerGeneration=0,manualViewerDoc=null,manualViewerLoad=null,manualViewerRender=null,manualViewerPage=1,manualViewerZoom=1,manualViewerReturn=null,manualViewerPreviousOverflow="",manualViewerHistory=false;
+function manualViewerButtons(){
+ const ready=!!manualViewerDoc;
+ $("manualPrevPage").disabled=!ready||manualViewerPage<=1;
+ $("manualNextPage").disabled=!ready||manualViewerPage>=manualViewerDoc.numPages;
+ $("manualZoomOut").disabled=!ready||manualViewerZoom<=1;
+ $("manualZoomIn").disabled=!ready||manualViewerZoom>=3;
+ $("manualPageIndicator").textContent=ready?"Page "+manualViewerPage+" of "+manualViewerDoc.numPages:"Page —";
+}
+async function drawManualViewerPage(){
+ if(!manualViewerDoc)return;
+ const doc=manualViewerDoc,gen=manualViewerGeneration,number=manualViewerPage,zoom=manualViewerZoom;
+ const old=manualViewerRender;
+ if(old){old.cancel();try{await old.promise;}catch{}}
+ if(gen!==manualViewerGeneration||number!==manualViewerPage||zoom!==manualViewerZoom)return;
+ manualViewerButtons();
+ $("manualViewerStatus").textContent="Loading page "+number+"…";$("manualViewerStatus").classList.remove("hidden");
+ try{
+  const page=await doc.getPage(number);
+  if(gen!==manualViewerGeneration||number!==manualViewerPage||zoom!==manualViewerZoom)return;
+  const canvas=$("manualViewerCanvas"),scroll=$("manualViewerScroll");
+  const basic=page.getViewport({scale:1}),fit=Math.max(100,scroll.clientWidth-22)/basic.width;
+  const scale=Math.min(4,fit*zoom),viewport=page.getViewport({scale});
+  const ratio=Math.min(2,window.devicePixelRatio||1,Math.sqrt(12000000/(viewport.width*viewport.height)));
+  canvas.width=Math.max(1,Math.floor(viewport.width*ratio));canvas.height=Math.max(1,Math.floor(viewport.height*ratio));
+  canvas.style.width=viewport.width+"px";canvas.style.height=viewport.height+"px";
+  canvas.classList.remove("hidden");scroll.scrollTop=0;scroll.scrollLeft=0;
+  const render=page.render({canvasContext:canvas.getContext("2d"),viewport,transform:ratio===1?null:[ratio,0,0,ratio,0,0]});
+  manualViewerRender=render;await render.promise;
+  if(gen===manualViewerGeneration&&render===manualViewerRender&&number===manualViewerPage&&zoom===manualViewerZoom){$("manualViewerStatus").classList.add("hidden");manualViewerRender=null;}
+ }catch(e){if(gen===manualViewerGeneration&&e.name!=="RenderingCancelledException"){$("manualViewerStatus").textContent="Unable to display this page. Use Download PDF to open the original.";}}
+}
+async function openManualViewer(manual,trigger){
+ const gen=++manualViewerGeneration;manualViewerReturn=trigger;manualViewerPage=1;manualViewerZoom=1;
+ const overlay=$("manualViewer");
+ manualViewerPreviousOverflow=document.body.style.overflow;document.body.style.overflow="hidden";
+ // Leave the app and selected manual untouched; the fixed viewer sits above it.
+ $("manualViewerTitle").textContent=manual.title;
+ $("manualViewerCanvas").classList.add("hidden");$("manualViewerFallback").classList.add("hidden");
+ $("manualViewerStatus").textContent="Loading PDF…";$("manualViewerStatus").classList.remove("hidden");
+ const link=$("manualViewerDownload");link.href=manualLink(manual,true);
+ if(manual.bundled)link.download="PVWC_Apparatus_Pump_Operations_Manual.pdf";else link.removeAttribute("download");
+ overlay.classList.remove("hidden");manualViewerButtons();$("exitManualViewer").focus({preventScroll:true});
+ try{history.pushState({pvwcManualViewer:true},"");manualViewerHistory=true;}catch{}
+ try{
+  const pdfjs=await import("./vendor/pdfjs/pdf.min.mjs");
+  if(gen!==manualViewerGeneration)return;
+  pdfjs.GlobalWorkerOptions.workerSrc=new URL("./vendor/pdfjs/pdf.worker.min.mjs",location.href).href;
+  // Fetch via the existing PDF endpoint, with the normal cross-origin rules.
+  manualViewerLoad=pdfjs.getDocument({url:new URL(manualLink(manual),location.href).href,isEvalSupported:false,useSystemFonts:true,disableFontFace:false});
+  const doc=await manualViewerLoad.promise;
+  if(gen!==manualViewerGeneration){await doc.destroy();return;}
+  manualViewerDoc=doc;manualViewerButtons();await drawManualViewerPage();
+ }catch(e){
+  if(gen!==manualViewerGeneration)return;
+  $("manualViewerStatus").textContent="Using the browser PDF viewer. If the document does not display fully, download it.";
+  const frame=$("manualViewerFallback");frame.src=manualLink(manual);frame.classList.remove("hidden");
+ }
+}
+function closeManualViewer(fromHistory=false){
+ if($("manualViewer").classList.contains("hidden"))return;
+ ++manualViewerGeneration;
+ if(manualViewerRender){manualViewerRender.cancel();manualViewerRender=null;}
+ if(manualViewerLoad){manualViewerLoad.destroy().catch(()=>{});manualViewerLoad=null;}
+ manualViewerDoc=null;
+ $("manualViewerFallback").removeAttribute("src");$("manualViewerFallback").classList.add("hidden");
+ const canvas=$("manualViewerCanvas");canvas.width=1;canvas.height=1;canvas.classList.add("hidden");
+ $("manualViewer").classList.add("hidden");document.body.style.overflow=manualViewerPreviousOverflow;
+ const back=manualViewerReturn;manualViewerReturn=null;
+ if(back?.isConnected)back.focus({preventScroll:true});else $("manual-tab-"+currentManual)?.focus({preventScroll:true});
+ const shouldBack=manualViewerHistory&&!fromHistory&&history.state?.pvwcManualViewer;manualViewerHistory=false;
+ if(shouldBack)history.back();
+}
+$("exitManualViewer").addEventListener("click",()=>closeManualViewer());
+$("manualPrevPage").addEventListener("click",()=>{if(manualViewerDoc&&manualViewerPage>1){manualViewerPage--;drawManualViewerPage();}});
+$("manualNextPage").addEventListener("click",()=>{if(manualViewerDoc&&manualViewerPage<manualViewerDoc.numPages){manualViewerPage++;drawManualViewerPage();}});
+$("manualZoomOut").addEventListener("click",()=>{if(manualViewerDoc){manualViewerZoom=Math.max(1,manualViewerZoom-.5);drawManualViewerPage();}});
+$("manualZoomIn").addEventListener("click",()=>{if(manualViewerDoc){manualViewerZoom=Math.min(3,manualViewerZoom+.5);drawManualViewerPage();}});
+window.addEventListener("popstate",()=>{if(!$("manualViewer").classList.contains("hidden"))closeManualViewer(true);});
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&!$("manualViewer").classList.contains("hidden")){event.preventDefault();closeManualViewer();}});
+
 function renderOperationManuals(){
  const list=$("manualTabs"),detail=$("manualDetail");
  if(!operationManuals.some(m=>m.id===currentManual))currentManual=BASE_MANUAL.id;
@@ -740,7 +853,7 @@ function renderOperationManuals(){
  const title=document.createElement("h3");title.textContent=m.title;detail.append(title);
  const info=document.createElement("p");info.className="help";info.textContent=m.bundled?"5-page PDF · Includes pump start-up, shutdown, hydrant refill and a quick-reference sheet.":"PDF manual · "+Math.max(1,Math.round(m.size/1024))+" KB";detail.append(info);
  const controls=document.createElement("div");controls.className="manual-actions";
- const view=document.createElement("a");view.className="btn primary";view.textContent="Open PDF";view.href=manualLink(m);view.target="_blank";view.rel="noopener noreferrer";controls.append(view);
+ const view=document.createElement("button");view.type="button";view.className="btn primary";view.textContent="Open PDF";view.addEventListener("click",()=>openManualViewer(m,view));controls.append(view);
  const download=document.createElement("a");download.className="btn secondary";download.textContent="Download PDF";download.href=manualLink(m,true);download.target="_blank";download.rel="noopener noreferrer";if(m.bundled)download.download="PVWC_Apparatus_Pump_Operations_Manual.pdf";controls.append(download);
  if(manualPin&&!m.bundled){const remove=document.createElement("button");remove.className="btn secondary";remove.type="button";remove.textContent="Remove manual";remove.addEventListener("click",()=>deleteOperationManual(m,remove));controls.append(remove);}
  detail.append(controls);
@@ -953,6 +1066,7 @@ async function refreshCurrentView(){
  finally{setTimeout(()=>{pullRefreshIndicator.classList.remove("visible","refreshing");pullRefreshRunning=false;},850);}
 }
 document.addEventListener("touchstart",event=>{
+ if(!$("manualViewer").classList.contains("hidden"))return;
  if(event.touches.length!==1||window.scrollY>0||pullRefreshRunning)return;
  const target=event.target;
  if(target.closest("input,textarea,select,button,[contenteditable=true],.quick-dispatch-overlay,.email-help-backdrop,.tour-card"))return;
@@ -960,6 +1074,7 @@ document.addEventListener("touchstart",event=>{
  pullRefreshDistance=0;
 },{passive:true});
 document.addEventListener("touchmove",event=>{
+ if(!$("manualViewer").classList.contains("hidden"))return;
  if(!pullRefreshStartY||window.scrollY>0||pullRefreshRunning)return;
  const delta=event.touches[0].clientY-pullRefreshStartY;
  if(delta<=0){pullRefreshDistance=0;return;}
@@ -967,6 +1082,7 @@ document.addEventListener("touchmove",event=>{
  if(delta>12){pullRefreshIndicator.classList.add("visible");pullRefreshIndicator.classList.remove("refreshing");pullRefreshIndicator.textContent=delta>=85?"↑ Release to refresh":"↓ Pull to refresh";}
 },{passive:true});
 document.addEventListener("touchend",()=>{
+ if(!$("manualViewer").classList.contains("hidden")){pullRefreshStartY=0;pullRefreshDistance=0;pullRefreshIndicator.classList.remove("visible");return;}
  if(pullRefreshDistance>=85)refreshCurrentView();
  else pullRefreshIndicator.classList.remove("visible");
  pullRefreshStartY=0;pullRefreshDistance=0;

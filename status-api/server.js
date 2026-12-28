@@ -1,6 +1,8 @@
 import http from "node:http";
 import { createClient } from "redis";
-import { timingSafeEqual, randomUUID, createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
+import { timingSafeEqual, randomUUID, createHash, createDecipheriv } from "node:crypto";
 
 const PORT = Number(process.env.PORT || 3000);
 const ORIGIN = process.env.CORS_ORIGIN || "https://pvwc-incident-reporting.onrender.com";
@@ -15,7 +17,17 @@ const ACTIVE_CALLS_KEY = "pvwc:active-calls";
 const REPAIR_PRIORITIES = ["Routine", "Needs Attention", "Urgent", "Out of Service"];
 const REPAIR_STATUSES = ["Submitted", "Under Review", "Parts / Service Ordered", "In Progress", "Completed", "Declined"];
 const POLICY_PIN = process.env.POLICIES_PIN || "";
-const POLICY_HTML = process.env.POLICIES_HTML || "";
+// SOP contents are encrypted in the public repository; the decryption key is server-only.
+let sopManual=null;
+try {
+ const key=Buffer.from(process.env.SOP_MANUAL_KEY || "", "hex");
+ const encrypted=readFileSync(new URL("./sop-manual-v04.enc",import.meta.url));
+ const decipher=createDecipheriv("aes-256-gcm",key,encrypted.subarray(0,12));
+ decipher.setAuthTag(encrypted.subarray(-16));
+ const data=JSON.parse(gunzipSync(Buffer.concat([decipher.update(encrypted.subarray(12,-16)),decipher.final()])).toString("utf8"));
+ sopManual={html:data.html,pdf:Buffer.from(data.pdf,"base64")};
+ if(!sopManual.pdf.subarray(0,5).equals(Buffer.from("%PDF-")))throw new Error("Invalid SOP PDF");
+} catch { sopManual=null; console.error("Protected SOP manual unavailable"); }
 const policySessions = new Map();
 const policyPinMatches = candidate => {
   if (!POLICY_PIN || typeof candidate !== "string") return false;
@@ -183,7 +195,7 @@ const app = http.createServer(async (req, res) => {
   const isCalendar = url.pathname === "/api/calendar";
   const isRepairs = url.pathname === "/api/repairs";
   const isPolicyVerify = url.pathname === "/api/policies/verify";
-  const isPolicyContent = url.pathname === "/api/policies";
+  const isPolicyContent = url.pathname === "/api/policies" || url.pathname === "/api/policies/pdf";
   const isUniformOrders = url.pathname === "/api/uniform-orders";
   const isActivity = url.pathname === "/api/activity";
   const isActiveCalls = url.pathname === "/api/active-calls";
@@ -191,7 +203,7 @@ const app = http.createServer(async (req, res) => {
   if (origin && origin !== ORIGIN) return send(res, 403, { error: "Origin not allowed" }, origin);
   if (isPolicyVerify) {
     if (req.method !== "POST") return send(res, 405, { error: "Method not allowed" }, origin);
-    if (!POLICY_HTML || !POLICY_PIN) return send(res, 503, { error: "Policy access is not configured." }, origin);
+    if (!sopManual || !POLICY_PIN) return send(res, 503, { error: "Policy access is not configured." }, origin);
     try {
       const body = await readBody(req);
       const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
@@ -212,7 +224,12 @@ const app = http.createServer(async (req, res) => {
       policySessions.delete(token);
       return send(res, 401, { error: "Policy access has expired. Unlock the section again." }, origin);
     }
-    return send(res, 200, { html: POLICY_HTML }, origin);
+    if(!sopManual)return send(res,503,{error:"SOP manual unavailable."},origin);
+    if(url.pathname.endsWith("/pdf")){
+      res.writeHead(200,{"Content-Type":"application/pdf","Content-Length":sopManual.pdf.length,"Content-Disposition":'inline; filename="PVWC_SOP_Manual_Draft_4.pdf"',"Cache-Control":"private, no-store","Access-Control-Allow-Origin":ORIGIN,"Vary":"Origin","X-Content-Type-Options":"nosniff"});
+      return res.end(sopManual.pdf);
+    }
+    return send(res, 200, { html: sopManual.html, version:"0.4", pages:34 }, origin);
   }
   try {
     if (req.method === "GET" && isUniformOrders) return send(res, 405, { error: "Method not allowed" }, origin);

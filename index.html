@@ -805,7 +805,7 @@ async function openManualViewer(manual,trigger){
  $("manualViewerCanvas").classList.add("hidden");$("manualViewerFallback").classList.add("hidden");
  $("manualViewerStatus").textContent="Loading PDF…";$("manualViewerStatus").classList.remove("hidden");
  const link=$("manualViewerDownload");link.href=manualLink(manual,true);
- if(manual.sopUrl)link.download="PVWC_SOP_Manual_Draft_4.pdf";else if(manual.bundled)link.download="PVWC_Apparatus_Pump_Operations_Manual.pdf";else link.removeAttribute("download");
+ if(manual.sopUrl)link.download="PVWC_SOP_Manual_Draft_5.pdf";else if(manual.bundled)link.download="PVWC_Apparatus_Pump_Operations_Manual.pdf";else link.removeAttribute("download");
  overlay.classList.remove("hidden");manualViewerButtons();$("exitManualViewer").focus({preventScroll:true});
  try{history.pushState({pvwcManualViewer:true},"");manualViewerHistory=true;}catch{}
  try{
@@ -1199,8 +1199,8 @@ function initPolicySearch(){
   try{
    const url=await getSopPdf();if(!button.isConnected)return;
    if(button.id==="sopDownload"){
-    const link=document.createElement("a");link.href=url;link.download="PVWC_SOP_Manual_Draft_4.pdf";document.body.append(link);link.click();link.remove();
-   }else await openManualViewer({title:"PVWC SOP Manual — Draft 4",sopUrl:url,startPage:Number(button.dataset.sopPage)||1},button);
+    const link=document.createElement("a");link.href=url;link.download="PVWC_SOP_Manual_Draft_5.pdf";document.body.append(link);link.click();link.remove();
+   }else await openManualViewer({title:"PVWC SOP Manual — Draft 5",sopUrl:url,startPage:Number(button.dataset.sopPage)||1},button);
   }catch(e){if(button.isConnected)$("policySearchStatus").textContent=e.message;}
   finally{if(button.isConnected){button.disabled=false;button.textContent=label;}}
  }));

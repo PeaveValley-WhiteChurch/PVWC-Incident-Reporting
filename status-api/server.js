@@ -21,7 +21,7 @@ const POLICY_PIN = process.env.POLICIES_PIN || "";
 let sopManual=null;
 try {
  const key=Buffer.from(process.env.SOP_MANUAL_KEY || "", "hex");
- const encrypted=readFileSync(new URL("./sop-manual-v04.enc",import.meta.url));
+ const encrypted=readFileSync(new URL("./sop-manual-v05.enc",import.meta.url));
  const decipher=createDecipheriv("aes-256-gcm",key,encrypted.subarray(0,12));
  decipher.setAuthTag(encrypted.subarray(-16));
  const data=JSON.parse(gunzipSync(Buffer.concat([decipher.update(encrypted.subarray(12,-16)),decipher.final()])).toString("utf8"));
@@ -226,10 +226,10 @@ const app = http.createServer(async (req, res) => {
     }
     if(!sopManual)return send(res,503,{error:"SOP manual unavailable."},origin);
     if(url.pathname.endsWith("/pdf")){
-      res.writeHead(200,{"Content-Type":"application/pdf","Content-Length":sopManual.pdf.length,"Content-Disposition":'inline; filename="PVWC_SOP_Manual_Draft_4.pdf"',"Cache-Control":"private, no-store","Access-Control-Allow-Origin":ORIGIN,"Vary":"Origin","X-Content-Type-Options":"nosniff"});
+      res.writeHead(200,{"Content-Type":"application/pdf","Content-Length":sopManual.pdf.length,"Content-Disposition":'inline; filename="PVWC_SOP_Manual_Draft_5.pdf"',"Cache-Control":"private, no-store","Access-Control-Allow-Origin":ORIGIN,"Vary":"Origin","X-Content-Type-Options":"nosniff"});
       return res.end(sopManual.pdf);
     }
-    return send(res, 200, { html: sopManual.html, version:"0.4", pages:34 }, origin);
+    return send(res, 200, { html: sopManual.html, version:"0.5", pages:34 }, origin);
   }
   try {
     if (req.method === "GET" && isUniformOrders) return send(res, 405, { error: "Method not allowed" }, origin);

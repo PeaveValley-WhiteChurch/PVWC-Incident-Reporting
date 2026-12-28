@@ -310,6 +310,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="quick-btn" type="button" id="showStatusBtn"><span class="quick-icon" aria-hidden="true">📡</span><span>Unit Status</span></button>
   <button class="quick-btn" type="button" id="showTruckBtn"><span class="quick-icon" aria-hidden="true">🚒</span><span>Truck Inspections</span></button>
   <button class="quick-btn" type="button" id="showRepairsBtn"><span class="quick-icon" aria-hidden="true">🛠️</span><span>Maintenance</span></button>
+  <button class="quick-btn" type="button" id="showManualsQuickBtn" style="grid-column:1/-1"><span class="quick-icon" aria-hidden="true">📖</span><span>Operation Manuals</span></button>
  </div>
  <div class="system-strip"><div class="system-check" aria-hidden="true">✓</div><div class="system-copy"><strong>Department Dashboard</strong><span id="dashboardUpdated">Live operational information • updates automatically</span></div></div>
 </section>
@@ -955,6 +956,7 @@ $("showRepairsBtn").addEventListener("click",()=>showForm("repairs"));
 $("showCalendarBtn").addEventListener("click",()=>showForm("calendar"));
 $("showPoliciesBtn").addEventListener("click",()=>showForm("policies"));
 $("showOperationManualsBtn").addEventListener("click",()=>showForm("operationManuals"));
+$("showManualsQuickBtn").addEventListener("click",()=>showForm("operationManuals"));
 $("showRepairsMoreBtn").addEventListener("click",()=>showForm("repairs"));
 $("showTruckMoreBtn").addEventListener("click",()=>showForm("truck"));
 $("showUpdatesBtn").addEventListener("click",openUpdates);
@@ -1776,7 +1778,7 @@ window.addEventListener("beforeunload",()=>photoUrls.forEach(URL.revokeObjectURL
 const tourSteps=[
  {title:"Your department dashboard",description:"This is the home screen. It gives members a quick overview of department activity and provides shortcuts to the main tools.",screen:"home",target:".system-strip"},
  {title:"Operational overview cards",description:"Tap a card to expand it and see more detail about trucks in service, units on calls, upcoming events and training, or open deficiencies.",screen:"home",target:".dashboard-grid"},
- {title:"Quick Access",description:"These shortcuts take you directly to Incident Reports, Unit Status, Truck Inspections, and Maintenance.",screen:"home",target:".quick-grid"},
+ {title:"Quick Access",description:"These shortcuts take you directly to Incident Reports, Unit Status, Truck Inspections, Maintenance, and Operation Manuals.",screen:"home",target:".quick-grid"},
  {title:"Unit Status Board",description:"View the current status of department units and apparatus. Authorized members can unlock the controls to update a unit's status. Check the displayed status before relying on it operationally.",screen:"status",target:"#statusBoard"},
  {title:"Incident Reports",description:"Use this form to document a department incident and generate a PDF. Complete it according to department procedures, then distribute it through the approved process. This tour will not enter or submit any information.",screen:"incident",target:"#reportForm"},
  {title:"Truck Inspections",description:"Use the monthly truck check to record inspection results. Document failed items and deficiencies before generating the inspection PDF.",screen:"truck",target:"#truckForm"},

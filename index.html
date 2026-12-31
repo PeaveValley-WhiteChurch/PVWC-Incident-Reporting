@@ -264,6 +264,15 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 .score-guide summary{min-height:36px;cursor:pointer;padding:8px 10px;color:var(--green);font-size:13px;font-weight:750;touch-action:manipulation}
 .score-guide-content{padding:0 10px 10px;font-size:12px;line-height:1.5}.score-guide-content p{margin:7px 0}.score-guide-content a{color:var(--green);font-weight:700}
 @media print{.clinical-score-guide{display:none!important}}
+/* Optional in-form vitals group, collapsed on screen without hiding values from export. */
+.patient-vitals{grid-column:1/-1;min-width:0;border:1px solid var(--line);border-radius:10px;background:#f8fbf9;overflow:hidden}
+.patient-vitals-toggle{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;background:transparent;padding:10px 12px;font:inherit;font-size:15px;font-weight:800;text-align:left;color:var(--green);cursor:pointer;touch-action:manipulation}
+.patient-vitals-toggle:focus-visible{outline:2px solid var(--green2);outline-offset:-3px}
+.patient-vitals-chevron{font-size:23px;line-height:1;transition:transform .15s}
+.patient-vitals-toggle[aria-expanded="true"] .patient-vitals-chevron{transform:rotate(90deg)}
+.patient-vitals-body{padding:4px 12px 12px}
+@media screen{.patient-vitals-toggle[aria-expanded="false"] + .patient-vitals-body{display:none}}
+@media print{.patient-vitals,.patient-vitals-body{display:contents!important}.patient-vitals-toggle{display:none!important}}
 /* Quick destination selections; the text field remains the report value. */
 .destination-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px}
 .destination-choices button{min-height:44px;border:1px solid #cadbce;border-radius:8px;padding:7px 8px;background:#edf5ef;color:var(--green);font:inherit;font-size:13px;font-weight:750;line-height:1.25;cursor:pointer;touch-action:manipulation}
@@ -560,6 +569,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <div class="field"><label for="chief">Chief complaint</label><input id="chief"></div>
 <div class="field"><label for="onset">Onset / history</label><input id="onset"></div>
 <div class="field full"><label for="patientMedications">Medications</label><textarea id="patientMedications" rows="3" placeholder="List current medications, dose if known, or none / unknown." autocomplete="off"></textarea></div>
+<div class="patient-vitals" id="patientVitals"><button type="button" class="patient-vitals-toggle" id="patientVitalsToggle" aria-expanded="false" aria-controls="patientVitalsBody"><span>Vitals &amp; mental status</span><span class="patient-vitals-chevron" aria-hidden="true">›</span></button><div class="grid patient-vitals-body" id="patientVitalsBody">
 <div class="field"><label for="bp">Blood pressure</label><input id="bp" placeholder="mmHg"></div>
 <div class="field"><label for="pulse">Pulse</label><input id="pulse"></div>
 <div class="field"><label for="resp">Respirations</label><input id="resp"></div>
@@ -568,6 +578,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <div class="field"><label for="glucose">Blood glucose</label><input id="glucose"></div>
 <div class="field"><label for="gcs">Glasgow Coma Scale (GCS)</label><select id="gcs" aria-describedby="gcsShortGuide"><option value="">Select GCS</option><option value="15/15">15/15 — highest score</option><option value="14/15">14/15</option><option value="13/15">13/15</option><option value="12/15">12/15</option><option value="11/15">11/15</option><option value="10/15">10/15</option><option value="9/15">9/15</option><option value="8/15">8/15</option><option value="7/15">7/15</option><option value="6/15">6/15</option><option value="5/15">5/15</option><option value="4/15">4/15</option><option value="3/15">3/15 — lowest score</option><option value="Not assessed">Not assessed</option><option value="Not testable">Not testable</option></select><div class="clinical-score-guide"><small class="help" id="gcsShortGuide">Add eye (1–4), verbal (1–5) and motor (1–6) scores.</small><details class="score-guide"><summary>Quick GCS scoring guide</summary><div class="score-guide-content"><p><strong>Eyes:</strong> 4 opens on own; 3 to voice; 2 to pressure; 1 none.</p><p><strong>Verbal:</strong> 5 oriented; 4 confused conversation; 3 individual words; 2 sounds; 1 none.</p><p><strong>Motor:</strong> 6 follows commands; 5 localizes stimulus; 4 normal flexion / withdrawal; 3 abnormal flexion; 2 extends; 1 none.</p><p>Use Not testable instead of a total if any component cannot be tested. Record component scores in assessment notes.</p><a href="https://www.glasgowcomascale.org/" target="_blank" rel="noopener noreferrer">GCS assessment reference</a></div></details></div></div>
 <div class="field"><label for="patientAO">Alert &amp; oriented (A&amp;O)</label><select id="patientAO" aria-describedby="aoShortGuide"><option value="">Select A&amp;O</option><option value="4/4">4/4 — all four</option><option value="3/4">3/4 — three domains</option><option value="2/4">2/4 — two domains</option><option value="1/4">1/4 — one domain</option><option value="0/4">0/4 — none</option><option value="Not assessed">Not assessed</option></select><div class="clinical-score-guide"><small class="help" id="aoShortGuide"><strong>Count correct domains:</strong> person (who), place (where), time (when), and event (what happened). Record any missed domains in assessment.</small></div></div>
+</div></div>
 <div class="field full"><label for="assessment">Assessment / findings</label><textarea id="assessment"></textarea></div>
 <div class="field full"><label for="treatment">Treatment / care provided</label><textarea id="treatment"></textarea></div>
 <div class="field"><label for="disposition">Patient disposition</label><select id="disposition"><option value="">Select</option><option>Transported by EMS</option><option>Refusal</option><option>Released to other agency</option><option>Not transported</option><option>Other</option></select></div>
@@ -1730,6 +1741,10 @@ function initReportSections(){
  },true);
 }
 initReportSections();
+
+function setPatientVitalsExpanded(expanded){$("patientVitalsToggle").setAttribute("aria-expanded",String(expanded));}
+$("patientVitalsToggle").addEventListener("click",()=>setPatientVitalsExpanded($("patientVitalsToggle").getAttribute("aria-expanded")!=="true"));
+$("reportForm").addEventListener("reset",()=>setPatientVitalsExpanded(false));
 
 
 function formatPatientDob(input){

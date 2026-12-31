@@ -567,6 +567,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 </div></section>
 <section class="panel hidden" id="fireSection">
 <h2><span aria-hidden="true">🔥</span> Fire incident details</h2><div class="grid">
+<div class="field full"><label for="fireCommander">Incident commander</label><input id="fireCommander" autocomplete="off" placeholder="Name / unit number"></div>
 <div class="field"><label for="firetype">Incident classification</label><select id="firetype"><option value="">Select</option><option>Structure fire</option><option>Vehicle fire</option><option>Brush / grass fire</option><option>Wildland fire</option><option>Alarm / investigation</option><option>Other</option></select></div>
 <div class="field"><label for="firestatus">Disposition</label><select id="firestatus"><option value="">Select</option><option>Extinguished</option><option>Contained</option><option>Controlled</option><option>No fire found</option><option>Referred / transferred</option><option>Other</option></select></div>
 <div class="field full"><label for="fireactions">Actions taken / fire conditions</label><textarea id="fireactions"></textarea></div>
@@ -2300,7 +2301,7 @@ $("printBtn").addEventListener("click",()=>{
 /* Non-medical drafts: local storage or end-to-end encrypted cross-device vault. */
 const draftReportTypes=["Fire Incident","Motor Vehicle Accident","General Incident","Internal Department Incident"];
 const commonDraftFields=["type","number","date","location","dispatch","enroute","arrival","clear","reporter","memberno","personnel","apparatus","mutual","officer","officerno","officerrank","reviewdate"];
-const incidentDraftFields={"Fire Incident":["firetype","firestatus"],"Motor Vehicle Accident":["vehicles","hazards","mvaagencies"],"General Incident":["generaltype"],"Internal Department Incident":["internalCategory","internalTime","internalStatus"]};
+const incidentDraftFields={"Fire Incident":["firetype","firestatus","fireCommander"],"Motor Vehicle Accident":["vehicles","hazards","mvaagencies"],"General Incident":["generaltype"],"Internal Department Incident":["internalCategory","internalTime","internalStatus"]};
 const draftFieldIds=[...commonDraftFields,...Object.values(incidentDraftFields).flat()];
 let openReportDraftId=null,openReportDraftUpdated=null;
 $("draftToggle").addEventListener("click",()=>{const expanded=$("draftToggle").getAttribute("aria-expanded")==="true";$("draftToggle").setAttribute("aria-expanded",String(!expanded));$("draftBody").classList.toggle("hidden",expanded);});

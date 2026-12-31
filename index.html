@@ -264,6 +264,30 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 .score-guide summary{min-height:36px;cursor:pointer;padding:8px 10px;color:var(--green);font-size:13px;font-weight:750;touch-action:manipulation}
 .score-guide-content{padding:0 10px 10px;font-size:12px;line-height:1.5}.score-guide-content p{margin:7px 0}.score-guide-content a{color:var(--green);font-weight:700}
 @media print{.clinical-score-guide{display:none!important}}
+/* Temporary patient-only handoff preview and print sheet. */
+#patientHandoffOpen{width:100%;min-height:49px;font-size:16px;font-weight:850;margin-top:2px;touch-action:manipulation}
+.patient-handoff-dialog{width:min(calc(100% - 20px),760px);max-height:calc(100% - 20px);padding:0;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);overflow:auto;overscroll-behavior:contain;box-shadow:0 14px 48px #0004}
+.patient-handoff-dialog::backdrop{background:#16291dbd}
+.handoff-top{position:sticky;top:0;z-index:2;background:var(--green);color:#fff;padding:14px 16px 12px;box-shadow:0 2px 6px #0002}
+.handoff-title-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.handoff-title-row h2{color:#fff;margin:0;font-size:20px;line-height:1.25}
+.handoff-brand{font-size:12px;font-weight:750;color:#d4e9d9;margin:0 0 4px}
+#patientHandoffClose{min-height:40px;padding:7px 12px;border:1px solid #cde1d2;background:#fff;color:var(--green);border-radius:8px;font-weight:800;cursor:pointer;flex:none}
+.handoff-controls{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+.handoff-controls button{min-height:44px;flex:1 1 130px;padding:8px 12px;border:1px solid #d8e9dc;border-radius:8px;background:#fff;color:var(--green);font-weight:800;font-size:14px;cursor:pointer}
+.handoff-controls button:disabled{opacity:.55;cursor:default}
+.handoff-body{padding:14px 16px 18px}
+.handoff-privacy{margin:0 0 12px;padding:9px 12px;border:1px solid #d3e3d7;border-radius:8px;background:var(--pale);color:#405947;font-size:12px}
+.handoff-group{margin:0 0 14px;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.handoff-group h3{margin:0;padding:8px 11px;font-size:14px;color:var(--green);background:var(--pale);border-bottom:1px solid var(--line)}
+.handoff-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;padding:0}
+.handoff-cell{min-width:0;padding:9px 11px;border-bottom:1px solid #e4ebe5;overflow-wrap:anywhere}
+.handoff-cell.full{grid-column:1/-1}
+.handoff-cell dt{font-size:12px;color:var(--muted);font-weight:700;margin-bottom:3px}
+.handoff-cell dd{margin:0;white-space:pre-wrap;font-size:15px;font-weight:650}
+#patientHandoffStatus{margin:8px 0 0;font-size:13px;color:var(--green)}
+@media(max-width:480px){.patient-handoff-dialog{width:calc(100% - 12px);max-height:calc(100% - 12px)}.handoff-controls button{flex:1 1 104px;font-size:13px}.handoff-body{padding:12px}.handoff-cell{padding:9px}}
+@media print{body.handoff-print-only > :not(#patientHandoffDialog){display:none!important}body.handoff-print-only #patientHandoffDialog{display:block!important;position:static!important;inset:auto!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;border:0!important;border-radius:0!important;box-shadow:none!important}body.handoff-print-only #patientHandoffDialog::backdrop{display:none}body.handoff-print-only .handoff-top{position:static!important;background:white!important;color:#174b32!important;box-shadow:none;padding:0 0 7px;border-bottom:2px solid #174b32}body.handoff-print-only .handoff-title-row h2,body.handoff-print-only .handoff-brand{color:#174b32!important}body.handoff-print-only .handoff-no-print{display:none!important}body.handoff-print-only .handoff-body{padding:9px 0}body.handoff-print-only .handoff-group{break-inside:auto}body.handoff-print-only .handoff-group h3{break-after:avoid}body.handoff-print-only .handoff-cell{break-inside:avoid}body.handoff-print-only .handoff-cell dd{font-size:11pt;font-weight:400}}
 </style>
 </head>
 <body>
@@ -538,6 +562,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <div class="field full"><label for="treatment">Treatment / care provided</label><textarea id="treatment"></textarea></div>
 <div class="field"><label for="disposition">Patient disposition</label><select id="disposition"><option value="">Select</option><option>Transported by EMS</option><option>Refusal</option><option>Released to other agency</option><option>Not transported</option><option>Other</option></select></div>
 <div class="field"><label for="destination">Destination / receiving agency</label><input id="destination"></div>
+<div class="field full"><button type="button" class="btn primary" id="patientHandoffOpen">🚑 EMS Patient Handoff</button></div>
 </div></section>
 <section class="panel hidden" id="generalSection">
 <h2><span aria-hidden="true">📋</span> General incident details</h2><div class="grid">
@@ -803,6 +828,11 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
  <button type="button" id="navMore"><span class="nav-icon" aria-hidden="true">•••</span>More</button>
 </nav>
 </main>
+<dialog id="patientHandoffDialog" class="patient-handoff-dialog" aria-labelledby="patientHandoffTitle">
+ <div class="handoff-top"><div class="handoff-title-row"><div><p class="handoff-brand">PEACE VALLEY–WHITE CHURCH FIRE DEPARTMENT</p><h2 id="patientHandoffTitle">EMS Patient Handoff</h2></div><button type="button" id="patientHandoffClose" class="handoff-no-print">Close</button></div>
+ <div class="handoff-controls handoff-no-print"><button type="button" id="patientHandoffPdf">Download PDF</button><button type="button" id="patientHandoffShare">Share PDF</button><button type="button" id="patientHandoffPrint">Print</button></div></div>
+ <div class="handoff-body"><p class="handoff-privacy">Confidential patient information. Share only with authorized receiving EMS personnel through the department’s approved process.</p><div id="patientHandoffContent"></div><p id="patientHandoffStatus" class="handoff-no-print" role="status" aria-live="polite"></p></div>
+</dialog>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
@@ -1828,6 +1858,130 @@ async function buildPdf(formEl){
  table+="trailer\n<< /Size "+(objects.length+1)+" /Root "+catalog+" 0 R >>\nstartxref\n"+xref+"\n%%EOF";
  chunks.push(enc.encode(table));return new Blob(chunks,{type:"application/pdf"});
 }
+
+const handoffLayout=[
+ {title:"Patient",ids:["patient","patientdob","patientage"]},
+ {title:"Complaint & history",ids:["chief","onset","patientMedications"]},
+ {title:"Vitals & mental status",ids:["bp","pulse","resp","spo2","temp","glucose","gcs","patientAO"]},
+ {title:"Assessment & care",ids:["assessment","treatment","disposition","destination"]}
+];
+function collectPatientHandoff(){
+ return handoffLayout.map(group=>({title:group.title,rows:group.ids.map(id=>{
+  const input=$(id);if(!input||!$("medicalSection").contains(input))return null;
+  const value=String(input.value||"").trim();if(!value)return null;
+  return {id,label:input.labels?.[0]?.textContent?.trim()||id,value};
+ }).filter(Boolean)})).filter(group=>group.rows.length);
+}
+function renderPatientHandoff(){
+ const groups=collectPatientHandoff(),content=$("patientHandoffContent");content.replaceChildren();
+ for(const group of groups){
+  const section=document.createElement("section");section.className="handoff-group";
+  const heading=document.createElement("h3");heading.textContent=group.title;section.append(heading);
+  const list=document.createElement("dl");list.className="handoff-grid";
+  for(const row of group.rows){
+   const item=document.createElement("div");item.className="handoff-cell"+(["patient","chief","onset","patientMedications","assessment","treatment","destination"].includes(row.id)?" full":"");
+   const label=document.createElement("dt");label.textContent=row.label;
+   const value=document.createElement("dd");value.textContent=row.value;item.append(label,value);list.append(item);
+  }
+  section.append(list);content.append(section);
+ }
+ if(!groups.length){const empty=document.createElement("p");empty.textContent="No patient information has been entered yet.";content.append(empty);}
+ for(const id of ["patientHandoffPdf","patientHandoffShare","patientHandoffPrint"])$(id).disabled=!groups.length;
+ return groups;
+}
+function closePatientHandoff(){
+ if($("patientHandoffDialog").open)$("patientHandoffDialog").close();
+}
+function clearPatientHandoff(){
+ $("patientHandoffContent").replaceChildren();$("patientHandoffStatus").textContent="";
+ document.body.classList.remove("handoff-print-only");
+}
+$("patientHandoffOpen").addEventListener("click",()=>{
+ if($("type").value!=="Patient / Medical Incident")return;
+ renderPatientHandoff();$("patientHandoffStatus").textContent="";
+ $("patientHandoffShare").classList.toggle("hidden",typeof navigator.share!=="function"||typeof navigator.canShare!=="function");
+ $("patientHandoffDialog").showModal();
+});
+$("patientHandoffClose").addEventListener("click",closePatientHandoff);
+$("patientHandoffDialog").addEventListener("close",clearPatientHandoff);
+function buildPatientHandoffPdf(groups){
+ // Render a compact, independent, patient-only PDF entirely on the device.
+ const enc=new TextEncoder(),pages=[];let page=[],y=699;
+ const context=document.createElement("canvas").getContext("2d");
+ if(context)context.font="10.5px Arial";
+ const width=text=>context?context.measureText(pdfEscape(text)).width:text.length*6;
+ function wrap(text){
+  const lines=[];
+  for(const paragraph of String(text).split(/\r?\n/)){
+   if(!paragraph.trim()){lines.push("");continue;}
+   let line="";
+   for(let word of paragraph.trim().split(/\s+/)){
+    while(width(word)>510){
+     let cut=1;while(cut<word.length&&width(word.slice(0,cut+1))<=510)cut++;
+     if(line){lines.push(line);line="";}lines.push(word.slice(0,cut));word=word.slice(cut);
+    }
+    const next=line?line+" "+word:word;
+    if(line&&width(next)>510){lines.push(line);line=word;}else line=next;
+   }
+   if(line)lines.push(line);
+  }
+  return lines;
+ }
+ function nextPage(){if(page.length)pages.push(page);page=[];y=699;}
+ function line(text,heading=false){
+  const step=heading?22:15;
+  if(y<56)nextPage();
+  page.push({text,y,heading});y-=step;
+ }
+ for(const group of groups){
+  if(y<88)nextPage();line(group.title,true);
+  for(const row of group.rows)for(const part of wrap(row.label+": "+row.value))line(part);
+  y-=8;
+ }
+ if(page.length)pages.push(page);
+ if(!pages.length)throw new Error("No patient information to export.");
+ const objects=[],add=obj=>(objects.push(obj),objects.length);
+ const catalog=add(""),pagesObj=add(""),normal=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"),bold=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"),pageIds=[];
+ pages.forEach((items,index)=>{
+  let stream="0.09 0.29 0.20 rg 42 746 528 32 re f\n1 1 1 rg BT /F2 15 Tf 54 757 Td (EMS PATIENT HANDOFF) Tj ET\n0.09 0.29 0.20 rg BT /F2 10 Tf 42 730 Td (PEACE VALLEY-WHITE CHURCH FIRE DEPARTMENT) Tj ET\n0.28 0.34 0.29 rg BT /F1 9 Tf 42 716 Td (Confidential - for authorized receiving EMS personnel) Tj ET\n";
+  for(const item of items){
+   if(!item.text)continue;
+   if(item.heading)stream+="0.09 0.29 0.20 rg BT /F2 12 Tf 42 "+item.y+" Td ("+pdfEscape(item.text)+") Tj ET\n";
+   else stream+="0.08 0.12 0.09 rg BT /F1 10.5 Tf 42 "+item.y+" Td ("+pdfEscape(item.text)+") Tj ET\n";
+  }
+  stream+="0.38 0.44 0.39 rg BT /F1 8 Tf 42 33 Td (EMS Patient Handoff - Page "+(index+1)+" of "+pages.length+") Tj ET\n";
+  const length=enc.encode(stream).length,content=add("<< /Length "+length+" >>\nstream\n"+stream+"endstream");
+  pageIds.push(add("<< /Type /Page /Parent "+pagesObj+" 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 "+normal+" 0 R /F2 "+bold+" 0 R >> >> /Contents "+content+" 0 R >>"));
+ });
+ objects[catalog-1]="<< /Type /Catalog /Pages "+pagesObj+" 0 R >>";
+ objects[pagesObj-1]="<< /Type /Pages /Kids ["+pageIds.map(id=>id+" 0 R").join(" ")+"] /Count "+pages.length+" >>";
+ const chunks=[enc.encode("%PDF-1.4\n")],offsets=[0];let total=chunks[0].length;
+ objects.forEach((obj,i)=>{offsets.push(total);const bytes=enc.encode((i+1)+" 0 obj\n"+obj+"\nendobj\n");chunks.push(bytes);total+=bytes.length;});
+ let table="xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";
+ for(let i=1;i<offsets.length;i++)table+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
+ table+="trailer\n<< /Size "+(objects.length+1)+" /Root "+catalog+" 0 R >>\nstartxref\n"+total+"\n%%EOF";
+ chunks.push(enc.encode(table));return new Blob(chunks,{type:"application/pdf"});
+}
+const handoffFilename="PVWC-EMS-Patient-Handoff.pdf";
+$("patientHandoffPdf").addEventListener("click",()=>{
+ try{const blob=buildPatientHandoffPdf(collectPatientHandoff());const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=handoffFilename;link.style.display="none";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);$("patientHandoffStatus").textContent="PDF prepared for download. Share the file only with receiving EMS.";}
+ catch{$("patientHandoffStatus").textContent="Unable to prepare PDF. Try again.";}
+});
+$("patientHandoffShare").addEventListener("click",async()=>{
+ const status=$("patientHandoffStatus");
+ try{
+  const file=new File([buildPatientHandoffPdf(collectPatientHandoff())],handoffFilename,{type:"application/pdf"});
+  if(!navigator.canShare?.({files:[file]})){status.textContent="Direct PDF sharing is unavailable. Download the PDF and share it from Files.";return;}
+  await navigator.share({files:[file],title:"EMS Patient Handoff"});if($("patientHandoffDialog").open)status.textContent="Share sheet completed.";
+ }catch(error){if($("patientHandoffDialog").open)status.textContent=error.name==="AbortError"?"Sharing canceled.":"Sharing unavailable. Download the PDF and share it from Files.";}
+});
+$("patientHandoffPrint").addEventListener("click",()=>{
+ if(!renderPatientHandoff().length)return;
+ document.body.classList.add("handoff-print-only");
+ try{window.print();}catch{document.body.classList.remove("handoff-print-only");$("patientHandoffStatus").textContent="Printing unavailable. Download the PDF instead.";}
+});
+window.addEventListener("afterprint",()=>document.body.classList.remove("handoff-print-only"));
+
 $("emailHelpBtn").addEventListener("click",()=>{$("emailHelpDialog").classList.remove("hidden");$("closeEmailHelpBtn").focus();});
 $("closeEmailHelpBtn").addEventListener("click",()=>{$("emailHelpDialog").classList.add("hidden");$("emailHelpBtn").focus();});
 $("emailHelpDialog").addEventListener("click",event=>{if(event.target===$("emailHelpDialog")){$("emailHelpDialog").classList.add("hidden");$("emailHelpBtn").focus();}});

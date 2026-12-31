@@ -2,7 +2,7 @@ import http from "node:http";
 import { createClient } from "redis";
 import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
-import { timingSafeEqual, randomUUID, createHash, createDecipheriv } from "node:crypto";
+import { timingSafeEqual, randomUUID, randomBytes, scrypt, createHash, createDecipheriv } from "node:crypto";
 
 const PORT = Number(process.env.PORT || 3000);
 const ORIGIN = process.env.CORS_ORIGIN || "https://pvwc-incident-reporting.onrender.com";
@@ -176,6 +176,117 @@ async function handleOperationManuals(req,res,origin,url){
  }
 }
 
+
+const MEMBER_NUMBERS=UNITS.filter(unit=>unit.startsWith("POV-")).map(unit=>unit.slice(4));
+const memberKey=unit=>"pvwc:member-access:v1:"+unit;
+const sessionKey=token=>"pvwc:member-session:v1:"+createHash("sha256").update(token).digest("hex");
+const memberAttemptKey=unit=>"pvwc:member-attempt:v1:unit:"+unit;
+const isPersonalPin=pin=>typeof pin==="string"&&/^\d{4}$/.test(pin);
+const hashText=text=>createHash("sha256").update(text).digest("hex");
+const safeEqual=(a,b)=>typeof a==="string"&&typeof b==="string"&&a.length===b.length&&timingSafeEqual(Buffer.from(a),Buffer.from(b));
+const derivePin=(pin,salt)=>new Promise((resolve,reject)=>scrypt(pin,salt,32,(error,key)=>error?reject(error):resolve(key.toString("hex"))));
+const freshPin=async pin=>{const salt=randomBytes(16).toString("hex");return {salt,pinHash:await derivePin(pin,salt)};};
+const parseMember=raw=>raw?JSON.parse(raw):{enabled:true,version:"",pinHash:null,salt:null,enrollmentHash:null,enrollmentExpires:0};
+const memberSummary=(unit,record)=>({unitNumber:unit,enabled:record.enabled!==false,hasPin:!!record.pinHash,enrollmentPending:!!record.enrollmentHash&&record.enrollmentExpires>Date.now()});
+// Atomic compare-and-set prevents a redeemed enrollment code or reset PIN from being reused.
+const MEMBER_CAS=`
+local current=redis.call('GET',KEYS[1]) or ''
+if current~=ARGV[1] then return 0 end
+redis.call('SET',KEYS[1],ARGV[2])
+return 1
+`;
+const MEMBER_RATE=`
+local count=redis.call('INCR',KEYS[1])
+if count==1 then redis.call('EXPIRE',KEYS[1],900) end
+return count
+`;
+const MEMBER_LOG=`
+local old=redis.call('GET',KEYS[1])
+local entries={}
+if old then local ok,decoded=pcall(cjson.decode,old); if ok and type(decoded)=='table' then entries=decoded end end
+table.insert(entries,1,cjson.decode(ARGV[1]))
+while #entries>1000 do table.remove(entries) end
+redis.call('SET',KEYS[1],cjson.encode(entries))
+return 1
+`;
+const memberCas=async(unit,raw,record)=>Number(await redis.eval(MEMBER_CAS,{keys:[memberKey(unit)],arguments:[raw||"",JSON.stringify(record)]}))===1;
+async function memberSessionRecord(token){
+ if(typeof token!=="string"||!/^[a-f0-9]{64}$/.test(token))return null;
+ const raw=await redis.get(sessionKey(token));if(!raw)return null;
+ const session=JSON.parse(raw);
+ if(!MEMBER_NUMBERS.includes(session.unitNumber))return null;
+ const record=parseMember(await redis.get(memberKey(session.unitNumber)));
+ if(record.enabled===false||!record.pinHash||record.version!==session.version)return null;
+ return session;
+}
+async function memberLoginResponse(res,origin,unit,record){
+ const token=randomBytes(32).toString("hex");
+ await redis.set(sessionKey(token),JSON.stringify({unitNumber:unit,version:record.version}),{EX:12*60*60});
+ await redis.eval(MEMBER_LOG,{keys:[ACTIVITY_KEY],arguments:[JSON.stringify({unitNumber:unit,loggedAt:new Date().toISOString()})]});
+ await redis.del(memberAttemptKey(unit));
+ return send(res,201,{success:true,unitNumber:unit,token},origin);
+}
+async function handleMemberAccess(body,ip,res,origin){
+ const action=body.action;
+ const unit=typeof body.unitNumber==="string"?body.unitNumber.trim().replace(/^POV-/i,""):"";
+ if(action==="session"){
+  const session=await memberSessionRecord(body.token);
+  return session?send(res,200,{success:true,unitNumber:session.unitNumber},origin):send(res,401,{error:"Your session has expired or access was changed. Sign in again."},origin);
+ }
+ if(action==="logout"){
+  if(typeof body.token==="string"&&/^[a-f0-9]{64}$/.test(body.token))await redis.del(sessionKey(body.token));
+  return send(res,200,{success:true},origin);
+ }
+ if(action==="login"||action==="enroll"){
+  if(!MEMBER_NUMBERS.includes(unit))return send(res,400,{error:"Select a valid department unit number."},origin);
+  const counts=await Promise.all([redis.eval(MEMBER_RATE,{keys:[memberAttemptKey(unit)],arguments:[]}),redis.eval(MEMBER_RATE,{keys:["pvwc:member-attempt:v1:ip:"+hashText(ip)],arguments:[]})]);
+  if(Number(counts[0])>10||Number(counts[1])>40)return send(res,429,{error:"Too many sign-in attempts. Try again in 15 minutes or contact leadership."},origin);
+  const raw=await redis.get(memberKey(unit)),record=parseMember(raw);
+  if(record.enabled===false)return send(res,403,{error:"Member access is disabled. Contact department leadership."},origin);
+  if(!isPersonalPin(body.personalPin))return send(res,400,{error:"Enter a four-digit personal PIN."},origin);
+  if(action==="login"){
+   if(!record.pinHash)return send(res,401,{error:"Personal PIN not set. Ask leadership for a PIN or enrollment code."},origin);
+   if(!safeEqual(await derivePin(body.personalPin,record.salt),record.pinHash))return send(res,401,{error:"Incorrect personal PIN."},origin);
+   return memberLoginResponse(res,origin,unit,record);
+  }
+  const code=typeof body.code==="string"?body.code.trim().toUpperCase().replace(/[-\s]/g,""):"";
+  if(!/^[A-F0-9]{16}$/.test(code)||!record.enrollmentHash||record.enrollmentExpires<=Date.now()||!safeEqual(hashText(code),record.enrollmentHash))return send(res,401,{error:"Invalid, used, or expired enrollment code. Ask leadership for a new code."},origin);
+  if(pinMatches(body.personalPin))return send(res,400,{error:"Choose a personal PIN different from the department admin passcode."},origin);
+  const next={...record,...await freshPin(body.personalPin),version:randomUUID(),enrollmentHash:null,enrollmentExpires:0};
+  if(!await memberCas(unit,raw,next))return send(res,409,{error:"Access changed. Request a new enrollment code."},origin);
+  return memberLoginResponse(res,origin,unit,next);
+ }
+ if(!["members","set-pin","issue-code","set-enabled"].includes(action))return send(res,400,{error:"Invalid activity action."},origin);
+ if(!pinMatches(body.pin)){
+  if(!rateAllowed("member-admin:"+ip))return send(res,429,{error:"Too many incorrect attempts. Try again later."},origin);
+  return send(res,401,{error:"Incorrect department passcode."},origin);
+ }
+ if(action==="members"){
+  const members=await Promise.all(MEMBER_NUMBERS.map(async unit=>memberSummary(unit,parseMember(await redis.get(memberKey(unit))))));
+  return send(res,200,{members},origin);
+ }
+ if(!MEMBER_NUMBERS.includes(unit))return send(res,400,{error:"Select a valid department unit number."},origin);
+ const raw=await redis.get(memberKey(unit)),record=parseMember(raw);
+ let next={...record,version:randomUUID()},code=null;
+ if(action==="set-pin"){
+  if(!isPersonalPin(body.personalPin)||pinMatches(body.personalPin))return send(res,400,{error:"Enter a four-digit personal PIN different from the department passcode."},origin);
+  next={...next,...await freshPin(body.personalPin),enrollmentHash:null,enrollmentExpires:0};
+ }else if(action==="issue-code"){
+  if(record.enabled===false)return send(res,400,{error:"Enable member access before issuing an enrollment code."},origin);
+  code=randomBytes(8).toString("hex").toUpperCase();
+  next={...next,enrollmentHash:hashText(code),enrollmentExpires:Date.now()+24*60*60*1000};
+  // Existing PIN remains valid until the member redeems the new code.
+  next.version=record.version;
+ }else{
+  if(typeof body.enabled!=="boolean")return send(res,400,{error:"Invalid access status."},origin);
+  next.enabled=body.enabled;
+  if(!body.enabled){next.enrollmentHash=null;next.enrollmentExpires=0;}
+ }
+ if(!await memberCas(unit,raw,next))return send(res,409,{error:"Member changed. Refresh and retry."},origin);
+ await redis.del(memberAttemptKey(unit));
+ return send(res,200,{member:memberSummary(unit,next),...(code?{code,expiresAt:new Date(next.enrollmentExpires).toISOString()}: {})},origin);
+}
+
 const app = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (req.method === "OPTIONS") {
@@ -189,6 +300,7 @@ const app = http.createServer(async (req, res) => {
     return res.end();
   }
   const url = new URL(req.url, "http://localhost");
+  const memberBearer=()=>memberSessionRecord((req.headers.authorization||"").replace(/^Bearer\s+/i,""));
   if (url.pathname === "/health") return send(res, 200, { ok: true, storageReady: redis.isReady }, origin);
   if (url.pathname === "/api/operation-manuals" || url.pathname.startsWith("/api/operation-manuals/")) return handleOperationManuals(req,res,origin,url);
   if (url.pathname === "/api/report-drafts") return handleDraftVault(req,res,origin);
@@ -235,6 +347,7 @@ const app = http.createServer(async (req, res) => {
     if (req.method === "GET" && isUniformOrders) return send(res, 405, { error: "Method not allowed" }, origin);
     if (req.method === "GET") {
       if (!redis.isReady) return send(res, 503, { error: "Shared department storage is starting. Try again shortly." }, origin);
+      if(!await memberBearer())return send(res,401,{error:"Member sign-in required."},origin);
       if (isRepairs) {
         const savedRequests = await redis.get(REPAIRS_KEY);
         let requests = [];
@@ -262,18 +375,7 @@ const app = http.createServer(async (req, res) => {
     const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
     const body = await readBody(req);
     if (isActivity) {
-      const PERSONNEL_NUMBERS = UNITS.filter(unit => unit.startsWith("POV-")).map(unit => unit.slice(4));
-      if (body.action === "login") {
-        const unitNumber = typeof body.unitNumber === "string" ? body.unitNumber.trim().replace(/^POV-/i, "") : "";
-        if (!PERSONNEL_NUMBERS.includes(unitNumber)) return send(res, 400, { error: "Select a valid department unit number." }, origin);
-        let entries = [];
-        const savedActivity = await redis.get(ACTIVITY_KEY);
-        if (savedActivity) { try { const parsed = JSON.parse(savedActivity); if (Array.isArray(parsed)) entries = parsed; } catch {} }
-        entries.unshift({ unitNumber, loggedAt: new Date().toISOString() });
-        if (entries.length > 1000) entries.length = 1000;
-        await redis.set(ACTIVITY_KEY, JSON.stringify(entries));
-        return send(res, 201, { success: true, unitNumber }, origin);
-      }
+      if(body.action!=="list")return await handleMemberAccess(body,ip,res,origin);
       if (body.action === "list") {
         if (!pinMatches(body.pin)) {
           if (!rateAllowed("activity:" + ip)) return send(res, 429, { error: "Too many incorrect attempts. Try again later." }, origin);
@@ -290,7 +392,7 @@ const app = http.createServer(async (req, res) => {
       const savedCalls = await redis.get(ACTIVE_CALLS_KEY);
       let calls = [];
       if (savedCalls) { try { const parsed = JSON.parse(savedCalls); if (Array.isArray(parsed)) calls = parsed; } catch {} }
-      if (body.action === "list") return send(res, 200, { calls }, origin);
+      if (body.action === "list") {if(!await memberBearer())return send(res,401,{error:"Member sign-in required."},origin);return send(res, 200, { calls }, origin);}
       if (!pinMatches(body.pin)) {
         if (!rateAllowed("active-calls:" + ip)) return send(res, 429, { error: "Too many incorrect attempts. Try again later." }, origin);
         return send(res, 401, { error: "Incorrect department passcode." }, origin);
@@ -398,6 +500,7 @@ const app = http.createServer(async (req, res) => {
         return send(res, 200, { success: true, orders }, origin);
       }
       if (body.action !== "create") return send(res, 400, { error: "Invalid uniform order action." }, origin);
+      if(!await memberBearer())return send(res,401,{error:"Member sign-in required."},origin);
       if (!rateAllowed("uniform-submit:" + ip)) return send(res, 429, { error: "Too many submissions. Please try again later." }, origin);
       const { member, unitNumber, items } = body;
       const allowedItems = ["Uniform Snapback Hat", "Uniform Fitted Hat", "Uniform T-Shirt", "Long Sleeve Shirt", "Uniform Pants", "Uniform Hoodie", "Uniform Jacket"];

@@ -176,6 +176,17 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 #memberLoginOverlay{overflow-y:auto}
 #loginQuickDispatchOpen{width:100%;min-height:48px;margin-top:12px;background:#a12b2b;color:#fff;border:1px solid #872323;font-weight:850}
 #loginQuickDispatchOpen:hover{background:#872323}
+#memberLoginOverlay .login-card{margin:auto}#memberLoginOverlay{place-items:start center}
+#memberLoginForm .field{margin-top:12px}
+.member-login-link{display:block;width:100%;margin-top:8px;min-height:42px;color:var(--green);background:#fff;border:1px solid var(--line);border-radius:9px;font-weight:750;cursor:pointer}
+#memberAccessOverlay{z-index:10001}
+.member-admin-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.member-admin-actions .btn{flex:1 1 170px}
+#memberAccessStatus{padding:10px;background:var(--pale);border-radius:8px;margin:10px 0;font-weight:700}
+#memberEnrollmentResult{padding:12px;background:#fff8e7;border:1px solid #ead7a4;border-radius:9px;margin:10px 0}
+#memberEnrollmentResult code{display:block;overflow-wrap:anywhere;font-size:20px;font-weight:800;margin:6px 0;user-select:all}
+#memberActivityAdminList{max-height:340px;overflow:auto}
+@media print{#memberAccessOverlay,#memberLoginOverlay{display:none!important}}
 .quick-dispatch-open{position:absolute;left:12px;top:12px;z-index:5;background:#fff;color:#174b32;border:2px solid #cfe3d3;border-radius:9px;padding:9px 13px;font-weight:850;font-size:13px;box-shadow:0 2px 8px #0003}
 .quick-dispatch-overlay{position:fixed;inset:0;z-index:10000;background:#f3f7f4;overflow-y:auto;padding:16px}
 .quick-dispatch-screen{max-width:760px;margin:0 auto;padding:18px;background:#fff;border:2px solid #236642;border-top:7px solid #236642;border-radius:14px;box-shadow:0 8px 30px #173e2422}
@@ -233,7 +244,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
  <div class="login-card">
   <div class="brand-logo"><img src="logo.svg?v=17" alt="PVWCFD Report System" style="width:76px;height:auto;display:block;margin:0 auto 12px"></div>
   <h2>Department Member Sign-In</h2>
-  <p>Enter your assigned unit number to access the PVWC app.</p>
+  <p>Select your assigned unit number and enter your personal PIN.</p>
   <form id="memberLoginForm">
    <label for="memberUnitLogin">Unit number</label>
    <select id="memberUnitLogin" required>
@@ -254,12 +265,37 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
     <option value="1682">1682 — William Grier</option>
     <option value="1683">1683 — Tristan Powell</option>
    </select>
+   <div class="field"><label for="memberPersonalPin">Personal PIN</label><input id="memberPersonalPin" type="password" inputmode="numeric" autocomplete="current-password" pattern="[0-9]{4}" maxlength="4" required placeholder="Enter your 4-digit PIN"></div>
+   <div id="memberEnrollmentFields" class="hidden">
+    <div class="field"><label for="memberEnrollCode">One-time enrollment code</label><input id="memberEnrollCode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="Code from department leadership"></div>
+    <div class="field"><label for="memberConfirmPin">Confirm new PIN</label><input id="memberConfirmPin" type="password" inputmode="numeric" autocomplete="new-password" pattern="[0-9]{4}" maxlength="4" placeholder="Re-enter your new PIN"></div>
+   </div>
    <button class="btn primary" id="memberLoginBtn" type="submit" style="width:100%;margin-top:14px">Sign In</button>
    <div id="memberLoginError" role="alert"></div>
   </form>
+  <button type="button" id="memberEnrollToggle" class="member-login-link">Set up PIN with enrollment code</button>
   <button type="button" id="loginQuickDispatchOpen" class="btn" aria-haspopup="dialog">⚡ Quick Dispatch</button>
+  <button type="button" id="loginMemberAccessOpen" class="member-login-link" aria-haspopup="dialog">Member Access Management (Admin)</button>
  </div>
 </div>
+<section id="memberAccessOverlay" class="quick-dispatch-overlay hidden" role="dialog" aria-modal="true" aria-label="Member Access Management">
+ <div class="quick-dispatch-screen">
+  <div class="quick-dispatch-top"><div><span class="quick-dispatch-kicker">PVWCFD ADMIN</span><h2>Member Access Management</h2><p>Assign or reset personal PINs, issue one-time enrollment codes, and manage member access.</p></div></div>
+  <button type="button" id="memberAccessClose" class="btn secondary quick-dispatch-back">Back</button>
+  <form id="memberAccessUnlockForm" class="quick-dispatch-login" style="margin-top:14px"><div class="field"><label for="memberAccessAdminPin">Department admin passcode</label><input id="memberAccessAdminPin" type="password" inputmode="numeric" autocomplete="off" maxlength="32" required></div><button type="submit" class="btn primary" id="memberAccessUnlock">Unlock</button></form>
+  <div id="memberAccessTools" class="hidden">
+   <div class="quick-dispatch-section"><h3>Manage member</h3>
+    <div class="field"><label for="memberAccessSelect">Member</label><select id="memberAccessSelect"></select></div>
+    <div id="memberAccessStatus" role="status"></div>
+    <div class="field"><label for="memberAccessNewPin">Assign / reset 4-digit PIN</label><input id="memberAccessNewPin" type="password" inputmode="numeric" autocomplete="new-password" maxlength="4" placeholder="New personal PIN"></div>
+    <div class="member-admin-actions"><button type="button" id="memberAccessSetPin" class="btn primary">Save Personal PIN</button><button type="button" id="memberAccessIssue" class="btn secondary">Generate Enrollment Code</button><button type="button" id="memberAccessEnable" class="btn secondary">Disable Access</button></div>
+    <div id="memberEnrollmentResult" class="hidden"><strong>One-time enrollment code</strong><code id="memberEnrollmentCode"></code><p id="memberEnrollmentExpiry" class="help"></p><p class="help">Share privately with this member. It can be used once to choose a new PIN.</p><button type="button" id="memberEnrollmentHide" class="btn secondary">Hide Code</button></div>
+   </div>
+   <div class="quick-dispatch-section"><h3>Login activity</h3><button type="button" id="memberActivityAdminLoad" class="btn secondary">View Recent Sign-ins</button><div id="memberActivityAdminList"></div></div>
+  </div>
+  <p id="memberAccessMessage" class="status-message" role="status" aria-live="polite"></p>
+ </div>
+</section>
 <header><button type="button" id="quickDispatchOpen" class="quick-dispatch-open">⚡ Quick Dispatch</button><button type="button" id="startTourBtn" class="tour-start">ⓘ App Tour</button><div class="brand-logo"><img src="logo.svg?v=17" alt="PVWCFD Report System"></div><h1>PVWC Fire Department</h1><p>Department Operations &amp; Reporting</p><div id="memberSession" class="hidden"></div></header>
 <main>
 <section id="quickDispatchOverlay" class="quick-dispatch-overlay hidden" role="dialog" aria-modal="true" aria-label="Quick dispatch">
@@ -344,6 +380,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="btn secondary" type="button" id="showUpdatesBtn">🆕 App Updates / What’s New</button>
    <button class="btn secondary" type="button" id="showUniformOrdersBtn">👕 Uniform Requests</button>
   <button class="btn secondary" type="button" id="showLoginRecordsBtn">🕒 Login Records</button>
+  <button class="btn secondary" type="button" id="showMemberAccessBtn">🔐 Member Access Management</button>
  </div></section>
 </section>
 <section id="operationManualsSection" class="hidden" aria-labelledby="operationManualsTitle">
@@ -735,20 +772,65 @@ const $=id=>document.getElementById(id);
 const ACTIVITY_API="https://pvwc-unit-status-live.onrender.com/api/activity";
 const ACTIVE_CALLS_API="https://pvwc-unit-status-live.onrender.com/api/active-calls";
 const MEMBER_SESSION_KEY="pvwc-member-session";
-const memberSession=()=>{try{return JSON.parse(sessionStorage.getItem(MEMBER_SESSION_KEY)||"null")}catch{return null}};
-function showMemberSession(){
- const session=memberSession(),overlay=$("memberLoginOverlay"),label=$("memberSession");
- if(session?.unitNumber){overlay.classList.add("hidden");label.classList.remove("hidden");label.textContent="Signed in: "+session.unitNumber;const out=document.createElement("button");out.type="button";out.textContent="Sign Out";out.addEventListener("click",()=>{clearDraftSyncCredentials();sessionStorage.removeItem(MEMBER_SESSION_KEY);location.reload()});label.append(out);}
- else{overlay.classList.remove("hidden");label.classList.add("hidden");}
+let verifiedMemberSession=null,memberEnrollMode=false,memberSessionChecking=false;
+const memberSession=()=>verifiedMemberSession;
+function savedMemberSession(){try{return JSON.parse(sessionStorage.getItem(MEMBER_SESSION_KEY)||"null")}catch{return null}}
+async function memberRequest(payload){
+ const response=await fetch(ACTIVITY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store"});
+ const data=await response.json();if(!response.ok){const error=new Error(data.error||"Unable to complete request.");error.status=response.status;throw error;}return data;
 }
+function memberFetch(url,options={}){
+ const token=memberSession()?.token;
+ if(!token)return Promise.reject(new Error("Member sign-in required."));
+ return fetch(url,{...options,headers:{...(options.headers||{}),Authorization:"Bearer "+token}});
+}
+function showMemberSession(){
+ const session=memberSession(),overlay=$("memberLoginOverlay"),label=$("memberSession"),signedIn=!!session?.unitNumber;
+ overlay.classList.toggle("hidden",signedIn);label.classList.toggle("hidden",!signedIn);
+ document.querySelector("header").inert=!signedIn;
+ for(const child of document.querySelector("main").children)if(child.id!=="quickDispatchOverlay")child.inert=!signedIn;
+ if(signedIn){label.textContent="Signed in: "+session.unitNumber;const out=document.createElement("button");out.type="button";out.textContent="Sign Out";out.addEventListener("click",async()=>{out.disabled=true;const token=memberSession()?.token;clearDraftSyncCredentials();verifiedMemberSession=null;sessionStorage.removeItem(MEMBER_SESSION_KEY);showMemberSession();try{if(token)await memberRequest({action:"logout",token});}catch{}finally{location.reload();}});label.append(out);refreshDashboard();}
+}
+function setEnrollMode(active){
+ memberEnrollMode=active;$("memberEnrollmentFields").classList.toggle("hidden",!active);
+ $("memberEnrollCode").required=active;$("memberConfirmPin").required=active;
+ $("memberPersonalPin").autocomplete=active?"new-password":"current-password";
+ $("memberPersonalPin").placeholder=active?"Choose a new 4-digit PIN":"Enter your 4-digit PIN";
+ $("memberLoginBtn").textContent=active?"Create PIN & Sign In":"Sign In";
+ $("memberEnrollToggle").textContent=active?"Back to regular sign-in":"Set up PIN with enrollment code";
+ for(const id of ["memberPersonalPin","memberConfirmPin","memberEnrollCode"])$(id).value="";
+ $("memberLoginError").textContent="";
+}
+$("memberEnrollToggle").addEventListener("click",()=>setEnrollMode(!memberEnrollMode));
 $("memberLoginForm").addEventListener("submit",async event=>{
- event.preventDefault();const unitNumber=$("memberUnitLogin").value,button=$("memberLoginBtn"),error=$("memberLoginError");
- if(!unitNumber)return;button.disabled=true;button.textContent="Signing In…";error.textContent="";
- try{const response=await fetch(ACTIVITY_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"login",unitNumber})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to sign in.");sessionStorage.setItem(MEMBER_SESSION_KEY,JSON.stringify({unitNumber:data.unitNumber}));showMemberSession();}
- catch(e){error.textContent=e.message||"Unable to sign in. Try again.";}
- finally{button.disabled=false;button.textContent="Sign In";}
+ event.preventDefault();const unitNumber=$("memberUnitLogin").value,personalPin=$("memberPersonalPin").value,button=$("memberLoginBtn"),error=$("memberLoginError"),enroll=memberEnrollMode;
+ if(!unitNumber||!/^\d{4}$/.test(personalPin))return;
+ if(enroll&&personalPin!==$("memberConfirmPin").value){error.textContent="PINs do not match.";return;}
+ button.disabled=true;$("memberEnrollToggle").disabled=true;button.textContent=enroll?"Creating PIN…":"Signing In…";error.textContent="";
+ try{const data=await memberRequest({action:enroll?"enroll":"login",unitNumber,personalPin,...(enroll?{code:$("memberEnrollCode").value}:{})});
+  if(!/^[a-f0-9]{64}$/.test(data.token||"")||data.unitNumber!==unitNumber)throw new Error("Secure sign-in is not ready yet. Try again shortly.");
+  verifiedMemberSession={unitNumber:data.unitNumber,token:data.token};sessionStorage.setItem(MEMBER_SESSION_KEY,JSON.stringify(verifiedMemberSession));setEnrollMode(false);showMemberSession();}
+ catch(e){error.textContent=e.message||"Unable to sign in. Try again.";$("memberPersonalPin").value="";$("memberConfirmPin").value="";}
+ finally{button.disabled=false;$("memberEnrollToggle").disabled=false;button.textContent=memberEnrollMode?"Create PIN & Sign In":"Sign In";}
 });
+async function validateMemberSession(initial=false){
+ if(memberSessionChecking||(!initial&&!verifiedMemberSession))return;
+ const session=initial?savedMemberSession():verifiedMemberSession;
+ if(!session?.token){sessionStorage.removeItem(MEMBER_SESSION_KEY);return;}
+ memberSessionChecking=true;
+ if(initial)$("memberLoginBtn").disabled=true;
+ try{const data=await memberRequest({action:"session",token:session.token});
+  if(data.unitNumber!==session.unitNumber)throw Object.assign(new Error("Invalid session."),{status:401});
+  if(initial){verifiedMemberSession=session;showMemberSession();}
+ }catch(error){
+  if(initial){sessionStorage.removeItem(MEMBER_SESSION_KEY);$("memberLoginError").textContent="Please sign in with your personal PIN.";}
+  else if(error.status===401||error.status===403){clearDraftSyncCredentials();verifiedMemberSession=null;sessionStorage.removeItem(MEMBER_SESSION_KEY);location.reload();}
+ }finally{memberSessionChecking=false;if(initial)$("memberLoginBtn").disabled=false;}
+}
 showMemberSession();
+validateMemberSession(true);
+setInterval(()=>validateMemberSession(),120000);
+window.addEventListener("focus",()=>validateMemberSession());
 // Use the sign-in roster as the single source of reporting member choices.
 const reportingMembers=[...$("memberUnitLogin").options].filter(option=>option.value).map(option=>({
  unit:option.value,name:option.textContent.split(" — ").slice(1).join(" — ").trim(),label:option.textContent.trim()
@@ -757,6 +839,75 @@ for(const member of reportingMembers){
  const option=document.createElement("option");
  option.value=member.name;option.textContent=member.label;$("reporter").append(option);
 }
+
+let memberAdminPin="",memberAdminMembers=[],memberAdminReturn=null,memberAdminBusy=false;
+const memberAdminIds=["memberAccessUnlock","memberAccessClose","memberAccessSelect","memberAccessSetPin","memberAccessIssue","memberAccessEnable","memberActivityAdminLoad"];
+function memberAdminSetBusy(busy){memberAdminBusy=busy;for(const id of memberAdminIds)$(id).disabled=busy;}
+function memberAdminHideCode(){$("memberEnrollmentResult").classList.add("hidden");$("memberEnrollmentCode").textContent="";$("memberEnrollmentExpiry").textContent="";}
+function memberName(unit){return reportingMembers.find(member=>member.unit===unit)?.label||"Unit "+unit;}
+function memberAdminSelected(){return memberAdminMembers.find(item=>item.unitNumber===$("memberAccessSelect").value);}
+function memberAdminRender(){
+ const selected=memberAdminSelected();
+ $("memberAccessStatus").textContent=selected?(selected.enabled?"Enabled":"Disabled")+" · "+(selected.hasPin?"PIN assigned":"PIN not set")+(selected.enrollmentPending?" · Enrollment code active":""):"Select a member.";
+ $("memberAccessEnable").textContent=selected?.enabled?"Disable Access":"Enable Access";
+ $("memberAccessEnable").classList.toggle("danger",selected?.enabled===true);
+ $("memberAccessIssue").disabled=memberAdminBusy||!selected?.enabled;
+}
+function memberAdminReset(){
+ memberAdminPin="";memberAdminMembers=[];$("memberAccessAdminPin").value="";$("memberAccessNewPin").value="";
+ $("memberAccessTools").classList.add("hidden");$("memberAccessUnlockForm").classList.remove("hidden");
+ $("memberAccessMessage").textContent="";$("memberActivityAdminList").replaceChildren();memberAdminHideCode();
+}
+function openMemberAdmin(button){
+ memberAdminReset();memberAdminReturn=button;$("memberAccessOverlay").classList.remove("hidden");
+ $("memberLoginOverlay").inert=true;$("memberAccessClose").textContent=button.id==="loginMemberAccessOpen"?"Back to Sign In":"Back to App";
+ $("memberAccessAdminPin").focus();
+}
+function closeMemberAdmin(){
+ if(memberAdminBusy)return;memberAdminReset();$("memberAccessOverlay").classList.add("hidden");$("memberLoginOverlay").inert=false;
+ memberAdminReturn?.focus();memberAdminReturn=null;
+}
+$("loginMemberAccessOpen").addEventListener("click",()=>openMemberAdmin($("loginMemberAccessOpen")));
+$("showMemberAccessBtn").addEventListener("click",()=>openMemberAdmin($("showMemberAccessBtn")));
+$("memberAccessClose").addEventListener("click",closeMemberAdmin);
+$("memberEnrollmentHide").addEventListener("click",memberAdminHideCode);
+$("memberAccessSelect").addEventListener("change",()=>{memberAdminHideCode();$("memberAccessNewPin").value="";$("memberAccessMessage").textContent="";memberAdminRender();});
+$("memberAccessUnlockForm").addEventListener("submit",async event=>{
+ event.preventDefault();const pin=$("memberAccessAdminPin").value.trim();if(!pin)return;
+ memberAdminSetBusy(true);$("memberAccessMessage").textContent="Checking passcode…";
+ try{const data=await memberRequest({action:"members",pin});if(!Array.isArray(data.members))throw new Error("Member access management is not ready yet.");
+  memberAdminPin=pin;memberAdminMembers=data.members;$("memberAccessAdminPin").value="";
+  const select=$("memberAccessSelect");select.replaceChildren();for(const item of data.members){const option=document.createElement("option");option.value=item.unitNumber;option.textContent=memberName(item.unitNumber);select.append(option);}
+  $("memberAccessUnlockForm").classList.add("hidden");$("memberAccessTools").classList.remove("hidden");$("memberAccessMessage").textContent="Member management unlocked.";
+ }catch(error){$("memberAccessMessage").textContent=error.message;}
+ finally{memberAdminSetBusy(false);memberAdminRender();}
+});
+async function changeMemberAccess(action,extra={}){
+ const selected=memberAdminSelected();if(!selected||!memberAdminPin||memberAdminBusy)return;
+ memberAdminHideCode();memberAdminSetBusy(true);$("memberAccessMessage").textContent="Updating member access…";
+ try{const data=await memberRequest({action,pin:memberAdminPin,unitNumber:selected.unitNumber,...extra});
+  if(!data.member)throw new Error("No member update returned.");
+  memberAdminMembers=memberAdminMembers.map(item=>item.unitNumber===data.member.unitNumber?data.member:item);
+  $("memberAccessNewPin").value="";
+  if(data.code){$("memberEnrollmentCode").textContent=data.code;$("memberEnrollmentExpiry").textContent="Expires "+new Date(data.expiresAt).toLocaleString();$("memberEnrollmentResult").classList.remove("hidden");}
+  $("memberAccessMessage").textContent=action==="issue-code"?"Code generated for "+memberName(selected.unitNumber)+".": "Access updated for "+memberName(selected.unitNumber)+".";
+ }catch(error){$("memberAccessMessage").textContent=error.message;}
+ finally{memberAdminSetBusy(false);memberAdminRender();}
+}
+$("memberAccessSetPin").addEventListener("click",()=>{
+ const selected=memberAdminSelected(),personalPin=$("memberAccessNewPin").value;
+ if(!/^\d{4}$/.test(personalPin)){$("memberAccessMessage").textContent="Enter exactly four digits.";return;}
+ if(selected&&confirm("Assign a new personal PIN for "+memberName(selected.unitNumber)+"? Existing sessions and enrollment codes will be revoked."))changeMemberAccess("set-pin",{personalPin});
+});
+$("memberAccessIssue").addEventListener("click",()=>{const selected=memberAdminSelected();if(selected&&confirm("Generate a new one-time enrollment code for "+memberName(selected.unitNumber)+"? Any previous enrollment code will stop working."))changeMemberAccess("issue-code");});
+$("memberAccessEnable").addEventListener("click",()=>{const selected=memberAdminSelected();if(selected&&confirm((selected.enabled?"Disable":"Enable")+" access for "+memberName(selected.unitNumber)+"?"))changeMemberAccess("set-enabled",{enabled:!selected.enabled});});
+$("memberActivityAdminLoad").addEventListener("click",async()=>{
+ if(!memberAdminPin||memberAdminBusy)return;memberAdminSetBusy(true);const list=$("memberActivityAdminList");list.replaceChildren();
+ try{const data=await memberRequest({action:"list",pin:memberAdminPin});for(const item of (data.entries||[]).slice(0,100)){const row=document.createElement("div");row.className="activity-entry";const name=document.createElement("strong");name.textContent=memberName(item.unitNumber);const time=document.createElement("time");time.textContent=new Date(item.loggedAt).toLocaleString();row.append(name,time);list.append(row);}if(!list.children.length)list.textContent="No recent sign-ins.";}
+ catch(error){$("memberAccessMessage").textContent=error.message;}
+ finally{memberAdminSetBusy(false);memberAdminRender();}
+});
+
 function syncReportingMemberNumber(){
  const member=reportingMembers.find(item=>item.name===$("reporter").value);
  $("memberno").value=member?.unit||"";
@@ -990,7 +1141,7 @@ let editingActiveCallId=null;
 function activeCallPin(){return $("activeCallPin").value.trim();}
 async function loadActiveCalls(){
  const list=$("activeCallsList"),message=$("activeCallsMessage");list.replaceChildren();
- try{const response=await fetch(ACTIVE_CALLS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"list"})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load active calls.");
+ try{const response=await memberFetch(ACTIVE_CALLS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"list"})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load active calls.");
  if(!data.calls?.length){message.textContent="No active calls are currently listed.";return;}
  data.calls.forEach(call=>{const card=document.createElement("article");card.className="active-call-entry";const title=document.createElement("h3");title.textContent=call.type;const units=document.createElement("div");units.className="call-units";units.textContent="Units: "+call.units;card.append(title,units);if(call.notes){const notes=document.createElement("p");notes.textContent=call.notes;card.append(notes);}if(activeCallAdminUnlocked){const meta=document.createElement("div");meta.className="call-meta";const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="Edit";edit.addEventListener("click",()=>beginEditActiveCall(call));const del=document.createElement("button");del.type="button";del.className="btn secondary";del.textContent="Remove";del.addEventListener("click",()=>deleteActiveCall(call.id));meta.append(edit,del);card.append(meta);}list.append(card);});
  message.textContent=data.calls.length+" active call"+(data.calls.length===1?"":"s")+".";
@@ -1102,7 +1253,7 @@ document.addEventListener("touchend",()=>{
  pullRefreshStartY=0;pullRefreshDistance=0;
 },{passive:true});
 document.addEventListener("touchcancel",()=>{pullRefreshStartY=0;pullRefreshDistance=0;pullRefreshIndicator.classList.remove("visible");},{passive:true});
-async function refreshDashboard(){try{await Promise.all([loadUnitStatus(),loadCalendar(),loadRepairs()]);loadActiveCalls();const units=latestUnitStatuses||{};const apparatus=APPARATUS_UNITS.map(unit=>({unit,status:units[unit]?.status||"Available"}));const inService=apparatus.filter(item=>!["Out Of Service","Unavailable"].includes(item.status));const onCall=UNIT_NAMES.filter(unit=>(units[unit]?.status||"Available")==="On a Call");$("trucksCount").textContent=inService.length;$("callsCount").textContent=onCall.length;$("trucksDetails").innerHTML=inService.length?"<ul>"+inService.map(item=>"<li>"+item.unit+" — "+item.status+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No apparatus currently in service.</span>";$("callsDetails").innerHTML=onCall.length?"<ul>"+onCall.map(unit=>"<li>"+unit+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No units currently marked on a call.</span>";const upcoming=(calendarEvents||[]).filter(event=>event.date>=localCalendarDate()).sort((a,b)=>(a.date+(a.startTime||"23:59")).localeCompare(b.date+(b.startTime||"23:59")));$("eventsCount").textContent=upcoming.length;$("eventsSummary").textContent=upcoming.length?upcoming[0].title+" • "+calendarDate(upcoming[0].date):"No upcoming events scheduled";$("eventsDetails").innerHTML=upcoming.length?"<ul>"+upcoming.slice(0,5).map(event=>"<li>"+event.title+" — "+calendarDate(event.date)+" ("+event.type+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No upcoming events or training.</span>";const open=(repairRequests||[]).filter(item=>!["Completed","Declined"].includes(item.status));$("deficienciesCount").textContent=open.length;$("deficienciesDetails").innerHTML=open.length?"<ul>"+open.slice(0,8).map(item=>"<li>"+item.asset+(item.item?" — "+item.item:"")+" ("+item.status+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No outstanding repair requests.</span>";$("dashboardUpdated").textContent="Live operational information • updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}catch(error){$("dashboardUpdated").textContent="Some live dashboard information is temporarily unavailable.";}}
+async function refreshDashboard(){if(!memberSession())return;try{await Promise.all([loadUnitStatus(),loadCalendar(),loadRepairs()]);loadActiveCalls();const units=latestUnitStatuses||{};const apparatus=APPARATUS_UNITS.map(unit=>({unit,status:units[unit]?.status||"Available"}));const inService=apparatus.filter(item=>!["Out Of Service","Unavailable"].includes(item.status));const onCall=UNIT_NAMES.filter(unit=>(units[unit]?.status||"Available")==="On a Call");$("trucksCount").textContent=inService.length;$("callsCount").textContent=onCall.length;$("trucksDetails").innerHTML=inService.length?"<ul>"+inService.map(item=>"<li>"+item.unit+" — "+item.status+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No apparatus currently in service.</span>";$("callsDetails").innerHTML=onCall.length?"<ul>"+onCall.map(unit=>"<li>"+unit+"</li>").join("")+"</ul>":"<span class=\"dash-empty\">No units currently marked on a call.</span>";const upcoming=(calendarEvents||[]).filter(event=>event.date>=localCalendarDate()).sort((a,b)=>(a.date+(a.startTime||"23:59")).localeCompare(b.date+(b.startTime||"23:59")));$("eventsCount").textContent=upcoming.length;$("eventsSummary").textContent=upcoming.length?upcoming[0].title+" • "+calendarDate(upcoming[0].date):"No upcoming events scheduled";$("eventsDetails").innerHTML=upcoming.length?"<ul>"+upcoming.slice(0,5).map(event=>"<li>"+event.title+" — "+calendarDate(event.date)+" ("+event.type+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No upcoming events or training.</span>";const open=(repairRequests||[]).filter(item=>!["Completed","Declined"].includes(item.status));$("deficienciesCount").textContent=open.length;$("deficienciesDetails").innerHTML=open.length?"<ul>"+open.slice(0,8).map(item=>"<li>"+item.asset+(item.item?" — "+item.item:"")+" ("+item.status+")</li>").join("")+"</ul>":"<span class=\"dash-empty\">No outstanding repair requests.</span>";$("dashboardUpdated").textContent="Live operational information • updated "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}catch(error){$("dashboardUpdated").textContent="Some live dashboard information is temporarily unavailable.";}}
 const POLICY_API="https://pvwc-unit-status-live.onrender.com/api/policies";
 let policyAccessToken="",sopPdfUrl="",sopGeneration=0;
 function renderUpdatesLock(){
@@ -1251,7 +1402,7 @@ function renderUniformOrders(orders){
 }
 async function loadUniformOrders(){const response=await fetch(UNIFORM_ORDERS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"list",pin:uniformOrdersPin}),cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load uniform orders.");renderUniformOrders(data.orders);}
 async function unlockUniformOrders(){const pin=$("uniformOrdersPin").value.trim();if(!pin){$("uniformOrdersAccessMessage").textContent="Enter the department password.";return;}const button=$("unlockUniformOrdersBtn");button.disabled=true;button.textContent="Verifying…";try{uniformOrdersPin=pin;await loadUniformOrders();$("uniformOrdersLocked").classList.add("hidden");$("uniformOrdersUnlocked").classList.remove("hidden");$("uniformOrdersAccessMessage").textContent="";}catch(error){uniformOrdersPin="";$("uniformOrdersAccessMessage").textContent=error.message;$("uniformOrdersPin").select();}finally{button.disabled=false;button.textContent="View Submitted Orders";}}
-async function submitUniformOrder(event){event.preventDefault();const form=$("uniformOrderForm");if(!form.reportValidity())return;const selected=[...document.querySelectorAll(".uniform-item-check:checked")];if(!selected.length){$("uniformOrderMessage").textContent="Select at least one uniform item.";return;}const items=selected.map(check=>{const i=check.dataset.index;return{name:check.value,size:$("uniformSize"+i).value.trim(),quantity:Number($("uniformQty"+i).value)};});if(items.some(item=>!item.size||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>20)){$("uniformOrderMessage").textContent="Enter a size and valid quantity for every selected item.";return;}const button=$("submitUniformOrderBtn");button.disabled=true;button.textContent="Submitting…";try{const response=await fetch(UNIFORM_ORDERS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",member:$("uniformMemberName").value.trim(),unitNumber:$("uniformUnitNumber").value.trim(),items})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to submit uniform order.");form.reset();document.querySelectorAll(".uniform-item-size,.uniform-item-qty").forEach(input=>input.disabled=true);$("uniformOrderMessage").textContent="Uniform order submitted successfully. Department leadership can review it and provide pricing.";}catch(error){$("uniformOrderMessage").textContent=error.message;}finally{button.disabled=false;button.textContent="Submit Uniform Order";}}
+async function submitUniformOrder(event){event.preventDefault();const form=$("uniformOrderForm");if(!form.reportValidity())return;const selected=[...document.querySelectorAll(".uniform-item-check:checked")];if(!selected.length){$("uniformOrderMessage").textContent="Select at least one uniform item.";return;}const items=selected.map(check=>{const i=check.dataset.index;return{name:check.value,size:$("uniformSize"+i).value.trim(),quantity:Number($("uniformQty"+i).value)};});if(items.some(item=>!item.size||!Number.isInteger(item.quantity)||item.quantity<1||item.quantity>20)){$("uniformOrderMessage").textContent="Enter a size and valid quantity for every selected item.";return;}const button=$("submitUniformOrderBtn");button.disabled=true;button.textContent="Submitting…";try{const response=await memberFetch(UNIFORM_ORDERS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",member:$("uniformMemberName").value.trim(),unitNumber:$("uniformUnitNumber").value.trim(),items})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to submit uniform order.");form.reset();document.querySelectorAll(".uniform-item-size,.uniform-item-qty").forEach(input=>input.disabled=true);$("uniformOrderMessage").textContent="Uniform order submitted successfully. Department leadership can review it and provide pricing.";}catch(error){$("uniformOrderMessage").textContent=error.message;}finally{button.disabled=false;button.textContent="Submit Uniform Order";}}
 document.querySelectorAll(".uniform-item-check").forEach(check=>check.addEventListener("change",()=>{const i=check.dataset.index;$("uniformSize"+i).disabled=!check.checked;$("uniformQty"+i).disabled=!check.checked;$("uniformSize"+i).required=check.checked;}));
 $("uniformOrderForm").addEventListener("submit",submitUniformOrder);
 $("uniformOrderForm").addEventListener("reset",()=>setTimeout(()=>{document.querySelectorAll(".uniform-item-size,.uniform-item-qty").forEach(input=>{input.disabled=true;input.required=false;});},0));
@@ -1298,7 +1449,8 @@ function renderUnitStatus(units){
  reorderStatusCards();
 }
 async function loadUnitStatus(){
- try{const response=await fetch(STATUS_API,{cache:"no-store"});if(!response.ok)throw new Error("Status service unavailable");const data=await response.json();renderUnitStatus(data.units);$("statusMessage").textContent="Live status connected • refreshes automatically."; }
+ if(!memberSession())return;
+ try{const response=await memberFetch(STATUS_API,{cache:"no-store"});if(!response.ok)throw new Error("Status service unavailable");const data=await response.json();renderUnitStatus(data.units);$("statusMessage").textContent="Live status connected • refreshes automatically."; }
  catch(error){$("statusMessage").textContent="Unable to connect to the live status board. Please try again in a moment.";}
 }
 async function unlockUnitStatus(){
@@ -1365,8 +1517,9 @@ function renderCalendar(events){
  $("calendarPastWrap").classList.toggle("hidden",!past.length);
 }
 async function loadCalendar(){
+ if(!memberSession())return;
  $("calendarMessage").textContent="Loading department calendar…";
- try{const response=await fetch(CALENDAR_API,{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load calendar.");renderCalendar(data.events);$("calendarMessage").textContent="Calendar is up to date.";}
+ try{const response=await memberFetch(CALENDAR_API,{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to load calendar.");renderCalendar(data.events);$("calendarMessage").textContent="Calendar is up to date.";}
  catch(error){$("calendarMessage").textContent=error.message||"Unable to load department calendar.";}
 }
 async function unlockCalendar(){
@@ -1441,7 +1594,7 @@ async function deleteRepairRequest(id){
  try{const r=await fetch(REPAIRS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete",pin:repairPin,id})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to delete completed request.");renderRepairs(d.requests);$("repairsMessage").textContent="Completed repair request deleted.";}
  catch(e){$("repairsMessage").textContent=e.message;}
 }
-async function loadRepairs(){ $("repairsMessage").textContent="Loading repair requests…";try{const r=await fetch(REPAIRS_API,{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load requests.");renderRepairs(d.requests);$("repairsMessage").textContent="Repair request list is up to date.";}catch(e){$("repairsMessage").textContent=e.message;}}
+async function loadRepairs(){ if(!memberSession())return; $("repairsMessage").textContent="Loading repair requests…";try{const r=await memberFetch(REPAIRS_API,{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load requests.");renderRepairs(d.requests);$("repairsMessage").textContent="Repair request list is up to date.";}catch(e){$("repairsMessage").textContent=e.message;}}
 async function submitRepair(e){e.preventDefault();if(!$("repairForm").reportValidity())return;const btn=$("submitRepairBtn");btn.disabled=true;btn.textContent="Submitting…";
  const pin=prompt("Enter the department passcode to submit this repair request:");if(!pin){btn.disabled=false;btn.textContent="Submit Repair Request";return;}const payload={action:"create",pin,member:$("repairMember").value.trim(),asset:$("repairAsset").value,item:$("repairItem").value.trim(),priority:$("repairPriority").value,reportedDate:$("repairReported").value,issue:$("repairIssue").value.trim(),parts:$("repairParts").value.trim(),unavailable:$("repairUnavailable").checked};
  try{const r=await fetch(REPAIRS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to submit request.");$("repairForm").reset();$("repairReported").value=localCalendarDate();renderRepairs(d.requests);$("repairsMessage").textContent="Repair request submitted successfully.";}

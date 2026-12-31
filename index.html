@@ -264,6 +264,13 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 .score-guide summary{min-height:36px;cursor:pointer;padding:8px 10px;color:var(--green);font-size:13px;font-weight:750;touch-action:manipulation}
 .score-guide-content{padding:0 10px 10px;font-size:12px;line-height:1.5}.score-guide-content p{margin:7px 0}.score-guide-content a{color:var(--green);font-weight:700}
 @media print{.clinical-score-guide{display:none!important}}
+/* Quick destination selections; the text field remains the report value. */
+.destination-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:7px}
+.destination-choices button{min-height:44px;border:1px solid #cadbce;border-radius:8px;padding:7px 8px;background:#edf5ef;color:var(--green);font:inherit;font-size:13px;font-weight:750;line-height:1.25;cursor:pointer;touch-action:manipulation}
+.destination-choices button[aria-pressed="true"]{background:var(--green);color:white;border-color:var(--green)}
+.destination-choices button:focus-visible{outline:2px solid var(--green2);outline-offset:2px}
+@media(max-width:620px){.destination-choices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{.destination-choices{display:none!important}}
 /* Temporary patient-only handoff preview and print sheet. */
 #patientdob::placeholder{color:#a0a5a2;opacity:1}
 #patientHandoffNameError{color:var(--red);font-size:13px;margin:4px 0 0}
@@ -564,7 +571,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <div class="field full"><label for="assessment">Assessment / findings</label><textarea id="assessment"></textarea></div>
 <div class="field full"><label for="treatment">Treatment / care provided</label><textarea id="treatment"></textarea></div>
 <div class="field"><label for="disposition">Patient disposition</label><select id="disposition"><option value="">Select</option><option>Transported by EMS</option><option>Refusal</option><option>Released to other agency</option><option>Not transported</option><option>Other</option></select></div>
-<div class="field"><label for="destination">Destination / receiving agency</label><input id="destination"></div>
+<div class="field full"><label for="destination">Destination / receiving agency</label><input id="destination" autocomplete="off" placeholder="Type or select a destination"><div id="destinationChoices" class="destination-choices" role="group" aria-label="Quick destination selections"><button type="button" data-destination="Ozark’s Healthcare WP" aria-pressed="false">Ozark’s Healthcare WP</button><button type="button" data-destination="Mercy St. Francis MV" aria-pressed="false">Mercy St. Francis MV</button><button type="button" data-destination="Cox South SF" aria-pressed="false">Cox South SF</button><button type="button" data-destination="Mercy SF" aria-pressed="false">Mercy SF</button><button type="button" data-destination="Baxter Health MH" aria-pressed="false">Baxter Health MH</button><button type="button" data-destination-other aria-pressed="false">Other</button></div></div>
 <div class="field full"><button type="button" class="btn primary" id="patientHandoffOpen">🚑 EMS Patient Handoff</button></div>
 </div></section>
 <section class="panel hidden" id="generalSection">
@@ -1861,6 +1868,26 @@ async function buildPdf(formEl){
  table+="trailer\n<< /Size "+(objects.length+1)+" /Root "+catalog+" 0 R >>\nstartxref\n"+xref+"\n%%EOF";
  chunks.push(enc.encode(table));return new Blob(chunks,{type:"application/pdf"});
 }
+
+const destinationInput=$("destination"),destinationChoices=[...$("destinationChoices").querySelectorAll("button")];
+function syncDestinationChoices(){
+ const value=destinationInput.value.trim(),matched=destinationChoices.some(button=>button.dataset.destination===value);
+ for(const button of destinationChoices){
+  const selected=button.hasAttribute("data-destination-other")?!!value&&!matched:button.dataset.destination===value;
+  button.setAttribute("aria-pressed",String(selected));
+ }
+}
+for(const button of destinationChoices)button.addEventListener("click",()=>{
+ if(button.hasAttribute("data-destination-other")){
+  if(destinationChoices.some(choice=>choice.dataset.destination===destinationInput.value.trim()))destinationInput.value="";
+  destinationInput.focus();
+ }else destinationInput.value=button.dataset.destination;
+ destinationInput.dispatchEvent(new Event("input",{bubbles:true}));
+});
+destinationInput.addEventListener("input",syncDestinationChoices);
+$("reportForm").addEventListener("reset",()=>syncDestinationChoicesAfterReset());
+function syncDestinationChoicesAfterReset(){queueMicrotask(syncDestinationChoices);}
+syncDestinationChoices();
 
 const handoffLayout=[
  {title:"Patient",ids:["patient","patientdob","patientage"]},

@@ -265,6 +265,9 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 .score-guide-content{padding:0 10px 10px;font-size:12px;line-height:1.5}.score-guide-content p{margin:7px 0}.score-guide-content a{color:var(--green);font-weight:700}
 @media print{.clinical-score-guide{display:none!important}}
 /* Temporary patient-only handoff preview and print sheet. */
+#patientdob::placeholder{color:#a0a5a2;opacity:1}
+#patientHandoffNameError{color:var(--red);font-size:13px;margin:4px 0 0}
+@media print{#patientHandoffNameError{display:none!important}}
 #patientHandoffOpen{width:100%;min-height:49px;font-size:16px;font-weight:850;margin-top:2px;touch-action:manipulation}
 .patient-handoff-dialog{width:min(calc(100% - 20px),760px);max-height:calc(100% - 20px);padding:0;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--ink);overflow:auto;overscroll-behavior:contain;box-shadow:0 14px 48px #0004}
 .patient-handoff-dialog::backdrop{background:#16291dbd}
@@ -544,8 +547,8 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 </div></section>
 <section class="panel hidden" id="medicalSection">
 <h2><span aria-hidden="true">🚑</span> Patient / medical information</h2><div class="grid">
-<div class="field"><label for="patient">Patient name or identifier</label><input id="patient" autocomplete="off"></div>
-<div class="field"><label for="patientdob">Date of birth (MM/DD/YYYY)</label><input id="patientdob" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY"></div>
+<div class="field"><label for="patient">Patient name or identifier</label><input id="patient" autocomplete="off" aria-describedby="patientHandoffNameError"><small id="patientHandoffNameError" class="hidden" role="alert">Enter the patient name or identifier to create an EMS handoff.</small></div>
+<div class="field"><label for="patientdob">Date of birth</label><input id="patientdob" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY"></div>
 <div class="field"><label for="patientage">Age</label><input id="patientage" autocomplete="off" placeholder="Auto-calculated, or enter manually"></div>
 <div class="field"><label for="chief">Chief complaint</label><input id="chief"></div>
 <div class="field"><label for="onset">Onset / history</label><input id="onset"></div>
@@ -1896,8 +1899,18 @@ function clearPatientHandoff(){
  $("patientHandoffContent").replaceChildren();$("patientHandoffStatus").textContent="";
  document.body.classList.remove("handoff-print-only");
 }
+function clearHandoffNameError(){
+ $("patientHandoffNameError").classList.add("hidden");$("patient").removeAttribute("aria-invalid");
+}
+function requireHandoffPatientName(){
+ const name=$("patient");
+ if(name.value.trim()){clearHandoffNameError();return true;}
+ $("patientHandoffNameError").classList.remove("hidden");name.setAttribute("aria-invalid","true");name.focus();return false;
+}
+$("patient").addEventListener("input",clearHandoffNameError);
+$("reportForm").addEventListener("reset",clearHandoffNameError);
 $("patientHandoffOpen").addEventListener("click",()=>{
- if($("type").value!=="Patient / Medical Incident")return;
+ if($("type").value!=="Patient / Medical Incident"||!requireHandoffPatientName())return;
  renderPatientHandoff();$("patientHandoffStatus").textContent="";
  $("patientHandoffShare").classList.toggle("hidden",typeof navigator.share!=="function"||typeof navigator.canShare!=="function");
  $("patientHandoffDialog").showModal();

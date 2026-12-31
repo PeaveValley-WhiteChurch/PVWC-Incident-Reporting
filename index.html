@@ -173,6 +173,9 @@ main{max-width:1180px;margin:20px auto;padding:0 16px 28px}
 .active-call-form textarea{min-height:48px}
 @media(max-width:600px){.active-call-form{grid-template-columns:1fr}.active-call-form .field:nth-child(3){grid-column:auto}}
 .active-call-form .field:nth-child(3){grid-column:auto}.active-call-form button{width:100%}}
+#memberLoginOverlay{overflow-y:auto}
+#loginQuickDispatchOpen{width:100%;min-height:48px;margin-top:12px;background:#a12b2b;color:#fff;border:1px solid #872323;font-weight:850}
+#loginQuickDispatchOpen:hover{background:#872323}
 .quick-dispatch-open{position:absolute;left:12px;top:12px;z-index:5;background:#fff;color:#174b32;border:2px solid #cfe3d3;border-radius:9px;padding:9px 13px;font-weight:850;font-size:13px;box-shadow:0 2px 8px #0003}
 .quick-dispatch-overlay{position:fixed;inset:0;z-index:10000;background:#f3f7f4;overflow-y:auto;padding:16px}
 .quick-dispatch-screen{max-width:760px;margin:0 auto;padding:18px;background:#fff;border:2px solid #236642;border-top:7px solid #236642;border-radius:14px;box-shadow:0 8px 30px #173e2422}
@@ -254,11 +257,12 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
    <button class="btn primary" id="memberLoginBtn" type="submit" style="width:100%;margin-top:14px">Sign In</button>
    <div id="memberLoginError" role="alert"></div>
   </form>
+  <button type="button" id="loginQuickDispatchOpen" class="btn" aria-haspopup="dialog">⚡ Quick Dispatch</button>
  </div>
 </div>
 <header><button type="button" id="quickDispatchOpen" class="quick-dispatch-open">⚡ Quick Dispatch</button><button type="button" id="startTourBtn" class="tour-start">ⓘ App Tour</button><div class="brand-logo"><img src="logo.svg?v=17" alt="PVWCFD Report System"></div><h1>PVWC Fire Department</h1><p>Department Operations &amp; Reporting</p><div id="memberSession" class="hidden"></div></header>
 <main>
-<section id="quickDispatchOverlay" class="quick-dispatch-overlay hidden" aria-label="Quick dispatch">
+<section id="quickDispatchOverlay" class="quick-dispatch-overlay hidden" role="dialog" aria-modal="true" aria-label="Quick dispatch">
  <div class="quick-dispatch-screen">
   <div class="quick-dispatch-top"><div><span class="quick-dispatch-kicker">PVWCFD ADMIN</span><h2>Quick Dispatch</h2><p>Update the status board and active call information together.</p></div></div>
   <div id="quickDispatchLogin" class="quick-dispatch-login"><div class="field"><label for="quickDispatchPassword">Department admin passcode</label><input id="quickDispatchPassword" type="password" inputmode="numeric" autocomplete="off" maxlength="32" placeholder="Enter passcode"></div><button type="button" class="btn primary" id="quickDispatchUnlock">Unlock Quick Dispatch</button></div>
@@ -1212,12 +1216,28 @@ function initPolicySearch(){
 }
 renderPolicyLock();
 
-let quickDispatchPin="";
-function closeQuickDispatch(){quickDispatchPin="";$("quickDispatchPassword").value="";$("quickDispatchLogin").classList.remove("hidden");$("quickDispatchForm").classList.add("hidden");$("quickDispatchMessage").textContent="";$("quickDispatchOverlay").classList.add("hidden");}
-$("quickDispatchOpen").addEventListener("click",()=>{$("quickDispatchOverlay").classList.remove("hidden");});
+let quickDispatchPin="",quickDispatchReturnButton=null;
+function openQuickDispatch(button){
+ quickDispatchReturnButton=button;
+ $("quickDispatchClose").textContent=button.id==="loginQuickDispatchOpen"?"Back to Sign In":"Back to Dashboard";
+ $("quickDispatchOverlay").classList.remove("hidden");
+ $("memberLoginOverlay").inert=true;
+ $("quickDispatchPassword").focus();
+}
+function closeQuickDispatch(){
+ if($("quickDispatchUnlock").disabled||$("quickDispatchSubmit").disabled)return;
+ quickDispatchPin="";$("quickDispatchPassword").value="";$("quickDispatchType").value="";$("quickDispatchNotes").value="";
+ document.querySelectorAll("#quickDispatchForm input[type=checkbox]:checked").forEach(input=>input.checked=false);
+ $("quickDispatchLogin").classList.remove("hidden");$("quickDispatchForm").classList.add("hidden");$("quickDispatchMessage").textContent="";$("quickDispatchOverlay").classList.add("hidden");
+ $("memberLoginOverlay").inert=false;
+ quickDispatchReturnButton?.focus();quickDispatchReturnButton=null;
+}
+$("quickDispatchOpen").addEventListener("click",()=>openQuickDispatch($("quickDispatchOpen")));
+$("loginQuickDispatchOpen").addEventListener("click",()=>openQuickDispatch($("loginQuickDispatchOpen")));
+$("quickDispatchPassword").addEventListener("keydown",event=>{if(event.key==="Enter"&&!$("quickDispatchUnlock").disabled){event.preventDefault();$("quickDispatchUnlock").click();}});
 $("quickDispatchClose").addEventListener("click",closeQuickDispatch);
-$("quickDispatchUnlock").addEventListener("click",async()=>{const pin=$("quickDispatchPassword").value.trim(),button=$("quickDispatchUnlock");if(!pin){$("quickDispatchMessage").textContent="Enter the department passcode.";return;}button.disabled=true;try{const response=await fetch(STATUS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"verify",pin})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Incorrect passcode.");quickDispatchPin=pin;$("quickDispatchLogin").classList.add("hidden");$("quickDispatchForm").classList.remove("hidden");$("quickDispatchMessage").textContent="Admin access unlocked. Select the call details and responding units.";}catch(error){$("quickDispatchMessage").textContent=error.message;}finally{button.disabled=false;}});
-$("quickDispatchSubmit").addEventListener("click",async()=>{const type=$("quickDispatchType").value,units=Array.from(document.querySelectorAll("#quickDispatchForm input[type=checkbox]:checked")).map(input=>input.value),notes=$("quickDispatchNotes").value.trim(),button=$("quickDispatchSubmit");if(!quickDispatchPin){$("quickDispatchMessage").textContent="Unlock admin access first.";return;}if(!type||!units.length){$("quickDispatchMessage").textContent="Choose a call type and at least one responding unit.";return;}button.disabled=true;button.textContent="Updating Status Board…";try{const response=await fetch(STATUS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"dispatch",pin:quickDispatchPin,type,units,notes})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to dispatch units.");$("quickDispatchType").value="";$("quickDispatchNotes").value="";document.querySelectorAll("#quickDispatchForm input[type=checkbox]:checked").forEach(input=>input.checked=false);$("quickDispatchMessage").textContent="Call posted. Selected units are now marked On a Call.";await refreshDashboard();}catch(error){$("quickDispatchMessage").textContent=error.message;}finally{button.disabled=false;button.textContent="Dispatch Selected Units & Post Call";}});
+$("quickDispatchUnlock").addEventListener("click",async()=>{const pin=$("quickDispatchPassword").value.trim(),button=$("quickDispatchUnlock");if(!pin){$("quickDispatchMessage").textContent="Enter the department passcode.";return;}button.disabled=true;$("quickDispatchClose").disabled=true;try{const response=await fetch(STATUS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"verify",pin})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Incorrect passcode.");quickDispatchPin=pin;$("quickDispatchPassword").value="";$("quickDispatchLogin").classList.add("hidden");$("quickDispatchForm").classList.remove("hidden");$("quickDispatchMessage").textContent="Admin access unlocked. Select the call details and responding units.";$("quickDispatchType").focus();}catch(error){$("quickDispatchMessage").textContent=error.message;}finally{button.disabled=false;$("quickDispatchClose").disabled=false;}});
+$("quickDispatchSubmit").addEventListener("click",async()=>{const type=$("quickDispatchType").value,units=Array.from(document.querySelectorAll("#quickDispatchForm input[type=checkbox]:checked")).map(input=>input.value),notes=$("quickDispatchNotes").value.trim(),button=$("quickDispatchSubmit");if(!quickDispatchPin){$("quickDispatchMessage").textContent="Unlock admin access first.";return;}if(!type||!units.length){$("quickDispatchMessage").textContent="Choose a call type and at least one responding unit.";return;}button.disabled=true;$("quickDispatchClose").disabled=true;button.textContent="Updating Status Board…";try{const response=await fetch(STATUS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"dispatch",pin:quickDispatchPin,type,units,notes})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Unable to dispatch units.");$("quickDispatchType").value="";$("quickDispatchNotes").value="";document.querySelectorAll("#quickDispatchForm input[type=checkbox]:checked").forEach(input=>input.checked=false);$("quickDispatchMessage").textContent="Call posted. Selected units are now marked On a Call.";await refreshDashboard();}catch(error){$("quickDispatchMessage").textContent=error.message;}finally{button.disabled=false;$("quickDispatchClose").disabled=false;button.textContent="Dispatch Selected Units & Post Call";}});
 const STATUS_API="https://pvwc-unit-status-live.onrender.com/api/status";
 const CALENDAR_API="https://pvwc-unit-status-live.onrender.com/api/calendar";
 const REPAIRS_API="https://pvwc-unit-status-live.onrender.com/api/repairs";

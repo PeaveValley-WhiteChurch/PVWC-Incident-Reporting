@@ -517,7 +517,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <h2><span aria-hidden="true">🚑</span> Patient / medical information</h2><div class="grid">
 <div class="field"><label for="patient">Patient name or identifier</label><input id="patient" autocomplete="off"></div>
 <div class="field"><label for="patientdob">Date of birth (MM/DD/YYYY)</label><input id="patientdob" type="text" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="MM/DD/YYYY"></div>
-<div class="field"><label for="patientage">Age (if known)</label><input id="patientage" autocomplete="off" placeholder="Example: 72 years or 8 months"></div>
+<div class="field"><label for="patientage">Age (if known)</label><input id="patientage" autocomplete="off" placeholder="Auto-calculated, or enter manually"></div>
 <div class="field"><label for="chief">Chief complaint</label><input id="chief"></div>
 <div class="field"><label for="onset">Onset / history</label><input id="onset"></div>
 <div class="field"><label for="bp">Blood pressure</label><input id="bp" placeholder="mmHg"></div>
@@ -1694,7 +1694,42 @@ function formatPatientDob(input){
  let pos=0,count=0;while(pos<formatted.length&&count<digitsBeforeCaret){if(/[0-9]/.test(formatted[pos]))count++;pos++;}
  input.setSelectionRange(pos,pos);
 }
-$("patientdob").addEventListener("input",event=>formatPatientDob(event.target));
+
+let lastAutoPatientAge=null;
+function parseAgeDate(year,month,day){
+ if(!Number.isInteger(year)||year<1||year>9999||month<1||month>12||day<1||day>31)return null;
+ const date=new Date(0);date.setUTCHours(0,0,0,0);date.setUTCFullYear(year,month-1,day);
+ if(date.getUTCFullYear()!==year||date.getUTCMonth()!==month-1||date.getUTCDate()!==day)return null;
+ return {year,month,day,time:date.getTime()};
+}
+function calculatePatientAge(dob,incidentDate){
+ const birth=String(dob).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+ if(!birth)return "";
+ const born=parseAgeDate(Number(birth[3]),Number(birth[1]),Number(birth[2]));
+ const incident=String(incidentDate).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ const now=new Date();
+ const at=incident?parseAgeDate(Number(incident[1]),Number(incident[2]),Number(incident[3])):parseAgeDate(now.getFullYear(),now.getMonth()+1,now.getDate());
+ if(!born||!at||born.time>at.time)return "";
+ const earlier=at.month<born.month||(at.month===born.month&&at.day<born.day);
+ const years=at.year-born.year-(earlier?1:0);
+ if(years>=1)return years+(years===1?" year":" years");
+ const months=(at.year-born.year)*12+at.month-born.month-(at.day<born.day?1:0);
+ if(months>=1)return months+(months===1?" month":" months");
+ const days=Math.round((at.time-born.time)/86400000);
+ return days+(days===1?" day":" days");
+}
+function updatePatientAge(){
+ const age=$("patientage"),calculated=calculatePatientAge($("patientdob").value,$("date").value);
+ if(calculated){age.value=calculated;lastAutoPatientAge=calculated;}
+ else if(lastAutoPatientAge!==null){if(age.value===lastAutoPatientAge)age.value="";lastAutoPatientAge=null;}
+}
+function onPatientDobInput(event){formatPatientDob(event.target);updatePatientAge();}
+$("patientdob").addEventListener("input",onPatientDobInput);
+$("patientdob").addEventListener("change",onPatientDobInput);
+$("date").addEventListener("input",updatePatientAge);
+$("date").addEventListener("change",updatePatientAge);
+$("patientage").addEventListener("input",()=>{lastAutoPatientAge=null;});
+
 
 $("type").addEventListener("change",()=>{
  updateType();
@@ -2007,7 +2042,7 @@ function renderReportDrafts(){
  }catch(error){$("reportDraftCount").textContent="";draftMessage("Saved drafts are unavailable. Sign in and make sure device storage is enabled.");}
 }
 function resetReportEditor(){
- $("reportForm").reset();expandAllReportSections();syncReportingMemberNumber();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);
+ $("reportForm").reset();lastAutoPatientAge=null;expandAllReportSections();syncReportingMemberNumber();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);
  $("photoList").replaceChildren();photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];$("pdfStatus").textContent="";openReportDraftId=null;openReportDraftUpdated=null;updateType();
 }
 function reportHasData(){

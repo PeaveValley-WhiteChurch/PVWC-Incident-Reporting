@@ -238,6 +238,8 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 .manual-viewer-status{text-align:center;padding:8px;margin:0;color:var(--muted);font-size:13px;flex:none}
 @media print{.manual-viewer{display:none!important}}
 /* Thumb-friendly PVWC PIN entry; native keyboard remains available. */
+#memberLoginOverlay .brand-logo{width:118px;height:auto;margin:0 auto 6px}#memberLoginOverlay .brand-logo img{width:118px!important;height:auto!important;margin:0 auto!important}#memberLoginOverlay .login-card{padding:18px 22px}#memberLoginOverlay h2{font-size:clamp(19px,5vw,24px);margin:0 0 4px}#memberLoginOverlay p{margin:5px 0 8px}#loginQuickDispatchOpen{margin:4px 0 13px;min-height:44px}
+@media(max-width:420px){#memberLoginOverlay{padding:10px}#memberLoginOverlay .login-card{padding:16px}.pin-pad-grid{gap:6px}}
 .pin-pad{width:min(100%,254px);margin:10px auto 5px;text-align:center}
 .pin-pad-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;justify-items:center;align-items:center;margin:0 auto}
 .pin-pad .pin-key{appearance:none;width:clamp(45px,14vw,58px);height:clamp(45px,14vw,58px);min-height:0;max-width:none;aspect-ratio:1;border-radius:50%;border:1px solid #bfd4c5;background:#edf5ef;color:#174b32;font-size:23px;font-weight:650;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 5px #174b3212}
@@ -263,6 +265,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <div class="brand-logo"><img src="logo.svg?v=17" alt="PVWCFD Report System" style="width:76px;height:auto;display:block;margin:0 auto 12px"></div>
   <h2>Department Member Sign-In</h2>
   <p>Select your assigned unit number and enter your personal PIN.</p>
+  <button type="button" id="loginQuickDispatchOpen" class="btn" aria-haspopup="dialog">⚡ Quick Dispatch</button>
   <form id="memberLoginForm">
    <label for="memberUnitLogin">Unit number</label>
    <select id="memberUnitLogin" required>
@@ -292,7 +295,6 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
    <div id="memberLoginError" role="alert"></div>
   </form>
   <button type="button" id="memberEnrollToggle" class="member-login-link">Set up PIN with enrollment code</button>
-  <button type="button" id="loginQuickDispatchOpen" class="btn" aria-haspopup="dialog">⚡ Quick Dispatch</button>
   <button type="button" id="loginMemberAccessOpen" class="member-login-link" aria-haspopup="dialog">Member Access Management (Admin)</button>
  </div>
 </div>

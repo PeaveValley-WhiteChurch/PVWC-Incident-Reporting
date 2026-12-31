@@ -1128,9 +1128,15 @@ function updateInternalCategory(){
  const type=$("type").value;
  $("ownerSection").classList.toggle("hidden",internal?!(allowsOwner&&$("internalThirdParty").value==="Yes"):!sections[type]||type==="Patient / Medical Incident");
 }
+function positionPatientSection(patientFirst){
+ const form=$("reportForm"),medical=$("medicalSection");
+ const before=patientFirst?$("type").closest("section.panel"):$("generalSection");
+ if(before&&medical.nextElementSibling!==before)form.insertBefore(medical,before);
+}
 function updateType(){
  const type=$("type").value;Object.values(sections).forEach(id=>$(id).classList.add("hidden"));
  const id=sections[type];if(id)$(id).classList.remove("hidden");
+ positionPatientSection(type==="Patient / Medical Incident");
  const internal=type==="Internal Department Incident";
  $("internalCategory").required=internal;
  document.querySelectorAll("#reportForm .response-time,#reportForm .external-response-field").forEach(field=>field.classList.toggle("hidden",internal));
@@ -1658,7 +1664,7 @@ function initReportSections(){
  form.querySelectorAll(":scope > section.panel").forEach((panel,index)=>{
   const heading=panel.querySelector(":scope > h2");
   if(!heading||panel.classList.contains("report-collapsible"))return;
-  panel.classList.add("report-collapsible");
+  panel.classList.add("report-collapsible");panel.dataset.reportOrder=String(index);
   const body=document.createElement("div");body.className="report-section-body";body.id="report-section-body-"+index;
   while(heading.nextSibling)body.append(heading.nextSibling);
   const toggle=document.createElement("button");toggle.type="button";toggle.className="report-section-toggle";
@@ -1690,13 +1696,19 @@ function formatPatientDob(input){
 }
 $("patientdob").addEventListener("input",event=>formatPatientDob(event.target));
 
-$("type").addEventListener("change",updateType);
+$("type").addEventListener("change",()=>{
+ updateType();
+ if($("type").value==="Patient / Medical Incident"){
+  setReportSectionExpanded($("medicalSection"),true);
+  requestAnimationFrame(()=>{if($("type").value==="Patient / Medical Incident")$("medicalSection").scrollIntoView({behavior:"auto",block:"start"});});
+ }
+});
 $("internalCategory").addEventListener("change",updateInternalCategory);
 $("internalThirdParty").addEventListener("change",updateInternalCategory);
 let photoUrls=[];
 const printTextareas=[];
-window.addEventListener("beforeprint",()=>{document.querySelectorAll("#reportForm textarea,#truckForm textarea").forEach(el=>{const out=document.createElement("div");out.className="print-value";out.textContent=el.value||" ";el.insertAdjacentElement("afterend",out);printTextareas.push(out)})});
-window.addEventListener("afterprint",()=>{printTextareas.splice(0).forEach(el=>el.remove())});
+window.addEventListener("beforeprint",()=>{positionPatientSection(false);document.querySelectorAll("#reportForm textarea,#truckForm textarea").forEach(el=>{const out=document.createElement("div");out.className="print-value";out.textContent=el.value||" ";el.insertAdjacentElement("afterend",out);printTextareas.push(out)})});
+window.addEventListener("afterprint",()=>{printTextareas.splice(0).forEach(el=>el.remove());positionPatientSection($("type").value==="Patient / Medical Incident");});
 $("attachments").addEventListener("change",e=>{photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];$("photoList").replaceChildren();Array.from(e.target.files||[]).forEach(file=>{if(!file.type.startsWith("image/"))return;const url=URL.createObjectURL(file);photoUrls.push(url);const img=document.createElement("img");img.src=url;img.alt="Attached incident photo";$("photoList").append(img)})});
 function pdfEscape(value){
  const symbols={" ":" ","•":"-","·":"-","°":" degrees","×":" x ","÷":" / ","±":"+/-","←":" <- ","→":" -> ","↑":" up ","↓":" down ","✓":"[yes]","✔":"[yes]","✗":"[no]","✘":"[no]","…":"...","‘":"'","’":"'","“":'"',"”":'"',"–":"-","—":"-","‑":"-","­":"-"};
@@ -1706,9 +1718,14 @@ function pdfEscape(value){
  text=text.replace(/[^\x20-\x7E]/g,"");
  return text.replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
 }
+function reportPanelsForExport(formEl){
+ const panels=Array.from(formEl.querySelectorAll(".panel"));
+ if(formEl===$("reportForm"))panels.sort((a,b)=>Number(a.dataset.reportOrder)-Number(b.dataset.reportOrder));
+ return panels;
+}
 async function buildPdf(formEl){
  const rows=[];
- formEl.querySelectorAll(".panel").forEach(panel=>{
+ reportPanelsForExport(formEl).forEach(panel=>{
   if(panel.classList.contains("hidden"))return;
   const headingEl=panel.querySelector("h2");const headingClone=headingEl?.cloneNode(true);headingClone?.querySelectorAll('[aria-hidden="true"]').forEach(icon=>icon.remove());const heading=headingClone?.textContent?.trim();if(heading)rows.push({text:heading,kind:"heading"});
   panel.querySelectorAll(".field").forEach(field=>{

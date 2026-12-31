@@ -264,6 +264,13 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 .score-guide summary{min-height:36px;cursor:pointer;padding:8px 10px;color:var(--green);font-size:13px;font-weight:750;touch-action:manipulation}
 .score-guide-content{padding:0 10px 10px;font-size:12px;line-height:1.5}.score-guide-content p{margin:7px 0}.score-guide-content a{color:var(--green);font-weight:700}
 @media print{.clinical-score-guide{display:none!important}}
+/* Multi-vehicle owner editing and grouped print output. */
+.mva-owner-tools{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px;border:1px solid var(--line);background:#edf5ef;border-radius:10px}
+.mva-owner-tools button{grid-column:1/-1}
+.mva-owner-print{display:none}
+@media print{#reportForm.mva-report #ownerSection .grid{display:none!important}#reportForm.mva-report #ownerSection .mva-owner-print{display:block!important}.mva-owner-print article{break-inside:avoid;margin-bottom:10px}.mva-owner-print h3{margin:5px 0;font-size:12pt}.mva-owner-print p{margin:2px 0;white-space:pre-wrap}}
+.handoff-patient-start{border-top:3px solid var(--green);padding-top:10px;margin-top:18px}
+@media print{.handoff-patient-start:not(:first-child){break-before:page}}
 /* Linked MVA patient editor. */
 .mva-patient-tools{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;background:#edf5ef;border:1px solid var(--line);padding:10px;border-radius:10px}
 .mva-patient-tools .mva-patient-picker{flex:1 1 160px;min-width:0}
@@ -566,7 +573,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <section class="panel hidden" id="mvaSection">
 <h2><span aria-hidden="true">🚗</span> Motor vehicle accident details</h2><div class="grid">
 <div class="field full"><label for="mvaPatientMode">Patient involvement *</label><select id="mvaPatientMode"><option value="">Select patient involvement</option><option>Without patients</option><option>With one patient</option><option>With multiple patients</option></select></div>
-<div class="field hidden" id="mvaPatientTotalField"><label for="mvaPatientTotal">Number of patients</label><input id="mvaPatientTotal" readonly></div>
+<div class="field hidden" id="mvaPatientTotalField"><label for="mvaPatientTotal">Number of patients</label><input id="mvaPatientTotal" type="number" min="1" max="100" step="1" inputmode="numeric" value="" aria-describedby="mvaPatientCountHint"><small class="help" id="mvaPatientCountHint">Enter a count, then tap outside this box to apply.</small></div>
 <div class="field"><label for="vehicles">Number / type of vehicles</label><input id="vehicles"></div>
 <div class="field"><label for="hazards">Road / scene hazards</label><input id="hazards"></div>
 <div class="field"><label for="mvaactions">Actions taken</label><textarea id="mvaactions"></textarea></div>
@@ -632,6 +639,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <section class="panel hidden" id="ownerSection">
 <h2><span aria-hidden="true">👤</span> Owner information</h2>
 <div class="grid">
+<div id="mvaOwnerTools" class="mva-owner-tools hidden"><div><label for="mvaOwnerCount">Number of vehicles</label><input id="mvaOwnerCount" type="number" min="1" max="100" step="1" inputmode="numeric" aria-describedby="mvaOwnerCountHint"><small class="help" id="mvaOwnerCountHint">Tap outside to apply.</small></div><div><label for="mvaOwnerSelect">Vehicle / owner</label><select id="mvaOwnerSelect"></select></div><button type="button" class="btn secondary" id="mvaAddOwner">+ Add vehicle</button></div>
 <div class="field"><label for="ownerName">Owner full name / business name</label><input id="ownerName"></div>
 <div class="field"><label for="ownerDob">Date of birth (if applicable)</label><input id="ownerDob" type="date"></div>
 <div class="field"><label for="ownerPhone">Phone number</label><input id="ownerPhone" type="tel"></div>
@@ -1178,6 +1186,8 @@ $("lockManualsBtn").addEventListener("click",lockOperationManuals);
 
 const mvaPatientFieldIds=["patient","patientdob","patientage","chief","onset","patientMedications","bp","pulse","resp","spo2","temp","glucose","gcs","patientAO","assessment","treatment","disposition","destination","mvaPatientNarrative"];
 let mvaPatients=[],activeMvaPatient=0,mvaMode="",previousReportType="";
+const mvaOwnerFieldIds=["ownerName","ownerDob","ownerPhone","ownerEmail","ownerAddress","ownerRelationship","ownerProperty","ownerInsuranceStatus","ownerInsurance","ownerPolicyNumber","ownerClaimNumber","ownerInsuranceContact"];
+let mvaOwners=[],activeMvaOwner=0;
 const sections={ "Fire Incident":"fireSection","Motor Vehicle Accident":"mvaSection","Patient / Medical Incident":"medicalSection","General Incident":"generalSection","Internal Department Incident":"internalSection"};
 $("date").value=new Date().toISOString().slice(0,10);
 $("reviewdate").value=new Date().toISOString().slice(0,10);
@@ -1220,7 +1230,7 @@ function updateType(){
  $("standardEmailRecipient").classList.toggle("hidden",internal);$("internalEmailRecipient").classList.toggle("hidden",!internal);
  $("standardReportContact").classList.toggle("hidden",internal);$("internalReportContact").classList.toggle("hidden",!internal);
  updateInternalCategory();
- syncMvaPatientUI();previousReportType=type;
+ syncMvaPatientUI();syncMvaOwnerUI();previousReportType=type;
 }
 function showForm(which){$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals"||which==="policies")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"});hidePinPad()}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
@@ -1814,8 +1824,8 @@ $("patientage").addEventListener("input",()=>{lastAutoPatientAge=null;});
 $("type").addEventListener("change",()=>{
  const newType=$("type").value;
  if(newType!==previousReportType&&(newType==="Motor Vehicle Accident"||previousReportType==="Motor Vehicle Accident")){
-  if(hasAnyMvaPatientData()&&!confirm("Changing report type will clear patient information. Export any needed patient reports first. Continue?")){$("type").value=previousReportType;return;}
-  clearMvaPatientState(true);$("mvaPatientMode").value="";
+  if((hasAnyMvaPatientData()||hasAnyMvaOwnerData())&&!confirm("Changing report type will clear patient and vehicle owner information. Export any needed reports first. Continue?")){$("type").value=previousReportType;return;}
+  clearMvaPatientState(true);clearMvaOwnerState(true);$("mvaPatientMode").value="";
  }
  updateType();
  if($("type").value==="Patient / Medical Incident"){
@@ -1850,6 +1860,10 @@ async function buildPdf(formEl,options={}){
   if(mva&&!linkedPatient&&panel.id==="medicalSection")return;
   if(linkedPatient&&panel.id!=="medicalSection"&&!panel.contains($("type"))&&!panel.contains($("reporter")))return;
   const headingEl=panel.querySelector("h2");const headingClone=headingEl?.cloneNode(true);headingClone?.querySelectorAll('[aria-hidden="true"]').forEach(icon=>icon.remove());const heading=headingClone?.textContent?.trim();if(heading)rows.push({text:heading,kind:"heading"});
+  if(mva&&!linkedPatient&&panel.id==="ownerSection"){
+   for(const group of collectMvaOwners()){rows.push({text:group.title,kind:"heading"});for(const row of group.rows)rows.push({text:row.label+": "+row.value,kind:"body"});}
+   rows.push({text:"",kind:"space"});return;
+  }
   panel.querySelectorAll(".field").forEach(field=>{
    if(field.classList.contains("hidden"))return;
    const control=field.querySelector("input:not([type=file]),select,textarea");if(!control)return;
@@ -1935,23 +1949,36 @@ function syncMvaPatientUI(){
  if(mva)$("medicalSection").classList.toggle("hidden",!has);
  for(const id of ["mvaPatientTools","mvaPatientNarrativeField","mvaPatientReportAction","mvaPatientTotalField"])$(id).classList.toggle("hidden",!has);
  $("mvaPatientTotal").value=has?String(mvaPatients.length):"";
+ $("mvaPatientTotal").readOnly=mvaMode!=="With multiple patients";$("mvaPatientTotal").min=mvaMode==="With multiple patients"?"2":"1";
+ $("mvaPatientCountHint").classList.toggle("hidden",mvaMode!=="With multiple patients");
+ $("patientHandoffOpen").textContent=has?"🚑 EMS Patient Handoff (All Patients)":"🚑 EMS Patient Handoff";
  $("mvaAddPatient").classList.toggle("hidden",mvaMode!=="With multiple patients");
  const select=$("mvaPatientSelect");select.replaceChildren();
  if(has){for(let i=0;i<mvaPatients.length;i++){const option=document.createElement("option");option.value=String(i);option.textContent="Patient "+(i+1)+" of "+mvaPatients.length;select.append(option);}select.value=String(activeMvaPatient);}
  if(!$("pdfBtn").disabled)$("pdfBtn").textContent=mva?"Download MVA PDF":"Download PDF";
 }
+function resizeMvaPatients(target,nextMode=mvaMode){
+ captureActiveMvaPatient();
+ if(mvaPatients.slice(target).some(patientRecordHasData)&&!confirm("This change will clear patient information for removed patients. Export their reports first. Continue?")){$("mvaPatientMode").value=mvaMode;syncMvaPatientUI();return false;}
+ mvaPatients=mvaPatients.slice(0,target);
+ while(mvaPatients.length<target)mvaPatients.push(emptyMvaPatient());
+ mvaMode=nextMode;loadMvaPatient(Math.min(activeMvaPatient,Math.max(0,target-1)));syncMvaPatientUI();
+ if(target)setReportSectionExpanded($("medicalSection"),true);
+ return true;
+}
 function changeMvaPatientMode(){
  if($("type").value!=="Motor Vehicle Accident")return;
  const next=$("mvaPatientMode").value;
- captureActiveMvaPatient();
  const target=next==="With one patient"?1:next==="With multiple patients"?Math.max(2,mvaPatients.length):0;
- if(mvaPatients.slice(target).some(patientRecordHasData)&&!confirm("This change will clear patient information for removed patients. Export their reports first. Continue?")){$("mvaPatientMode").value=mvaMode;return;}
- mvaPatients=mvaPatients.slice(0,target);
- while(mvaPatients.length<target)mvaPatients.push(emptyMvaPatient());
- mvaMode=next;loadMvaPatient(Math.min(activeMvaPatient,Math.max(0,target-1)));syncMvaPatientUI();
- if(target)setReportSectionExpanded($("medicalSection"),true);
+ resizeMvaPatients(target,next);
 }
 $("mvaPatientMode").addEventListener("change",changeMvaPatientMode);
+$("mvaPatientTotal").addEventListener("change",()=>{
+ if(!isLinkedMvaPatient()||mvaMode!=="With multiple patients")return;
+ const n=Number($("mvaPatientTotal").value);
+ if(!Number.isInteger(n)||n<2||n>100){alert("Enter a patient count from 2 to 100.");syncMvaPatientUI();return;}
+ resizeMvaPatients(n);
+});
 $("mvaPatientSelect").addEventListener("change",()=>{
  const index=Number($("mvaPatientSelect").value);
  if(!isLinkedMvaPatient()||!Number.isInteger(index)||index<0||index>=mvaPatients.length)return;
@@ -1959,6 +1986,7 @@ $("mvaPatientSelect").addEventListener("change",()=>{
 });
 $("mvaAddPatient").addEventListener("click",()=>{
  if(!isLinkedMvaPatient()||mvaMode!=="With multiple patients")return;
+ if(mvaPatients.length>=100){alert("Maximum 100 patients in one report.");return;}
  captureActiveMvaPatient();mvaPatients.push(emptyMvaPatient());loadMvaPatient(mvaPatients.length-1);syncMvaPatientUI();$("patient").focus();
 });
 $("mvaPatientReportBtn").addEventListener("click",async()=>{
@@ -1971,6 +1999,54 @@ $("mvaPatientReportBtn").addEventListener("click",async()=>{
  try{const blob=await buildPdf($("reportForm"),{mvaPatient:true,patientNumber});const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="PVWC-MVA-"+safe+"-Patient-"+patientNumber+".pdf";link.style.display="none";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);status.textContent="Patient "+patientNumber+" PDF prepared. Share only with authorized personnel.";}
  catch{status.textContent="Unable to prepare patient report. Try again.";}finally{btn.disabled=false;}
 });
+
+function captureCurrentMvaOwner(){return Object.fromEntries(mvaOwnerFieldIds.map(id=>[id,$(id).value]));}
+function ownerRecordHasData(record){return !!record&&Object.values(record).some(value=>String(value).trim());}
+function hasAnyMvaOwnerData(){return ownerRecordHasData(captureCurrentMvaOwner())||mvaOwners.some(ownerRecordHasData);}
+function captureActiveMvaOwner(){if(mvaOwners.length)mvaOwners[activeMvaOwner]=captureCurrentMvaOwner();}
+function loadMvaOwner(index){activeMvaOwner=index;const record=mvaOwners[index]||{};for(const id of mvaOwnerFieldIds)$(id).value=record[id]||"";}
+function clearMvaOwnerState(clearFields=false){mvaOwners=[];activeMvaOwner=0;if(clearFields)loadMvaOwner(0);}
+function syncMvaOwnerUI(){
+ const mva=$("type").value==="Motor Vehicle Accident";
+ $("mvaOwnerTools").classList.toggle("hidden",!mva);
+ if(mva&&!mvaOwners.length)mvaOwners=[captureCurrentMvaOwner()];
+ $("mvaOwnerCount").value=mva?String(mvaOwners.length):"";
+ const select=$("mvaOwnerSelect");select.replaceChildren();
+ if(mva){for(let i=0;i<mvaOwners.length;i++){const option=document.createElement("option");option.value=String(i);option.textContent="Vehicle "+(i+1)+" of "+mvaOwners.length;select.append(option);}select.value=String(activeMvaOwner);}
+}
+function resizeMvaOwners(n){
+ captureActiveMvaOwner();
+ if(mvaOwners.slice(n).some(ownerRecordHasData)&&!confirm("This will clear owner information for removed vehicles. Continue?")){syncMvaOwnerUI();return false;}
+ mvaOwners=mvaOwners.slice(0,n);while(mvaOwners.length<n)mvaOwners.push({});
+ loadMvaOwner(Math.min(activeMvaOwner,n-1));syncMvaOwnerUI();return true;
+}
+$("mvaOwnerCount").addEventListener("change",()=>{
+ if($("type").value!=="Motor Vehicle Accident")return;
+ const n=Number($("mvaOwnerCount").value);if(!Number.isInteger(n)||n<1||n>100){alert("Enter a vehicle count from 1 to 100.");syncMvaOwnerUI();return;}resizeMvaOwners(n);
+});
+for(const id of ["mvaPatientTotal","mvaOwnerCount"])$(id).addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();event.target.blur();}});
+$("mvaOwnerSelect").addEventListener("change",()=>{
+ const i=Number($("mvaOwnerSelect").value);if($("type").value!=="Motor Vehicle Accident"||!Number.isInteger(i)||i<0||i>=mvaOwners.length)return;
+ captureActiveMvaOwner();loadMvaOwner(i);syncMvaOwnerUI();
+});
+$("mvaAddOwner").addEventListener("click",()=>{
+ if($("type").value!=="Motor Vehicle Accident")return;
+ if(mvaOwners.length>=100){alert("Maximum 100 vehicles in one report.");return;}
+ captureActiveMvaOwner();mvaOwners.push({});loadMvaOwner(mvaOwners.length-1);syncMvaOwnerUI();$("ownerName").focus();
+});
+function collectMvaOwners(){
+ captureActiveMvaOwner();
+ return mvaOwners.map((owner,index)=>({title:"Vehicle "+(index+1)+" - owner information",rows:mvaOwnerFieldIds.map(id=>({label:$(id).labels?.[0]?.textContent?.trim()||id,value:String(owner[id]||"").trim()})).filter(row=>row.value)}));
+}
+function prepareMvaOwnerPrint(){
+ $("ownerSection").querySelector(".mva-owner-print")?.remove();
+ if($("type").value!=="Motor Vehicle Accident"||document.body.classList.contains("handoff-print-only"))return;
+ const container=document.createElement("div");container.className="mva-owner-print";
+ for(const group of collectMvaOwners()){const article=document.createElement("article"),heading=document.createElement("h3");heading.textContent=group.title;article.append(heading);for(const row of group.rows){const p=document.createElement("p");p.textContent=row.label+": "+row.value;article.append(p);}container.append(article);}
+ $("ownerSection").append(container);
+}
+window.addEventListener("beforeprint",prepareMvaOwnerPrint);
+window.addEventListener("afterprint",()=>$("ownerSection").querySelector(".mva-owner-print")?.remove());
 
 const destinationInput=$("destination"),destinationChoices=[...$("destinationChoices").querySelectorAll("button")];
 function setDestinationChoicesExpanded(expanded){$("destinationChoicesToggle").setAttribute("aria-expanded",String(expanded));}
@@ -2002,17 +2078,38 @@ const handoffLayout=[
  {title:"Vitals & mental status",ids:["bp","pulse","resp","spo2","temp","glucose","gcs","patientAO"]},
  {title:"Assessment & care",ids:["assessment","treatment","disposition","destination"]}
 ];
-function collectPatientHandoff(){
+function collectHandoffGroups(fields){
  return handoffLayout.map(group=>({title:group.title,rows:group.ids.map(id=>{
   const input=$(id);if(!input||!$("medicalSection").contains(input))return null;
-  const value=String(input.value||"").trim();if(!value)return null;
+  const value=String(fields[id]||"").trim();if(!value)return null;
   return {id,label:input.labels?.[0]?.textContent?.trim()||id,value};
  }).filter(Boolean)})).filter(group=>group.rows.length);
+}
+function collectPatientHandoff(){
+ if(!isLinkedMvaPatient())return collectHandoffGroups(captureCurrentPatient().fields);
+ captureActiveMvaPatient();
+ return mvaPatients.flatMap((record,index)=>{
+  const fields={...record.fields};
+  if(record.autoAge!==null)fields.patientage=calculatePatientAge(fields.patientdob||"",$("date").value)||fields.patientage||"";
+  const groups=collectHandoffGroups(fields),patientLabel="Patient "+(index+1)+" of "+mvaPatients.length;
+  if(!groups.length)groups.push({title:"Patient",rows:[]});
+  groups[0].title=patientLabel+" - Patient information";
+  groups[0].patientStart=true;groups[0].patientLabel=patientLabel;
+  return groups;
+ });
+}
+function requireAllHandoffPatientNames(){
+ if(!isLinkedMvaPatient())return requireHandoffPatientName();
+ captureActiveMvaPatient();
+ const missing=mvaPatients.findIndex(record=>!String(record.fields.patient||"").trim());
+ if(missing<0){clearHandoffNameError();return true;}
+ loadMvaPatient(missing);syncMvaPatientUI();setReportSectionExpanded($("medicalSection"),true);
+ return requireHandoffPatientName();
 }
 function renderPatientHandoff(){
  const groups=collectPatientHandoff(),content=$("patientHandoffContent");content.replaceChildren();
  for(const group of groups){
-  const section=document.createElement("section");section.className="handoff-group";
+  const section=document.createElement("section");section.className="handoff-group"+(group.patientStart?" handoff-patient-start":"");
   const heading=document.createElement("h3");heading.textContent=group.title;section.append(heading);
   const list=document.createElement("dl");list.className="handoff-grid";
   for(const row of group.rows){
@@ -2044,7 +2141,8 @@ function requireHandoffPatientName(){
 $("patient").addEventListener("input",clearHandoffNameError);
 $("reportForm").addEventListener("reset",clearHandoffNameError);
 $("patientHandoffOpen").addEventListener("click",()=>{
- if(($("type").value!=="Patient / Medical Incident"&&!isLinkedMvaPatient())||!requireHandoffPatientName())return;
+ if(($("type").value!=="Patient / Medical Incident"&&!isLinkedMvaPatient())||!requireAllHandoffPatientNames())return;
+ $("patientHandoffTitle").textContent=isLinkedMvaPatient()?"EMS Patient Handoff - All "+mvaPatients.length+" Patients":"EMS Patient Handoff";
  renderPatientHandoff();$("patientHandoffStatus").textContent="";
  $("patientHandoffShare").classList.toggle("hidden",typeof navigator.share!=="function"||typeof navigator.canShare!=="function");
  $("patientHandoffDialog").showModal();
@@ -2053,7 +2151,7 @@ $("patientHandoffClose").addEventListener("click",closePatientHandoff);
 $("patientHandoffDialog").addEventListener("close",clearPatientHandoff);
 function buildPatientHandoffPdf(groups){
  // Render a compact, independent, patient-only PDF entirely on the device.
- const enc=new TextEncoder(),pages=[];let page=[],y=699;
+ const enc=new TextEncoder(),pages=[];let page=[],y=699,patientLabel="";
  const context=document.createElement("canvas").getContext("2d");
  if(context)context.font="10.5px Arial";
  const width=text=>context?context.measureText(pdfEscape(text)).width:text.length*6;
@@ -2074,29 +2172,30 @@ function buildPatientHandoffPdf(groups){
   }
   return lines;
  }
- function nextPage(){if(page.length)pages.push(page);page=[];y=699;}
+ function nextPage(){if(page.length)pages.push({items:page,patientLabel});page=[];y=699;}
  function line(text,heading=false){
   const step=heading?22:15;
   if(y<56)nextPage();
   page.push({text,y,heading});y-=step;
  }
  for(const group of groups){
+  if(group.patientStart){if(page.length)nextPage();patientLabel=group.patientLabel;}
   if(y<88)nextPage();line(group.title,true);
   for(const row of group.rows)for(const part of wrap(row.label+": "+row.value))line(part);
   y-=8;
  }
- if(page.length)pages.push(page);
+ if(page.length)pages.push({items:page,patientLabel});
  if(!pages.length)throw new Error("No patient information to export.");
  const objects=[],add=obj=>(objects.push(obj),objects.length);
  const catalog=add(""),pagesObj=add(""),normal=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"),bold=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>"),pageIds=[];
- pages.forEach((items,index)=>{
+ pages.forEach(({items,patientLabel},index)=>{
   let stream="0.09 0.29 0.20 rg 42 746 528 32 re f\n1 1 1 rg BT /F2 15 Tf 54 757 Td (EMS PATIENT HANDOFF) Tj ET\n0.09 0.29 0.20 rg BT /F2 10 Tf 42 730 Td (PEACE VALLEY-WHITE CHURCH FIRE DEPARTMENT) Tj ET\n0.28 0.34 0.29 rg BT /F1 9 Tf 42 716 Td (Confidential - for authorized receiving EMS personnel) Tj ET\n";
   for(const item of items){
    if(!item.text)continue;
    if(item.heading)stream+="0.09 0.29 0.20 rg BT /F2 12 Tf 42 "+item.y+" Td ("+pdfEscape(item.text)+") Tj ET\n";
    else stream+="0.08 0.12 0.09 rg BT /F1 10.5 Tf 42 "+item.y+" Td ("+pdfEscape(item.text)+") Tj ET\n";
   }
-  stream+="0.38 0.44 0.39 rg BT /F1 8 Tf 42 33 Td (EMS Patient Handoff - Page "+(index+1)+" of "+pages.length+") Tj ET\n";
+  stream+="0.38 0.44 0.39 rg BT /F1 8 Tf 42 33 Td (EMS Patient Handoff"+(patientLabel?" - "+pdfEscape(patientLabel):"")+" - Page "+(index+1)+" of "+pages.length+") Tj ET\n";
   const length=enc.encode(stream).length,content=add("<< /Length "+length+" >>\nstream\n"+stream+"endstream");
   pageIds.push(add("<< /Type /Page /Parent "+pagesObj+" 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 "+normal+" 0 R /F2 "+bold+" 0 R >> >> /Contents "+content+" 0 R >>"));
  });
@@ -2109,7 +2208,7 @@ function buildPatientHandoffPdf(groups){
  table+="trailer\n<< /Size "+(objects.length+1)+" /Root "+catalog+" 0 R >>\nstartxref\n"+total+"\n%%EOF";
  chunks.push(enc.encode(table));return new Blob(chunks,{type:"application/pdf"});
 }
-function handoffFilename(){return isLinkedMvaPatient()?"PVWC-EMS-Patient-Handoff-Patient-"+(activeMvaPatient+1)+".pdf":"PVWC-EMS-Patient-Handoff.pdf";}
+function handoffFilename(){return isLinkedMvaPatient()?"PVWC-MVA-EMS-Handoff-All-Patients.pdf":"PVWC-EMS-Patient-Handoff.pdf";}
 $("patientHandoffPdf").addEventListener("click",()=>{
  try{const blob=buildPatientHandoffPdf(collectPatientHandoff());const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=handoffFilename();link.style.display="none";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);$("patientHandoffStatus").textContent="PDF prepared for download. Share the file only with receiving EMS.";}
  catch{$("patientHandoffStatus").textContent="Unable to prepare PDF. Try again.";}
@@ -2351,11 +2450,11 @@ function renderReportDrafts(){
  }catch(error){$("reportDraftCount").textContent="";draftMessage("Saved drafts are unavailable. Sign in and make sure device storage is enabled.");}
 }
 function resetReportEditor(){
- clearMvaPatientState();previousReportType="";$("reportForm").reset();lastAutoPatientAge=null;expandAllReportSections();syncReportingMemberNumber();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);
+ clearMvaPatientState();clearMvaOwnerState();previousReportType="";$("reportForm").reset();lastAutoPatientAge=null;expandAllReportSections();syncReportingMemberNumber();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);
  $("photoList").replaceChildren();photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];$("pdfStatus").textContent="";openReportDraftId=null;openReportDraftUpdated=null;updateType();
 }
 function reportHasData(){
- return openReportDraftId||mvaPatients.some(patientRecordHasData)||[...$("reportForm").querySelectorAll("input,select,textarea")].some(el=>!el.closest("#reportDrafts")&&el.id!=="date"&&el.id!=="reviewdate"&&Boolean(el.value));
+ return openReportDraftId||mvaPatients.some(patientRecordHasData)||mvaOwners.some(ownerRecordHasData)||[...$("reportForm").querySelectorAll("input,select,textarea")].some(el=>!el.closest("#reportDrafts")&&el.id!=="date"&&el.id!=="reviewdate"&&Boolean(el.value));
 }
 function tryResetReport(){
  if(reportHasData()&&!confirm("Start with a blank form? Any unsaved changes and attachments will be cleared. Previously saved drafts will remain."))return false;

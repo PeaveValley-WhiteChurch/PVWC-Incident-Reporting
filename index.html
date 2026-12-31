@@ -277,7 +277,8 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 .mva-patient-tools .btn{flex:0 1 auto;min-height:44px;width:auto}
 .mva-patient-tools p{flex:1 1 100%;margin:0;font-size:12px;color:var(--muted)}
 #mvaPatientReportBtn{width:100%;min-height:46px}
-@media print{#reportForm.mva-report #medicalSection{display:none!important}.mva-patient-tools,#mvaPatientReportAction{display:none!important}}
+.mva-patient-print{display:none}
+@media print{#reportForm.mva-report #medicalSection .grid{display:none!important}#reportForm.mva-report #medicalSection .mva-patient-print{display:block!important}.mva-patient-tools,#mvaPatientReportAction{display:none!important}.mva-patient-print article{margin-bottom:14px}.mva-patient-print article:not(:first-child){break-before:page}.mva-patient-print h3{font-size:12pt;margin:5px 0;break-after:avoid}.mva-patient-print p{margin:2px 0;white-space:pre-wrap;overflow-wrap:anywhere}}
 /* Optional in-form vitals group, collapsed on screen without hiding values from export. */
 .patient-vitals{grid-column:1/-1;min-width:0;border:1px solid var(--line);border-radius:10px;background:#f8fbf9;overflow:hidden}
 .patient-vitals-toggle{width:100%;min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:0;background:transparent;padding:10px 12px;font:inherit;font-size:15px;font-weight:800;text-align:left;color:var(--green);cursor:pointer;touch-action:manipulation}
@@ -676,6 +677,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
    <li><strong>Find the PDF in Files.</strong> Open your device's <strong>Files</strong> app and go to <strong>Downloads</strong>. Find the PVWC incident report PDF you just downloaded.</li>
    <li><strong>Open your email.</strong> Open your email app or email website in your browser and start a new message.</li>
    <li id="standardEmailRecipient"><strong>Enter the department email.</strong> In the <strong>To</strong> field, enter <a href="mailto:pvwcfpd@gmail.com">pvwcfpd@gmail.com</a>.</li>
+   <li id="mvaMedicalEmailRecipient" class="hidden"><strong>Use the department-approved secure sharing process.</strong> The combined MVA report includes confidential patient information. Share only with authorized recipients.</li>
    <li id="internalEmailRecipient" class="hidden"><strong>Choose the authorized recipient.</strong> Use the reviewing officer’s approved address; do not distribute personnel or disciplinary reports broadly.</li>
    <li><strong>Attach the report.</strong> Use the paperclip or attachment button, choose <strong>Browse</strong> or <strong>Files</strong>, open <strong>Downloads</strong>, and select the PDF.</li>
    <li><strong>Send it.</strong> Confirm the PDF is attached, then tap <strong>Send</strong>.</li>
@@ -1855,11 +1857,19 @@ function reportPanelsForExport(formEl){
 }
 async function buildPdf(formEl,options={}){
  const rows=[],linkedPatient=options.mvaPatient===true,mva=formEl===$("reportForm")&&$("type").value==="Motor Vehicle Accident";
+ const confidentialMva=mva&&isLinkedMvaPatient();
  reportPanelsForExport(formEl).forEach(panel=>{
   if(panel.classList.contains("hidden"))return;
-  if(mva&&!linkedPatient&&panel.id==="medicalSection")return;
+  if(mva&&!linkedPatient&&panel.id==="medicalSection"){
+   for(const group of collectMvaPatientReportGroups()){
+    rows.push({text:group.title,kind:"heading",newPage:true});
+    if(!group.rows.length)rows.push({text:"No patient information entered.",kind:"body"});
+    for(const row of group.rows)rows.push({text:row.label+": "+row.value,kind:"body"});
+   }
+   rows.push({text:"",kind:"space"});return;
+  }
   if(linkedPatient&&panel.id!=="medicalSection"&&!panel.contains($("type"))&&!panel.contains($("reporter")))return;
-  const headingEl=panel.querySelector("h2");const headingClone=headingEl?.cloneNode(true);headingClone?.querySelectorAll('[aria-hidden="true"]').forEach(icon=>icon.remove());const heading=headingClone?.textContent?.trim();if(heading)rows.push({text:heading,kind:"heading"});
+  const headingEl=panel.querySelector("h2");const headingClone=headingEl?.cloneNode(true);headingClone?.querySelectorAll('[aria-hidden="true"]').forEach(icon=>icon.remove());const heading=headingClone?.textContent?.trim();if(heading)rows.push({text:heading,kind:"heading",newPage:!!(confidentialMva&&!linkedPatient&&panel.id==="ownerSection")});
   if(mva&&!linkedPatient&&panel.id==="ownerSection"){
    for(const group of collectMvaOwners()){rows.push({text:group.title,kind:"heading"});for(const row of group.rows)rows.push({text:row.label+": "+row.value,kind:"body"});}
    rows.push({text:"",kind:"space"});return;
@@ -1876,14 +1886,14 @@ async function buildPdf(formEl,options={}){
  if(linkedPatient)rows.unshift({text:"MVA Patient "+options.patientNumber,kind:"heading"});
  const lines=[];
  rows.forEach(row=>{
-  if(row.kind==="heading"){lines.push({text:row.text,kind:"heading"});return;}
+  if(row.kind==="heading"){lines.push({text:row.text,kind:"heading",newPage:!!row.newPage});return;}
   if(row.kind==="space"){lines.push({text:"",kind:"body"});return;}
   const words=row.text.split(/\s+/);let line="";
-  words.forEach(word=>{const next=line?line+" "+word:word;if(next.length>88&&line){lines.push({text:line,kind:"body"});line=word;}else line=next;});
+  words.forEach(word=>{while(word.length>88){if(line){lines.push({text:line,kind:"body"});line="";}lines.push({text:word.slice(0,88),kind:"body"});word=word.slice(88);}const next=line?line+" "+word:word;if(next.length>88&&line){lines.push({text:line,kind:"body"});line=word;}else line=next;});
   if(line)lines.push({text:line,kind:"body"});
  });
  const pages=[];let page=[],y=710;
- lines.forEach(line=>{const step=line.kind==="heading"?22:15;if(y<55){pages.push(page);page=[];y=744;}page.push({...line,y});y-=step;});
+ lines.forEach(line=>{const step=line.kind==="heading"?22:15;if(page.length&&(line.newPage||y<(line.kind==="heading"?82:55))){pages.push(page);page=[];y=744;}page.push({...line,y});y-=step;});
  if(page.length)pages.push(page);
  const enc=new TextEncoder(),objects=[];
  const add=obj=>(objects.push(obj),objects.length);
@@ -1904,7 +1914,7 @@ async function buildPdf(formEl,options={}){
  const imageId=add(imgObj),pageIds=[];
  pages.forEach((items,index)=>{
   let stream="";
-  if(index===0)stream+="q 64 0 0 64 48 724 cm /Logo Do Q\nBT /F2 14 Tf 126 766 Td (PEACE VALLEY-WHITE CHURCH FIRE DEPARTMENT) Tj ET\nBT /F2 11 Tf 126 747 Td (OFFICIAL INCIDENT REPORT) Tj ET\nBT /F2 9 Tf 126 730 Td ("+(linkedPatient?"CONFIDENTIAL - AUTHORIZED PERSONNEL ONLY":formEl===$("reportForm")&&$("type").value==="Internal Department Incident"?"FOR AUTHORIZED DEPARTMENT LEADERSHIP ONLY":"EMAIL COMPLETED REPORTS TO: pvwcfpd@gmail.com")+") Tj ET\n";
+  if(index===0)stream+="q 64 0 0 64 48 724 cm /Logo Do Q\nBT /F2 14 Tf 126 766 Td (PEACE VALLEY-WHITE CHURCH FIRE DEPARTMENT) Tj ET\nBT /F2 11 Tf 126 747 Td (OFFICIAL INCIDENT REPORT) Tj ET\nBT /F2 9 Tf 126 730 Td ("+((linkedPatient||confidentialMva)?"CONFIDENTIAL - AUTHORIZED PERSONNEL ONLY":formEl===$("reportForm")&&$("type").value==="Internal Department Incident"?"FOR AUTHORIZED DEPARTMENT LEADERSHIP ONLY":"EMAIL COMPLETED REPORTS TO: pvwcfpd@gmail.com")+") Tj ET\n";
   items.forEach(line=>{if(!line.text)return;const h=line.kind==="heading";stream+="BT /"+(h?"F2":"F1")+" "+(h?13:9.5)+" Tf 48 "+line.y+" Td ("+pdfEscape(line.text)+") Tj ET\n";});
   const bytes=enc.encode(stream),content=add("<< /Length "+bytes.length+" >>\nstream\n"+stream+"endstream");
   const pageId=add("<< /Type /Page /Parent "+pagesObj+" 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 "+font+" 0 R /F2 "+bold+" 0 R >> /XObject << /Logo "+imageId+" 0 R >> >> /Contents "+content+" 0 R >>");
@@ -1952,6 +1962,8 @@ function syncMvaPatientUI(){
  $("mvaPatientTotal").readOnly=mvaMode!=="With multiple patients";$("mvaPatientTotal").min=mvaMode==="With multiple patients"?"2":"1";
  $("mvaPatientCountHint").classList.toggle("hidden",mvaMode!=="With multiple patients");
  $("patientHandoffOpen").textContent=has?"🚑 EMS Patient Handoff (All Patients)":"🚑 EMS Patient Handoff";
+ $("mvaMedicalEmailRecipient").classList.toggle("hidden",!has);
+ if(mva)$("standardEmailRecipient").classList.toggle("hidden",has);
  $("mvaAddPatient").classList.toggle("hidden",mvaMode!=="With multiple patients");
  const select=$("mvaPatientSelect");select.replaceChildren();
  if(has){for(let i=0;i<mvaPatients.length;i++){const option=document.createElement("option");option.value=String(i);option.textContent="Patient "+(i+1)+" of "+mvaPatients.length;select.append(option);}select.value=String(activeMvaPatient);}
@@ -2034,6 +2046,28 @@ $("mvaAddOwner").addEventListener("click",()=>{
  if(mvaOwners.length>=100){alert("Maximum 100 vehicles in one report.");return;}
  captureActiveMvaOwner();mvaOwners.push({});loadMvaOwner(mvaOwners.length-1);syncMvaOwnerUI();$("ownerName").focus();
 });
+function collectMvaPatientReportGroups(){
+ captureActiveMvaPatient();
+ return mvaPatients.map((record,index)=>{
+  const fields={...record.fields};
+  if(record.autoAge!==null)fields.patientage=calculatePatientAge(fields.patientdob||"",$("date").value)||fields.patientage||"";
+  return {title:"Patient "+(index+1)+" of "+mvaPatients.length+" - medical information",rows:mvaPatientFieldIds.map(id=>({label:$(id).labels?.[0]?.textContent?.trim()||id,value:String(fields[id]||"").trim()})).filter(row=>row.value)};
+ });
+}
+function prepareMvaPatientPrint(){
+ $("medicalSection").querySelector(".mva-patient-print")?.remove();
+ if(!isLinkedMvaPatient()||document.body.classList.contains("handoff-print-only"))return;
+ const container=document.createElement("div");container.className="mva-patient-print";
+ for(const group of collectMvaPatientReportGroups()){
+  const article=document.createElement("article"),heading=document.createElement("h3");heading.textContent=group.title;article.append(heading);
+  if(!group.rows.length){const p=document.createElement("p");p.textContent="No patient information entered.";article.append(p);}
+  for(const row of group.rows){const p=document.createElement("p");p.textContent=row.label+": "+row.value;article.append(p);}
+  container.append(article);
+ }
+ $("medicalSection").append(container);
+}
+window.addEventListener("beforeprint",prepareMvaPatientPrint);
+window.addEventListener("afterprint",()=>$("medicalSection").querySelector(".mva-patient-print")?.remove());
 function collectMvaOwners(){
  captureActiveMvaOwner();
  return mvaOwners.map((owner,index)=>({title:"Vehicle "+(index+1)+" - owner information",rows:mvaOwnerFieldIds.map(id=>({label:$(id).labels?.[0]?.textContent?.trim()||id,value:String(owner[id]||"").trim()})).filter(row=>row.value)}));

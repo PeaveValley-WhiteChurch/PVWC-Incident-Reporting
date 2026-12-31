@@ -820,7 +820,7 @@ function setEnrollMode(active){
  $("memberEnrollToggle").textContent=active?"Back to regular sign-in":"Set up PIN with enrollment code";
  for(const id of ["memberPersonalPin","memberConfirmPin","memberEnrollCode"])$(id).value="";
  $("memberLoginError").textContent="";
- showPinPad($("memberPersonalPin"));
+ hidePinPad();
 }
 $("memberEnrollToggle").addEventListener("click",()=>setEnrollMode(!memberEnrollMode));
 $("memberLoginForm").addEventListener("submit",async event=>{
@@ -886,7 +886,7 @@ function openMemberAdmin(button){
 }
 function closeMemberAdmin(){
  if(memberAdminBusy)return;memberAdminReset();$("memberAccessOverlay").classList.add("hidden");$("memberLoginOverlay").inert=false;
- memberAdminReturn?.focus();memberAdminReturn=null;if(!memberSession())showPinPad($("memberPersonalPin"));
+ memberAdminReturn?.focus();memberAdminReturn=null;hidePinPad();
 }
 $("loginMemberAccessOpen").addEventListener("click",()=>openMemberAdmin($("loginMemberAccessOpen")));
 $("showMemberAccessBtn").addEventListener("click",()=>openMemberAdmin($("showMemberAccessBtn")));
@@ -1131,7 +1131,7 @@ function updateType(){
  $("standardReportContact").classList.toggle("hidden",internal);$("internalReportContact").classList.toggle("hidden",!internal);
  updateInternalCategory();
 }
-function showForm(which){$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals"||which==="policies")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"});showVisiblePinPad()}
+function showForm(which){$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals"||which==="policies")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"});hidePinPad()}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
@@ -1402,7 +1402,7 @@ function closeQuickDispatch(){
  document.querySelectorAll("#quickDispatchForm input[type=checkbox]:checked").forEach(input=>input.checked=false);
  $("quickDispatchLogin").classList.remove("hidden");$("quickDispatchForm").classList.add("hidden");$("quickDispatchMessage").textContent="";$("quickDispatchOverlay").classList.add("hidden");
  $("memberLoginOverlay").inert=false;
- quickDispatchReturnButton?.focus();quickDispatchReturnButton=null;if(!memberSession())showPinPad($("memberPersonalPin"));
+ quickDispatchReturnButton?.focus();quickDispatchReturnButton=null;hidePinPad();
 }
 $("quickDispatchOpen").addEventListener("click",()=>openQuickDispatch($("quickDispatchOpen")));
 $("loginQuickDispatchOpen").addEventListener("click",()=>openQuickDispatch($("loginQuickDispatchOpen")));
@@ -2095,25 +2095,31 @@ pinSwitch.addEventListener("click",()=>{
  pinPadTarget.inputMode=pinNativeMode?(personalPinFields.has(pinPadTarget.id)?"numeric":"text"):"none";
  if(pinNativeMode){pinPadTarget.blur();pinPadTarget.focus();}
 });
-document.addEventListener("focusin",event=>{if(pinPadFields.has(event.target.id))showPinPad(event.target);});
-document.addEventListener("click",event=>{if(pinPadFields.has(event.target.id))showPinPad(event.target);});
-function showVisiblePinPad(){
- preparePinInputs();
- const input=[...pinPadFields].map(id=>$(id)).find(el=>el&&!el.disabled&&el.getClientRects().length&&!el.closest("[inert]"));
- if(input)showPinPad(input);
+function hidePinPad(){
+ if(pinPadTarget){pinPadTarget.inputMode="none";if(pinNativeMode&&document.activeElement===pinPadTarget)pinPadTarget.blur();}
+ pinPad.remove();pinPadTarget=null;pinNativeMode=false;
 }
+document.addEventListener("click",event=>{
+ const input=event.target.closest?.("input");
+ if(input&&pinPadFields.has(input.id)){showPinPad(input);return;}
+ if(pinPadTarget&&!pinPad.contains(event.target))hidePinPad();
+});
+document.addEventListener("submit",event=>{if(pinPadTarget&&event.target.contains(pinPadTarget))hidePinPad();});
+document.addEventListener("keydown",event=>{
+ if(event.key==="Escape"&&pinPadTarget&&(event.target===pinPadTarget||pinPad.contains(event.target))){event.preventDefault();hidePinPad();}
+});
 preparePinInputs();
 new MutationObserver(()=>preparePinInputs()).observe(document.body,{childList:true,subtree:true});
 let repairPassResolve=null;
 function resolveRepairPass(value){
  if(!repairPassResolve)return;
- const resolve=repairPassResolve;repairPassResolve=null;$("repairPassInput").value="";
+ const resolve=repairPassResolve;repairPassResolve=null;$("repairPassInput").value="";hidePinPad();
  if($("repairPassDialog").open)$("repairPassDialog").close();resolve(value);
 }
 function requestRepairPasscode(message){
  if(repairPassResolve)return Promise.resolve(null);
  $("repairPassMessage").textContent=message;$("repairPassInput").value="";
- return new Promise(resolve=>{repairPassResolve=resolve;$("repairPassDialog").showModal();showPinPad($("repairPassInput"));$("repairPassInput").focus();});
+ return new Promise(resolve=>{repairPassResolve=resolve;hidePinPad();$("repairPassDialog").showModal();$("repairPassInput").focus();});
 }
 $("repairPassForm").addEventListener("submit",event=>{event.preventDefault();resolveRepairPass($("repairPassInput").value.trim()||null);});
 $("repairPassCancel").addEventListener("click",()=>resolveRepairPass(null));
@@ -2121,7 +2127,6 @@ $("repairPassDialog").addEventListener("cancel",event=>{event.preventDefault();r
 $("repairPassDialog").addEventListener("close",()=>resolveRepairPass(null));
 
 showForm("home");
-showVisiblePinPad();
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 })();
 </script>

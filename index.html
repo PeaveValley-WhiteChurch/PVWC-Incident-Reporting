@@ -251,6 +251,14 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 .pin-pass-dialog::backdrop{background:#17231bb0}.pin-pass-dialog h2{color:var(--green);margin:0 0 8px;font-size:19px}.pin-pass-dialog p{margin:0 0 12px;font-size:14px}
 .pin-pass-actions{display:flex;gap:8px;margin-top:12px}.pin-pass-actions button{flex:1}
 @media print{.pin-pad,.pin-pass-dialog{display:none!important}}
+/* Report section accordions: screen-only collapsing, full printable report. */
+#reportForm > .report-collapsible > h2{padding:0 0 4px;margin:0 0 12px}
+#reportForm .report-section-toggle{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:4px 0;border:0;background:transparent;color:inherit;font:inherit;font-weight:750;text-align:left;cursor:pointer;touch-action:manipulation}
+#reportForm .report-section-toggle:focus-visible{outline:2px solid var(--green2);outline-offset:3px;border-radius:5px}
+#reportForm .report-section-chevron{color:var(--green);font-size:24px;line-height:1;transform:rotate(90deg);transition:transform .15s;flex:none}
+#reportForm .report-section-toggle[aria-expanded="false"] .report-section-chevron{transform:rotate(0deg)}
+@media screen{#reportForm > .report-collapsed{padding-top:8px;padding-bottom:8px}#reportForm > .report-collapsed > h2{border-bottom:0;margin:0;padding:0}#reportForm > .report-collapsed > .report-section-body{display:none}}
+@media print{#reportForm > .report-collapsible > .report-section-body{display:block}#reportForm .report-section-toggle{display:block;min-height:0;padding:0;font-weight:inherit}#reportForm .report-section-chevron{display:none}#reportForm > .report-collapsible > h2{padding-bottom:5px;margin-bottom:8px}}
 </style>
 </head>
 <body>
@@ -1634,6 +1642,40 @@ setInterval(()=>{statusRotationOffset++;reorderStatusCards();},5000);
 setInterval(()=>{if(!$("calendarSection").classList.contains("hidden"))loadCalendar();},60000);
 
 $("inspectionMonth").value=new Date().toISOString().slice(0,7);
+
+function setReportSectionExpanded(panel,expanded){
+ const toggle=panel.querySelector(".report-section-toggle");
+ if(!toggle)return;
+ panel.classList.toggle("report-collapsed",!expanded);
+ toggle.setAttribute("aria-expanded",String(expanded));
+}
+function expandAllReportSections(){
+ $("reportForm").querySelectorAll(":scope > .report-collapsible").forEach(panel=>setReportSectionExpanded(panel,true));
+}
+function initReportSections(){
+ const form=$("reportForm");
+ form.querySelectorAll(":scope > section.panel").forEach((panel,index)=>{
+  const heading=panel.querySelector(":scope > h2");
+  if(!heading||panel.classList.contains("report-collapsible"))return;
+  panel.classList.add("report-collapsible");
+  const body=document.createElement("div");body.className="report-section-body";body.id="report-section-body-"+index;
+  while(heading.nextSibling)body.append(heading.nextSibling);
+  const toggle=document.createElement("button");toggle.type="button";toggle.className="report-section-toggle";
+  toggle.setAttribute("aria-controls",body.id);toggle.setAttribute("aria-expanded","true");
+  const label=document.createElement("span");label.className="report-section-title";
+  while(heading.firstChild)label.append(heading.firstChild);
+  const chevron=document.createElement("span");chevron.className="report-section-chevron";chevron.setAttribute("aria-hidden","true");chevron.textContent="›";
+  toggle.append(label,chevron);heading.append(toggle);panel.append(body);
+  toggle.addEventListener("click",()=>setReportSectionExpanded(panel,toggle.getAttribute("aria-expanded")!=="true"));
+ });
+ // Native validation must reveal any invalid required input before the browser focuses it.
+ form.addEventListener("invalid",event=>{
+  const panel=event.target.closest(".report-collapsible");
+  if(panel&&!panel.classList.contains("hidden"))setReportSectionExpanded(panel,true);
+ },true);
+}
+initReportSections();
+
 $("type").addEventListener("change",updateType);
 $("internalCategory").addEventListener("change",updateInternalCategory);
 $("internalThirdParty").addEventListener("change",updateInternalCategory);
@@ -1934,7 +1976,7 @@ function renderReportDrafts(){
  }catch(error){$("reportDraftCount").textContent="";draftMessage("Saved drafts are unavailable. Sign in and make sure device storage is enabled.");}
 }
 function resetReportEditor(){
- $("reportForm").reset();syncReportingMemberNumber();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);
+ $("reportForm").reset();expandAllReportSections();syncReportingMemberNumber();$("date").value=new Date().toISOString().slice(0,10);$("reviewdate").value=new Date().toISOString().slice(0,10);
  $("photoList").replaceChildren();photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];$("pdfStatus").textContent="";openReportDraftId=null;openReportDraftUpdated=null;updateType();
 }
 function reportHasData(){

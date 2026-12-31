@@ -237,9 +237,27 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 .manual-viewer-scroll iframe{display:block;width:100%;height:100%;min-height:260px;border:0;background:white}
 .manual-viewer-status{text-align:center;padding:8px;margin:0;color:var(--muted);font-size:13px;flex:none}
 @media print{.manual-viewer{display:none!important}}
+/* Thumb-friendly PVWC PIN entry; native keyboard remains available. */
+.pin-pad{width:min(100%,254px);margin:10px auto 5px;text-align:center}
+.pin-pad-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;justify-items:center;align-items:center;margin:0 auto}
+.pin-pad .pin-key{appearance:none;width:clamp(45px,14vw,58px);height:clamp(45px,14vw,58px);min-height:0;max-width:none;aspect-ratio:1;border-radius:50%;border:1px solid #bfd4c5;background:#edf5ef;color:#174b32;font-size:23px;font-weight:650;line-height:1;display:grid;place-items:center;padding:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;box-shadow:0 2px 5px #174b3212}
+.pin-pad .pin-key:hover{background:#dcece0}.pin-pad .pin-key:active{background:#174b32;color:white;transform:scale(.95)}.pin-pad .pin-key:focus-visible{outline:3px solid #6aa47b;outline-offset:2px}
+.pin-pad .pin-key.pin-key-action{font-size:13px;font-weight:800;background:#fff}.pin-pad .pin-key.pin-key-delete{font-size:24px}
+.pin-pad .pin-pad-switch{width:auto;min-height:34px;margin:4px 0 0;padding:4px 8px;background:transparent;color:#174b32;border:0;text-decoration:underline;font-size:12px;font-weight:700;cursor:pointer;box-shadow:none}
+.pin-pad.pin-pad-native .pin-pad-grid{display:none}
+.pin-pass-dialog{width:min(calc(100% - 24px),390px);max-height:calc(100% - 24px);overflow:auto;border:1px solid var(--line);border-radius:16px;padding:18px;background:white;color:var(--ink);box-shadow:0 12px 40px #173e2433}
+.pin-pass-dialog::backdrop{background:#17231bb0}.pin-pass-dialog h2{color:var(--green);margin:0 0 8px;font-size:19px}.pin-pass-dialog p{margin:0 0 12px;font-size:14px}
+.pin-pass-actions{display:flex;gap:8px;margin-top:12px}.pin-pass-actions button{flex:1}
+@media print{.pin-pad,.pin-pass-dialog{display:none!important}}
 </style>
 </head>
 <body>
+<dialog id="repairPassDialog" class="pin-pass-dialog" aria-labelledby="repairPassTitle">
+ <form id="repairPassForm"><h2 id="repairPassTitle">Department passcode</h2><p id="repairPassMessage"></p>
+  <label for="repairPassInput">Admin passcode</label><input id="repairPassInput" type="password" inputmode="numeric" maxlength="32" autocomplete="off" required>
+  <div class="pin-pass-actions"><button type="button" class="btn secondary" id="repairPassCancel">Cancel</button><button type="submit" class="btn primary">Continue</button></div>
+ </form>
+</dialog>
 <div id="memberLoginOverlay">
  <div class="login-card">
   <div class="brand-logo"><img src="logo.svg?v=17" alt="PVWCFD Report System" style="width:76px;height:auto;display:block;margin:0 auto 12px"></div>
@@ -800,6 +818,7 @@ function setEnrollMode(active){
  $("memberEnrollToggle").textContent=active?"Back to regular sign-in":"Set up PIN with enrollment code";
  for(const id of ["memberPersonalPin","memberConfirmPin","memberEnrollCode"])$(id).value="";
  $("memberLoginError").textContent="";
+ showPinPad($("memberPersonalPin"));
 }
 $("memberEnrollToggle").addEventListener("click",()=>setEnrollMode(!memberEnrollMode));
 $("memberLoginForm").addEventListener("submit",async event=>{
@@ -865,7 +884,7 @@ function openMemberAdmin(button){
 }
 function closeMemberAdmin(){
  if(memberAdminBusy)return;memberAdminReset();$("memberAccessOverlay").classList.add("hidden");$("memberLoginOverlay").inert=false;
- memberAdminReturn?.focus();memberAdminReturn=null;
+ memberAdminReturn?.focus();memberAdminReturn=null;if(!memberSession())showPinPad($("memberPersonalPin"));
 }
 $("loginMemberAccessOpen").addEventListener("click",()=>openMemberAdmin($("loginMemberAccessOpen")));
 $("showMemberAccessBtn").addEventListener("click",()=>openMemberAdmin($("showMemberAccessBtn")));
@@ -1110,7 +1129,7 @@ function updateType(){
  $("standardReportContact").classList.toggle("hidden",internal);$("internalReportContact").classList.toggle("hidden",!internal);
  updateInternalCategory();
 }
-function showForm(which){$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals"||which==="policies")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"})}
+function showForm(which){$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals"||which==="policies")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"});showVisiblePinPad()}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
@@ -1381,7 +1400,7 @@ function closeQuickDispatch(){
  document.querySelectorAll("#quickDispatchForm input[type=checkbox]:checked").forEach(input=>input.checked=false);
  $("quickDispatchLogin").classList.remove("hidden");$("quickDispatchForm").classList.add("hidden");$("quickDispatchMessage").textContent="";$("quickDispatchOverlay").classList.add("hidden");
  $("memberLoginOverlay").inert=false;
- quickDispatchReturnButton?.focus();quickDispatchReturnButton=null;
+ quickDispatchReturnButton?.focus();quickDispatchReturnButton=null;if(!memberSession())showPinPad($("memberPersonalPin"));
 }
 $("quickDispatchOpen").addEventListener("click",()=>openQuickDispatch($("quickDispatchOpen")));
 $("loginQuickDispatchOpen").addEventListener("click",()=>openQuickDispatch($("loginQuickDispatchOpen")));
@@ -1596,11 +1615,11 @@ async function deleteRepairRequest(id){
 }
 async function loadRepairs(){ if(!memberSession())return; $("repairsMessage").textContent="Loading repair requests…";try{const r=await memberFetch(REPAIRS_API,{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to load requests.");renderRepairs(d.requests);$("repairsMessage").textContent="Repair request list is up to date.";}catch(e){$("repairsMessage").textContent=e.message;}}
 async function submitRepair(e){e.preventDefault();if(!$("repairForm").reportValidity())return;const btn=$("submitRepairBtn");btn.disabled=true;btn.textContent="Submitting…";
- const pin=prompt("Enter the department passcode to submit this repair request:");if(!pin){btn.disabled=false;btn.textContent="Submit Repair Request";return;}const payload={action:"create",pin,member:$("repairMember").value.trim(),asset:$("repairAsset").value,item:$("repairItem").value.trim(),priority:$("repairPriority").value,reportedDate:$("repairReported").value,issue:$("repairIssue").value.trim(),parts:$("repairParts").value.trim(),unavailable:$("repairUnavailable").checked};
+ const pin=await requestRepairPasscode("Enter the department passcode to submit this repair request.");if(!pin){btn.disabled=false;btn.textContent="Submit Repair Request";return;}const payload={action:"create",pin,member:$("repairMember").value.trim(),asset:$("repairAsset").value,item:$("repairItem").value.trim(),priority:$("repairPriority").value,reportedDate:$("repairReported").value,issue:$("repairIssue").value.trim(),parts:$("repairParts").value.trim(),unavailable:$("repairUnavailable").checked};
  try{const r=await fetch(REPAIRS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to submit request.");$("repairForm").reset();$("repairReported").value=localCalendarDate();renderRepairs(d.requests);$("repairsMessage").textContent="Repair request submitted successfully.";}
  catch(e){$("repairsMessage").textContent=e.message;}finally{btn.disabled=false;btn.textContent="Submit Repair Request";}
 }
-async function unlockRepairs(){const pin=prompt("Enter the department passcode to unlock repair request updates:");if(!pin)return;try{const r=await fetch(STATUS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"verify",pin})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Incorrect passcode.");repairPin=pin;$("repairAdminPanel").classList.remove("hidden");renderRepairs(repairRequests);$("repairsMessage").textContent="Department repair updates unlocked.";}catch(e){$("repairsMessage").textContent=e.message;}}
+async function unlockRepairs(){const pin=await requestRepairPasscode("Enter the department passcode to unlock repair request updates.");if(!pin)return;try{const r=await fetch(STATUS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"verify",pin})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Incorrect passcode.");repairPin=pin;$("repairAdminPanel").classList.remove("hidden");renderRepairs(repairRequests);$("repairsMessage").textContent="Department repair updates unlocked.";}catch(e){$("repairsMessage").textContent=e.message;}}
 async function updateRepairStatus(id,status){if(!repairPin)return;try{const r=await fetch(REPAIRS_API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"status",pin:repairPin,id,status})});const d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to update request.");renderRepairs(d.requests);$("repairsMessage").textContent="Repair request status updated.";}catch(e){$("repairsMessage").textContent=e.message;}}
 function lockRepairs(){repairPin="";$("repairAdminPanel").classList.add("hidden");renderRepairs(repairRequests);$("repairsMessage").textContent="Department editing locked.";}
 $("repairForm").addEventListener("submit",submitRepair);$("refreshRepairsBtn").addEventListener("click",loadRepairs);$("unlockRepairsBtn").addEventListener("click",unlockRepairs);$("lockRepairsBtn").addEventListener("click",lockRepairs);$("repairReported").value=localCalendarDate();
@@ -2031,7 +2050,76 @@ tourEl("tourSkip").addEventListener("click",closeAppTour);
 window.addEventListener("resize",positionTourSpotlight);
 window.addEventListener("scroll",positionTourSpotlight,{passive:true});
 
+
+const pinPadFields=new Set(["memberPersonalPin","memberConfirmPin","memberAccessAdminPin","memberAccessNewPin","quickDispatchPassword","activeCallPin","loginRecordsPin","manualAdminPin","calendarPin","statusPin","uniformOrdersPin","updatesAccessPin","policyAccessPin","repairPassInput"]);
+const personalPinFields=new Set(["memberPersonalPin","memberConfirmPin","memberAccessNewPin"]);
+const pinPad=document.createElement("div");pinPad.className="pin-pad";pinPad.setAttribute("role","group");pinPad.setAttribute("aria-label","PIN number keypad");
+const pinGrid=document.createElement("div");pinGrid.className="pin-pad-grid";
+const pinSwitch=document.createElement("button");pinSwitch.type="button";pinSwitch.className="pin-pad-switch";pinSwitch.textContent="Use keyboard";
+let pinPadTarget=null,pinNativeMode=false;
+function updatePinValue(key){
+ const input=pinPadTarget;if(!input||input.disabled||input.readOnly)return;
+ const before=input.value;
+ if(key==="clear")input.value="";
+ else if(key==="delete")input.value=before.slice(0,-1);
+ else if(input.maxLength<0||before.length<input.maxLength)input.value=before+key;
+ if(input.value!==before)input.dispatchEvent(new Event("input",{bubbles:true}));
+}
+for(const key of ["1","2","3","4","5","6","7","8","9","clear","0","delete"]){
+ const button=document.createElement("button");button.type="button";button.className="pin-key"+(key==="clear"||key==="delete"?" pin-key-action":"")+(key==="delete"?" pin-key-delete":"");
+ button.textContent=key==="clear"?"Clear":key==="delete"?"⌫":key;
+ button.setAttribute("aria-label",key==="clear"?"Clear PIN":key==="delete"?"Delete last digit":key);
+ button.addEventListener("pointerdown",event=>event.preventDefault());
+ button.addEventListener("click",()=>updatePinValue(key));pinGrid.append(button);
+}
+pinPad.append(pinGrid,pinSwitch);
+function preparePinInputs(){
+ for(const id of pinPadFields){const input=$(id);if(input&&!input.dataset.pinPadReady){input.dataset.pinPadReady="1";input.inputMode="none";}}
+}
+function showPinPad(input){
+ if(!input||!pinPadFields.has(input.id)||input.disabled||input.readOnly)return;
+ if(pinPadTarget===input&&pinPad.isConnected)return;
+ if(pinPadTarget)pinPadTarget.inputMode="none";
+ pinPadTarget=input;pinNativeMode=false;input.inputMode="none";
+ pinPad.classList.remove("pin-pad-native");pinSwitch.textContent="Use keyboard";
+ const label=input.labels?.[0]?.textContent||"PIN";
+ pinPad.setAttribute("aria-label",label+" number keypad");
+ input.insertAdjacentElement("afterend",pinPad);
+}
+pinSwitch.addEventListener("click",()=>{
+ if(!pinPadTarget)return;pinNativeMode=!pinNativeMode;
+ pinPad.classList.toggle("pin-pad-native",pinNativeMode);
+ pinSwitch.textContent=pinNativeMode?"Show number keypad":"Use keyboard";
+ pinPadTarget.inputMode=pinNativeMode?(personalPinFields.has(pinPadTarget.id)?"numeric":"text"):"none";
+ if(pinNativeMode){pinPadTarget.blur();pinPadTarget.focus();}
+});
+document.addEventListener("focusin",event=>{if(pinPadFields.has(event.target.id))showPinPad(event.target);});
+document.addEventListener("click",event=>{if(pinPadFields.has(event.target.id))showPinPad(event.target);});
+function showVisiblePinPad(){
+ preparePinInputs();
+ const input=[...pinPadFields].map(id=>$(id)).find(el=>el&&!el.disabled&&el.getClientRects().length&&!el.closest("[inert]"));
+ if(input)showPinPad(input);
+}
+preparePinInputs();
+new MutationObserver(()=>preparePinInputs()).observe(document.body,{childList:true,subtree:true});
+let repairPassResolve=null;
+function resolveRepairPass(value){
+ if(!repairPassResolve)return;
+ const resolve=repairPassResolve;repairPassResolve=null;$("repairPassInput").value="";
+ if($("repairPassDialog").open)$("repairPassDialog").close();resolve(value);
+}
+function requestRepairPasscode(message){
+ if(repairPassResolve)return Promise.resolve(null);
+ $("repairPassMessage").textContent=message;$("repairPassInput").value="";
+ return new Promise(resolve=>{repairPassResolve=resolve;$("repairPassDialog").showModal();showPinPad($("repairPassInput"));$("repairPassInput").focus();});
+}
+$("repairPassForm").addEventListener("submit",event=>{event.preventDefault();resolveRepairPass($("repairPassInput").value.trim()||null);});
+$("repairPassCancel").addEventListener("click",()=>resolveRepairPass(null));
+$("repairPassDialog").addEventListener("cancel",event=>{event.preventDefault();resolveRepairPass(null);});
+$("repairPassDialog").addEventListener("close",()=>resolveRepairPass(null));
+
 showForm("home");
+showVisiblePinPad();
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
 })();
 </script>

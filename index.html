@@ -853,7 +853,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
  <section class="panel scba-panel">
   <div class="scba-header"><h2>SCBA Cylinder Inventory</h2><button class="btn secondary scba-mini" type="button" id="scbaBack">Back</button></div>
   <p class="scba-sub">30 cylinders • Tap a tank to view or update it. Verify cylinder condition and pressure before use.</p>
-  <div class="scba-toolbar"><button class="btn secondary scba-mini" type="button" id="scbaRefresh">Refresh</button><button class="btn primary scba-mini" type="button" id="scbaUnlock">Unlock Editing</button></div>
+  <div class="scba-toolbar"><button class="btn secondary scba-mini" type="button" id="scbaRefresh">Refresh</button><button class="btn secondary scba-mini" type="button" id="scbaPdfBackup" disabled>Full PDF Backup</button><button class="btn primary scba-mini" type="button" id="scbaUnlock">Unlock Editing</button></div>
   <div id="scbaMessage" class="status-message" role="status" aria-live="polite">Loading shared SCBA inventory…</div>
   <div class="scba-counts" id="scbaCounts"></div>
   <div class="scba-filters"><div><label for="scbaStatusFilter">Status</label><select id="scbaStatusFilter"></select></div><div><label for="scbaLocationFilter">Location</label><select id="scbaLocationFilter"></select></div></div>
@@ -1647,11 +1647,13 @@ const SCBA_STATUSES=["NOT VERIFIED","FULL","NEEDS FILLED","OUT OF SERVICE","NEED
 const SCBA_IDS=[...Array.from({length:18},(_,i)=>"S"+String(i+1).padStart(2,"0")),...Array.from({length:12},(_,i)=>"D"+String(i+1).padStart(2,"0"))];
 const SCBA_LOCATIONS=["Unassigned","Engine","Tanker","Station","POV",...PERSONNEL_UNITS];
 const SCBA_COLORS={"NOT VERIFIED":"unknown","FULL":"full","NEEDS FILLED":"fill","OUT OF SERVICE":"oos","NEEDS INSPECTION":"inspect","MISSING":"missing","IN USE":"use"};
-let scbaRecords=[],scbaPin="",scbaLoading=false,scbaFresh=false,scbaEditing=null,scbaSaving=false;
+let scbaRecords=[],scbaPin="",scbaLoading=false,scbaFresh=false,scbaEditing=null,scbaSaving=false,scbaLastSync=null;
 function scbaName(id){return (id.startsWith("S")?"Scott ":"Dräger ")+id;}
 function scbaOptions(select,values){select.replaceChildren(...values.map(value=>new Option(value,value)));}
 function scbaDate(value){return value?new Date(value+"T12:00:00").toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"}):"Not recorded";}
+function scbaExportState(){$("scbaPdfBackup").disabled=!scbaFresh||scbaLoading||scbaSaving||scbaRecords.length!==30||!memberSession();}
 function scbaRender(){
+ scbaExportState();
  const status=$("scbaStatusFilter").value,loc=$("scbaLocationFilter").value;
  $("scbaCounts").replaceChildren();
  for(const name of SCBA_STATUSES){
@@ -1685,15 +1687,15 @@ async function scbaRequest(payload){
 }
 function scbaAccept(data){
  if(!Array.isArray(data.tanks)||data.tanks.length!==30||!SCBA_IDS.every(id=>data.tanks.some(t=>t.id===id&&SCBA_STATUSES.includes(t.status)&&SCBA_LOCATIONS.includes(t.location)&&[true,false,null].includes(t.airpack))))throw new Error("Incomplete inventory received. Refresh before using it.");
- scbaRecords=SCBA_IDS.map(id=>data.tanks.find(t=>t.id===id));scbaFresh=true;scbaRender();
+ scbaRecords=SCBA_IDS.map(id=>data.tanks.find(t=>t.id===id));scbaFresh=true;scbaLastSync=new Date();scbaRender();
 }
 async function loadScba(){
  if(scbaLoading||scbaSaving||$("scbaDialog").open||!memberSession())return;
- scbaLoading=true;$("scbaRefresh").disabled=true;
+ scbaLoading=true;$("scbaRefresh").disabled=true;scbaExportState();
  if(!scbaFresh)$("scbaMessage").textContent="Loading shared SCBA inventory…";
  try{scbaAccept(await scbaRequest());$("scbaMessage").textContent="Live inventory • Last refreshed "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}
  catch(error){scbaFresh=false;scbaRender();$("scbaMessage").textContent="Inventory not current — "+error.message;}
- finally{scbaLoading=false;$("scbaRefresh").disabled=false;}
+ finally{scbaLoading=false;$("scbaRefresh").disabled=false;scbaExportState();}
 }
 function scbaLock(){
  scbaPin="";$("scbaUnlock").textContent="Unlock Editing";scbaEditing=null;
@@ -1722,7 +1724,7 @@ function scbaOpen(id){
 async function scbaSave(event){
  event.preventDefault();if(scbaSaving||!scbaEditing)return;
  const editing=scbaEditing, payload={action:"update",id:editing.id,revision:editing.revision,status:$("scbaTankStatus").value,location:$("scbaTankLocation").value,lastFilled:$("scbaLastFilled").value,airpack:$("scbaAirpack").value===""?null:$("scbaAirpack").value==="true"};
- scbaSaving=true;$("scbaSave").disabled=true;$("scbaCancel").disabled=true;
+ scbaSaving=true;$("scbaSave").disabled=true;$("scbaCancel").disabled=true;scbaExportState();
  try{
   if(!scbaPin){
    // Close before the department-passcode dialog to avoid stacked modal focus issues.
@@ -1738,13 +1740,77 @@ async function scbaSave(event){
   if(error.status===401){scbaPin="";$("scbaUnlock").textContent="Unlock Editing";}
   $("scbaDialogMessage").textContent=error.message;
   if(!$("scbaSection").classList.contains("hidden")&&!$("scbaDialog").open)scbaShowDialog();
- }finally{scbaSaving=false;$("scbaSave").disabled=false;$("scbaCancel").disabled=false;$("scbaSave").textContent=scbaPin?"Save Changes":"Unlock & Save";}
+ }finally{scbaSaving=false;scbaExportState();$("scbaSave").disabled=false;$("scbaCancel").disabled=false;$("scbaSave").textContent=scbaPin?"Save Changes":"Unlock & Save";}
+}
+function scbaBuildPdf(records,syncedAt){
+ // Two manufacturer pages, a complete inventory snapshot, independent of active filters.
+ if(records.length!==30||!SCBA_IDS.every(id=>records.some(r=>r.id===id)))throw new Error("Incomplete cylinder inventory.");
+ const enc=new TextEncoder(),objects=[],add=obj=>(objects.push(obj),objects.length);
+ const catalog=add(""),pageRoot=add(""),normal=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),bold=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"),ids=[];
+ const escape=v=>Array.from(String(v??"").replace(/[–—]/g,"-").replace(/[^\x20-\xff]/g,"?"),ch=>ch.charCodeAt(0)>126?"\\"+ch.charCodeAt(0).toString(8).padStart(3,"0"):ch==="("||ch===")"||ch==="\\"?"\\"+ch:ch).join("");
+ const central=v=>new Date(v).toLocaleString("en-US",{timeZone:"America/Chicago",year:"numeric",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+ const date=v=>v?new Date(v+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"}):"Not recorded";
+ const total=status=>records.filter(t=>t.status===status).length;
+ const airpacks=records.filter(t=>t.airpack===true).length,tankOnly=records.filter(t=>t.airpack===false).length;
+ const palette={"FULL":"0.12 0.38 0.22","NOT VERIFIED":"0.30 0.34 0.32","NEEDS FILLED":"0.57 0.33 0.06","OUT OF SERVICE":"0.64 0.16 0.16","NEEDS INSPECTION":"0.57 0.33 0.06","MISSING":"0.64 0.16 0.16","IN USE":"0.17 0.31 0.52"};
+ for(const [pageIndex,prefix,manufacturer] of [[0,"S","Scott"],[1,"D","Dräger"]]){
+  const tanks=SCBA_IDS.filter(id=>id.startsWith(prefix)).map(id=>records.find(t=>t.id===id));
+  let stream="";
+  const rect=(x,y,w,h,color)=>{stream+=color+" rg "+x+" "+y+" "+w+" "+h+" re f\n";};
+  const rule=(x,y,x2,y2)=>{stream+="0.79 0.83 0.80 RG 0.45 w "+x+" "+y+" m "+x2+" "+y2+" l S\n";};
+  const text=(x,y,value,size=9,strong=false,color="0.08 0.13 0.10")=>{stream+=color+" rg BT /"+(strong?"F2":"F1")+" "+size+" Tf "+x+" "+y+" Td ("+escape(value)+") Tj ET\n";};
+  rect(36,736,540,30,"0.09 0.29 0.20");text(47,746,"SCBA CYLINDER INVENTORY - FULL BACKUP",15,true,"1 1 1");
+  text(36,721,"PEACE VALLEY-WHITE CHURCH FIRE DEPARTMENT",10,true,"0.09 0.29 0.20");
+  text(36,708,"Generated: "+central(new Date())+" CT   |   Inventory synced: "+central(syncedAt)+" CT",8.5);
+  rect(36,659,540,39,"0.93 0.96 0.94");
+  text(44,685,"DEPARTMENT TOTAL: "+records.length+" cylinders (18 Scott / 12 Dräger)",9.5,true,"0.09 0.29 0.20");
+  text(44,673,"Full: "+total("FULL")+"   Needs filled: "+total("NEEDS FILLED")+"   In use: "+total("IN USE")+"   Out of service: "+total("OUT OF SERVICE")+"   Needs inspection: "+total("NEEDS INSPECTION")+"   Missing: "+total("MISSING")+"   Not verified: "+total("NOT VERIFIED"),8);
+  text(44,663,"Connected to airpack: "+airpacks+"   Tank only: "+tankOnly+"   Setup not recorded: "+(records.length-airpacks-tankOnly),8);
+  text(36,638,manufacturer+" - "+tanks.length+" cylinders",14,true,"0.09 0.29 0.20");
+  const top=624,rowH=27,x=[36,79,194,281,386,473,576];
+  rect(36,top-22,540,22,"0.09 0.29 0.20");
+  const headers=["Tank ID","Status","Location","Setup","Last filled","Last updated (CT)"];
+  for(let j=0;j<headers.length;j++)text(x[j]+5,top-14,headers[j],8.5,true,"1 1 1");
+  tanks.forEach((tank,i)=>{
+   const y=top-22-i*rowH;
+   if(i%2===0)rect(36,y-rowH,540,rowH,"0.96 0.97 0.96");
+   rule(36,y-rowH,576,y-rowH);
+   text(x[0]+5,y-16,tank.id,9,true);
+   text(x[1]+5,y-16,tank.status,8.7,true,palette[tank.status]);
+   text(x[2]+5,y-16,tank.location,8.5);
+   text(x[3]+5,y-16,tank.airpack===true?"Connected to airpack":tank.airpack===false?"Tank only":"Not recorded",8.4);
+   text(x[4]+5,y-16,date(tank.lastFilled),8.3);
+   if(tank.updatedAt&&Number.isFinite(new Date(tank.updatedAt).getTime())){
+    const updated=new Date(tank.updatedAt);text(x[5]+5,y-10,updated.toLocaleDateString("en-US",{timeZone:"America/Chicago",month:"short",day:"numeric",year:"numeric"}),8.3);
+    text(x[5]+5,y-21,updated.toLocaleTimeString("en-US",{timeZone:"America/Chicago",hour:"numeric",minute:"2-digit"}),8.3);
+   }else{text(x[5]+5,y-16,"Not recorded",8.3);}
+  });
+  text(36,45,"Snapshot only. Verify actual cylinder pressure and serviceability before use.",8.5,false,"0.31 0.38 0.33");
+  rule(36,37,576,37);text(36,25,"PVWC SCBA Inventory | Page "+(pageIndex+1)+" of 2",8);
+  const contents=add("<< /Length "+enc.encode(stream).length+" >>\nstream\n"+stream+"endstream");
+  ids.push(add("<< /Type /Page /Parent "+pageRoot+" 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 "+normal+" 0 R /F2 "+bold+" 0 R >> >> /Contents "+contents+" 0 R >>"));
+ }
+ objects[catalog-1]="<< /Type /Catalog /Pages "+pageRoot+" 0 R >>";objects[pageRoot-1]="<< /Type /Pages /Kids ["+ids.map(id=>id+" 0 R").join(" ")+"] /Count "+ids.length+" >>";
+ const chunks=[enc.encode("%PDF-1.4\n")],offsets=[0];let length=chunks[0].length;
+ objects.forEach((obj,i)=>{offsets.push(length);const bytes=enc.encode((i+1)+" 0 obj\n"+obj+"\nendobj\n");chunks.push(bytes);length+=bytes.length;});
+ let xref="xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";
+ for(let i=1;i<offsets.length;i++)xref+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
+ chunks.push(enc.encode(xref+"trailer\n<< /Size "+(objects.length+1)+" /Root "+catalog+" 0 R >>\nstartxref\n"+length+"\n%%EOF"));
+ return new Blob(chunks,{type:"application/pdf"});
+}
+function scbaDownload(){
+ if(!memberSession()||!scbaFresh||scbaLoading||scbaSaving||!scbaLastSync||$("scbaSection").classList.contains("hidden"))return;
+ try{
+  const blob=scbaBuildPdf(scbaRecords,scbaLastSync),url=URL.createObjectURL(blob),link=document.createElement("a");
+  link.href=url;link.download="PVWC-SCBA-Inventory-"+localCalendarDate()+".pdf";link.style.display="none";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  $("scbaMessage").textContent="Full PDF backup prepared — all 30 cylinders, regardless of filters.";
+ }catch(error){$("scbaMessage").textContent="Unable to prepare SCBA PDF backup. "+error.message;}
 }
 scbaOptions($("scbaStatusFilter"),["All statuses",...SCBA_STATUSES]);
 scbaOptions($("scbaLocationFilter"),["All locations","All POVs",...SCBA_LOCATIONS]);
 scbaOptions($("scbaTankStatus"),SCBA_STATUSES);scbaOptions($("scbaTankLocation"),SCBA_LOCATIONS);
 $("scbaStatusFilter").onchange=scbaRender;$("scbaLocationFilter").onchange=scbaRender;
-$("scbaRefresh").onclick=loadScba;$("scbaUnlock").onclick=scbaUnlock;
+$("scbaRefresh").onclick=loadScba;$("scbaUnlock").onclick=scbaUnlock;$("scbaPdfBackup").onclick=scbaDownload;
 $("scbaEditForm").addEventListener("submit",scbaSave);
 $("scbaCancel").onclick=()=>{if(!scbaSaving){scbaEditing=null;$("scbaDialog").close();}};
 $("scbaDialog").addEventListener("cancel",event=>{if(scbaSaving)event.preventDefault();else scbaEditing=null;});

@@ -1873,7 +1873,6 @@ $("unlockStatusBtn").addEventListener("click",unlockUnitStatus);
 $("lockStatusBtn").addEventListener("click",lockUnitStatus);
 document.querySelectorAll("[data-unit]").forEach(button=>button.addEventListener("click",()=>saveUnitStatus(button.dataset.unit)));
 if(statusPoll)clearInterval(statusPoll);statusPoll=setInterval(()=>{if(!$("statusBoard").classList.contains("hidden"))loadUnitStatus();},10000);
-setInterval(()=>{statusRotationOffset++;reorderStatusCards();},5000);
 setInterval(()=>{if(!$("calendarSection").classList.contains("hidden"))loadCalendar();},60000);
 
 $("inspectionMonth").value=new Date().toISOString().slice(0,7);

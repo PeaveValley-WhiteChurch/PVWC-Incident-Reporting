@@ -304,10 +304,10 @@ function validScbaDate(value){
 async function readScba(){
  const stored=await redis.hGetAll(SCBA_HASH);
  return SCBA_IDS.map(id=>{
-  const raw=stored[id];if(!raw)return {id,status:"NOT VERIFIED",location:"Unassigned",lastFilled:"",revision:"",updatedAt:null};
+  const raw=stored[id];if(!raw)return {id,status:"NOT VERIFIED",location:"Unassigned",lastFilled:"",airpack:null,revision:"",updatedAt:null};
   const value=JSON.parse(raw);
   if(!SCBA_STATUSES.includes(value.status)||!SCBA_LOCATIONS.includes(value.location)||typeof value.lastFilled!=="string"||typeof value.revision!=="string")throw new Error("Invalid inventory record");
-  return {id,status:value.status,location:value.location,lastFilled:value.lastFilled,revision:value.revision,updatedAt:value.updatedAt};
+  return {id,status:value.status,location:value.location,lastFilled:value.lastFilled,airpack:typeof value.airpack==="boolean"?value.airpack:null,revision:value.revision,updatedAt:value.updatedAt};
  });
 }
 async function handleScba(req,res,origin){
@@ -327,8 +327,11 @@ async function handleScba(req,res,origin){
    return send(res,401,{error:"Incorrect department passcode."},origin);
   }
   if(body.action==="verify")return send(res,200,{success:true},origin);
-  if(body.action!=="update"||!SCBA_IDS.includes(body.id)||!SCBA_STATUSES.includes(body.status)||!SCBA_LOCATIONS.includes(body.location)||!validScbaDate(body.lastFilled)||typeof body.revision!=="string"||!(/^(?:[a-f0-9-]{36})?$/.test(body.revision)))return send(res,400,{error:"Select a valid cylinder, status, location, and past or current fill date."},origin);
-  const record={status:body.status,location:body.location,lastFilled:body.lastFilled,revision:randomUUID(),updatedAt:new Date().toISOString()};
+  if(body.action!=="update"||!SCBA_IDS.includes(body.id)||!SCBA_STATUSES.includes(body.status)||!SCBA_LOCATIONS.includes(body.location)||!validScbaDate(body.lastFilled)||(body.airpack!==undefined&&body.airpack!==null&&typeof body.airpack!=="boolean")||typeof body.revision!=="string"||!(/^(?:[a-f0-9-]{36})?$/.test(body.revision)))return send(res,400,{error:"Select a valid cylinder, status, location, and past or current fill date."},origin);
+  // Older app versions omit airpack; retain the recorded setup in that case.
+  let airpack=body.airpack;
+  if(airpack===undefined){const previous=await redis.hGet(SCBA_HASH,body.id);const setup=previous?JSON.parse(previous).airpack:null;airpack=typeof setup==="boolean"?setup:null;}
+  const record={status:body.status,location:body.location,lastFilled:body.lastFilled,airpack,revision:randomUUID(),updatedAt:new Date().toISOString()};
   const changed=await redis.eval(SCBA_CAS,{keys:[SCBA_HASH],arguments:[body.id,body.revision,JSON.stringify(record)]});
   if(Number(changed)!==1)return send(res,409,{error:"This cylinder changed on another device. Refresh and retry."},origin);
   return send(res,200,{success:true,tanks:await readScba()},origin);

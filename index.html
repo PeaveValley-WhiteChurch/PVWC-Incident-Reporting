@@ -326,6 +326,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 @media print{body.handoff-print-only > :not(#patientHandoffDialog){display:none!important}body.handoff-print-only #patientHandoffDialog{display:block!important;position:static!important;inset:auto!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;border:0!important;border-radius:0!important;box-shadow:none!important}body.handoff-print-only #patientHandoffDialog::backdrop{display:none}body.handoff-print-only .handoff-top{position:static!important;background:white!important;color:#174b32!important;box-shadow:none;padding:0 0 7px;border-bottom:2px solid #174b32}body.handoff-print-only .handoff-title-row h2,body.handoff-print-only .handoff-brand{color:#174b32!important}body.handoff-print-only .handoff-no-print{display:none!important}body.handoff-print-only .handoff-body{padding:9px 0}body.handoff-print-only .handoff-group{break-inside:auto}body.handoff-print-only .handoff-group h3{break-after:avoid}body.handoff-print-only .handoff-cell{break-inside:avoid}body.handoff-print-only .handoff-cell dd{font-size:11pt;font-weight:400}}
 
 .scba-panel{padding:14px}.scba-header{display:flex;align-items:center;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px}.scba-header h2{margin:0;border:0;padding:0;font-size:19px}.scba-sub{font-size:12px;color:var(--muted);margin:8px 0}.scba-toolbar{display:flex;gap:8px}.scba-mini{min-height:36px!important;padding:8px 12px!important;font-size:13px!important}.scba-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:5px;margin:12px 0}.scba-count{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border:1px solid var(--scba-border);border-radius:8px;background:var(--scba-bg);color:var(--scba-text);cursor:pointer;padding:4px}.scba-count[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}.scba-count strong{font-size:18px;line-height:1}.scba-count span{font-size:9px;font-weight:800;text-align:center;line-height:1.1}.scba-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 16px}.scba-filters select{min-height:38px;padding:6px;font-size:13px}.scba-heading{font-size:16px;color:var(--green);display:flex;align-items:baseline;justify-content:space-between;margin:14px 0 6px}.scba-heading span{font-size:11px;color:var(--muted);font-weight:500}.scba-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}.scba-tank{text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0;border:1px solid var(--scba-border);border-left:4px solid var(--scba-border);background:var(--scba-bg);color:var(--scba-text);border-radius:8px;padding:8px;cursor:pointer;line-height:1.2}.scba-tank:disabled{opacity:.65;cursor:default}.scba-tank strong{font-size:15px}.scba-tank span{font-size:11px;overflow-wrap:anywhere}.scba-tank .scba-state{font-size:11px;font-weight:850}.scba-unknown{--scba-bg:#f1f3f4;--scba-border:#89939b;--scba-text:#374750}.scba-full{--scba-bg:#e8f5e9;--scba-border:#388e3c;--scba-text:#205a2b}.scba-fill{--scba-bg:#fff0de;--scba-border:#d27a19;--scba-text:#854a00}.scba-oos{--scba-bg:#fde8e8;--scba-border:#b92a2a;--scba-text:#8f2020}.scba-inspect{--scba-bg:#fff8d9;--scba-border:#c49a17;--scba-text:#725500}.scba-missing{--scba-bg:#eee5f8;--scba-border:#8152ad;--scba-text:#63388c}.scba-use{--scba-bg:#e5efff;--scba-border:#3976c5;--scba-text:#28568e}.scba-dialog{width:min(440px,calc(100% - 24px));max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:18px;background:white;color:var(--ink)}.scba-dialog::backdrop{background:#14271eb0}.scba-dialog h2{color:var(--green);margin:0 0 12px}.scba-dialog .field{margin-bottom:12px}.scba-dialog #scbaToday{margin-top:5px}.scba-dialog .actions{margin-bottom:0}.scba-dialog .status-message{color:var(--red)}@media(max-width:380px){.scba-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.scba-counts{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.scba-tank-head{display:flex;align-items:center;justify-content:space-between;gap:3px;width:100%;min-height:18px}.scba-tank .scba-airpack{font-size:9px;line-height:1.2;font-weight:900;letter-spacing:.02em;color:#fff;background:#174b32;border-radius:4px;padding:3px 4px;white-space:nowrap;flex-shrink:0}
 </style>
 </head>
 <body>
@@ -803,6 +804,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
    <h2 id="scbaDialogTitle">Cylinder</h2>
    <div class="field"><label for="scbaTankStatus">Current status</label><select id="scbaTankStatus"></select></div>
    <div class="field"><label for="scbaTankLocation">Apparatus / location</label><select id="scbaTankLocation"></select></div>
+   <div class="field"><label for="scbaAirpack">Cylinder setup</label><select id="scbaAirpack"><option value="">Not recorded</option><option value="true">Connected to airpack</option><option value="false">Tank only</option></select></div>
    <div class="field"><label for="scbaLastFilled">Last filled date</label><input id="scbaLastFilled" type="date"><button class="btn secondary scba-mini" type="button" id="scbaToday">Filled today</button></div>
    <small class="help">Record the actual fill date; leave blank if unknown.</small>
    <p id="scbaDialogMessage" role="alert" class="status-message"></p>
@@ -1600,12 +1602,14 @@ function scbaRender(){
   $(groupId).classList.toggle("hidden",filtered.length===0);
   for(const tank of filtered){
    const b=document.createElement("button");b.type="button";b.className="scba-tank scba-"+SCBA_COLORS[tank.status];
-   const name=document.createElement("strong");name.textContent=tank.id;
+   const head=document.createElement("div");head.className="scba-tank-head";
+   const name=document.createElement("strong");name.textContent=tank.id;head.append(name);
+   if(tank.airpack===true){const badge=document.createElement("span");badge.className="scba-airpack";badge.textContent="AIRPACK";head.append(badge);}
    const state=document.createElement("span");state.className="scba-state";state.textContent=tank.status;
    const place=document.createElement("span");place.textContent=tank.location;
    const fill=document.createElement("span");fill.textContent="Filled: "+scbaDate(tank.lastFilled);
-   b.append(name,state,place,fill);b.disabled=!scbaFresh;
-   b.setAttribute("aria-label",scbaName(tank.id)+", "+tank.status+", "+tank.location+", last filled "+scbaDate(tank.lastFilled)+". View or edit.");
+   b.append(head,state,place,fill);b.disabled=!scbaFresh;
+   b.setAttribute("aria-label",scbaName(tank.id)+", "+tank.status+", "+tank.location+", "+(tank.airpack===true?"Connected to airpack":tank.airpack===false?"Tank only":"Cylinder setup not recorded")+", last filled "+scbaDate(tank.lastFilled)+". View or edit.");
    b.onclick=()=>scbaOpen(tank.id);list.append(b);
   }
  }
@@ -1616,7 +1620,7 @@ async function scbaRequest(payload){
  const data=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(data.error||"SCBA inventory is unavailable. Try again shortly.");error.status=response.status;throw error;}return data;
 }
 function scbaAccept(data){
- if(!Array.isArray(data.tanks)||data.tanks.length!==30||!SCBA_IDS.every(id=>data.tanks.some(t=>t.id===id&&SCBA_STATUSES.includes(t.status)&&SCBA_LOCATIONS.includes(t.location))))throw new Error("Incomplete inventory received. Refresh before using it.");
+ if(!Array.isArray(data.tanks)||data.tanks.length!==30||!SCBA_IDS.every(id=>data.tanks.some(t=>t.id===id&&SCBA_STATUSES.includes(t.status)&&SCBA_LOCATIONS.includes(t.location)&&[true,false,null].includes(t.airpack))))throw new Error("Incomplete inventory received. Refresh before using it.");
  scbaRecords=SCBA_IDS.map(id=>data.tanks.find(t=>t.id===id));scbaFresh=true;scbaRender();
 }
 async function loadScba(){
@@ -1642,14 +1646,14 @@ function scbaOpen(id){
  if(!scbaFresh||scbaLoading||scbaSaving)return;
  const tank=scbaRecords.find(t=>t.id===id);if(!tank)return;
  scbaEditing=tank;$("scbaDialogTitle").textContent=scbaName(id);
- $("scbaTankStatus").value=tank.status;$("scbaTankLocation").value=tank.location;$("scbaLastFilled").value=tank.lastFilled||"";
+ $("scbaTankStatus").value=tank.status;$("scbaTankLocation").value=tank.location;$("scbaLastFilled").value=tank.lastFilled||"";$("scbaAirpack").value=tank.airpack===true?"true":tank.airpack===false?"false":"";
  $("scbaLastFilled").max=localCalendarDate();$("scbaDialogMessage").textContent="";
  $("scbaSave").textContent=scbaPin?"Save Changes":"Unlock & Save";
  $("scbaDialog").showModal();
 }
 async function scbaSave(event){
  event.preventDefault();if(scbaSaving||!scbaEditing)return;
- const editing=scbaEditing, payload={action:"update",id:editing.id,revision:editing.revision,status:$("scbaTankStatus").value,location:$("scbaTankLocation").value,lastFilled:$("scbaLastFilled").value};
+ const editing=scbaEditing, payload={action:"update",id:editing.id,revision:editing.revision,status:$("scbaTankStatus").value,location:$("scbaTankLocation").value,lastFilled:$("scbaLastFilled").value,airpack:$("scbaAirpack").value===""?null:$("scbaAirpack").value==="true"};
  scbaSaving=true;$("scbaSave").disabled=true;$("scbaCancel").disabled=true;
  try{
   if(!scbaPin){

@@ -454,7 +454,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="quick-btn" type="button" id="showTruckBtn"><span class="quick-icon" aria-hidden="true">🚒</span><span>Truck Inspections</span></button>
   <button class="quick-btn" type="button" id="showRepairsBtn"><span class="quick-icon" aria-hidden="true">🛠️</span><span>Maintenance</span></button>
   <button class="quick-btn" type="button" id="showScbaBtn"><span class="quick-icon" aria-hidden="true">🫧</span><span>SCBA Inventory</span></button>
-  <button class="quick-btn quick-resource" type="button" id="showEquipmentAdminBtn"><span class="quick-icon" aria-hidden="true">🔐</span><span>Admin Tools</span></button>
+  <button class="quick-btn quick-resource" type="button" id="showEquipmentAdminBtn"><span class="quick-icon" aria-hidden="true">🔐</span><span>Equipment Inventory</span></button>
   <button class="quick-btn quick-resource" type="button" id="showManualsQuickBtn"><span class="quick-icon" aria-hidden="true">📖</span><span>Operation Manuals</span></button>
   <button class="quick-btn quick-resource" type="button" id="showSopsQuickBtn"><span class="quick-icon" aria-hidden="true">📚</span><span>SOPs</span></button>
  </div>
@@ -481,7 +481,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="btn secondary" type="button" id="showUpdatesBtn">🆕 App Updates / What’s New</button>
    <button class="btn secondary" type="button" id="showUniformOrdersBtn">👕 Uniform Requests</button>
   <button class="btn secondary" type="button" id="showLoginRecordsBtn">🕒 Login Records</button>
-  <button class="btn secondary" type="button" id="showEquipmentAdminMoreBtn">🔐 Admin Tools</button>
+  <button class="btn secondary" type="button" id="showEquipmentAdminMoreBtn">🔐 Equipment Inventory</button>
   <button class="btn secondary" type="button" id="showMemberAccessBtn">🔐 Member Access Management</button>
  </div></section>
 </section>
@@ -793,7 +793,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 
 <section id="inventorySection" class="hidden">
  <section class="panel eq-panel">
-  <div class="scba-header"><h2>Department Equipment Inventory</h2><button class="btn secondary scba-mini" type="button" id="eqLock">Lock &amp; Exit</button></div>
+  <div class="scba-header"><h2>Equipment Inventory</h2><button class="btn secondary scba-mini" type="button" id="eqLock">Lock &amp; Exit</button></div>
   <div class="eq-toolbar"><button class="btn primary" type="button" id="eqAdd">+ Add Equipment</button><button class="btn secondary" type="button" id="eqRefresh">Refresh</button><button class="btn secondary" type="button" id="eqExport">Full PDF Backup</button><button class="btn secondary" type="button" id="eqPrint">Print / Save PDF</button></div>
   <p class="status-message" id="eqMessage" role="status" aria-live="polite"></p>
   <div id="eqStats" class="eq-stats"></div>
@@ -2760,7 +2760,7 @@ window.addEventListener("beforeunload",()=>photoUrls.forEach(URL.revokeObjectURL
 const tourSteps=[
  {title:"Your department dashboard",description:"This is the home screen. It gives members a quick overview of department activity and provides shortcuts to the main tools.",screen:"home",target:".system-strip"},
  {title:"Operational overview cards",description:"Tap a card to expand it and see more detail about trucks in service, units on calls, upcoming events and training, or open deficiencies.",screen:"home",target:".dashboard-grid"},
- {title:"Quick Access",description:"These shortcuts take you directly to Incident Reports, Unit Status, Truck Inspections, Maintenance, SCBA Inventory, Operation Manuals, and SOPs.",screen:"home",target:".quick-grid"},
+ {title:"Quick Access",description:"These shortcuts take you directly to Incident Reports, Unit Status, Truck Inspections, Maintenance, SCBA Inventory, Equipment Inventory, Operation Manuals, and SOPs.",screen:"home",target:".quick-grid"},
  {title:"Unit Status Board",description:"View the current status of department units and apparatus. Authorized members can unlock the controls to update a unit's status. Check the displayed status before relying on it operationally.",screen:"status",target:"#statusBoard"},
  {title:"Incident Reports",description:"Use this form to document a department incident and generate a PDF. Complete it according to department procedures, then distribute it through the approved process. This tour will not enter or submit any information.",screen:"incident",target:"#reportForm"},
  {title:"Truck Inspections",description:"Use the monthly truck check to record inspection results. Document failed items and deficiencies before generating the inspection PDF.",screen:"truck",target:"#truckForm"},
@@ -2944,7 +2944,7 @@ async function eqOpenAdmin(){
  eqUnlocking=true;const session=memberSession()?.token;
  const buttons=[$("showEquipmentAdminBtn"),$("showEquipmentAdminMoreBtn")];buttons.forEach(b=>b.disabled=true);
  try{
-  const pin=await requestRepairPasscode("Enter the department admin passcode to open Admin Tools.");
+  const pin=await requestRepairPasscode("Enter the department admin passcode to open Equipment Inventory.");
   if(!pin)return;
   const data=await eqRequest(pin,{action:"list"});
   if(memberSession()?.token!==session)return;
@@ -3087,7 +3087,7 @@ $("eqMarkIssued").onclick=()=>{$("eqIssuedDate").value=localCalendarDate();};
 $("eqMarkChecked").onclick=()=>{$("eqCheckedDate").value=localCalendarDate();};
 $("eqMarkReturned").onclick=()=>{$("eqReturnedDate").value=localCalendarDate();$("eqAssignee").value="";$("eqLocation").value="Station";$("eqCompartment").value="";};
 for(const event of ["pointerdown","keydown","input"])$("inventorySection").addEventListener(event,()=>{if(eqPin)eqActivity=Date.now();});
-setInterval(()=>{if(eqPin&&Date.now()-eqActivity>10*60*1000){showForm("home");alert("Admin Tools locked due to inactivity.");}},30000);
+setInterval(()=>{if(eqPin&&Date.now()-eqActivity>10*60*1000){showForm("home");alert("Equipment Inventory locked due to inactivity.");}},30000);
 window.addEventListener("afterprint",eqClearPrint);
 window.addEventListener("pagehide",()=>{if(eqPin){eqLock();$("inventorySection").classList.add("hidden");$("homeDashboard").classList.remove("hidden");}});
 

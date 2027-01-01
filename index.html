@@ -801,7 +801,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
  </section>
  <dialog id="scbaDialog" class="scba-dialog" aria-labelledby="scbaDialogTitle">
   <form id="scbaEditForm">
-   <h2 id="scbaDialogTitle">Cylinder</h2>
+   <h2 id="scbaDialogTitle" tabindex="0" autofocus>Cylinder</h2>
    <div class="field"><label for="scbaTankStatus">Current status</label><select id="scbaTankStatus"></select></div>
    <div class="field"><label for="scbaTankLocation">Apparatus / location</label><select id="scbaTankLocation"></select></div>
    <div class="field"><label for="scbaAirpack">Cylinder setup</label><select id="scbaAirpack"><option value="">Not recorded</option><option value="true">Connected to airpack</option><option value="false">Tank only</option></select></div>
@@ -1642,6 +1642,10 @@ async function scbaUnlock(){
  try{await scbaRequest({action:"verify",pin});if($("scbaSection").classList.contains("hidden"))return false;scbaPin=pin;$("scbaUnlock").textContent="Lock Editing";return true;}
  catch(error){$("scbaMessage").textContent=error.message;return false;}
 }
+function scbaShowDialog(){
+ $("scbaDialog").showModal();
+ $("scbaDialogTitle").focus({preventScroll:true});
+}
 function scbaOpen(id){
  if(!scbaFresh||scbaLoading||scbaSaving)return;
  const tank=scbaRecords.find(t=>t.id===id);if(!tank)return;
@@ -1649,7 +1653,7 @@ function scbaOpen(id){
  $("scbaTankStatus").value=tank.status;$("scbaTankLocation").value=tank.location;$("scbaLastFilled").value=tank.lastFilled||"";$("scbaAirpack").value=tank.airpack===true?"true":tank.airpack===false?"false":"";
  $("scbaLastFilled").max=localCalendarDate();$("scbaDialogMessage").textContent="";
  $("scbaSave").textContent=scbaPin?"Save Changes":"Unlock & Save";
- $("scbaDialog").showModal();
+ scbaShowDialog();
 }
 async function scbaSave(event){
  event.preventDefault();if(scbaSaving||!scbaEditing)return;
@@ -1659,7 +1663,7 @@ async function scbaSave(event){
   if(!scbaPin){
    // Close before the department-passcode dialog to avoid stacked modal focus issues.
    $("scbaDialog").close();
-   if(!await scbaUnlock()){if(!$("scbaSection").classList.contains("hidden"))$("scbaDialog").showModal();return;}
+   if(!await scbaUnlock()){if(!$("scbaSection").classList.contains("hidden"))scbaShowDialog();return;}
   }
   if($("scbaSection").classList.contains("hidden"))return;
   scbaAccept(await scbaRequest({...payload,pin:scbaPin}));
@@ -1669,7 +1673,7 @@ async function scbaSave(event){
   if(error.status===409){scbaFresh=false;scbaRender();scbaEditing=null;if($("scbaDialog").open)$("scbaDialog").close();$("scbaMessage").textContent="This tank was changed by another member. Refresh and reopen it.";return;}
   if(error.status===401){scbaPin="";$("scbaUnlock").textContent="Unlock Editing";}
   $("scbaDialogMessage").textContent=error.message;
-  if(!$("scbaSection").classList.contains("hidden")&&!$("scbaDialog").open)$("scbaDialog").showModal();
+  if(!$("scbaSection").classList.contains("hidden")&&!$("scbaDialog").open)scbaShowDialog();
  }finally{scbaSaving=false;$("scbaSave").disabled=false;$("scbaCancel").disabled=false;$("scbaSave").textContent=scbaPin?"Save Changes":"Unlock & Save";}
 }
 scbaOptions($("scbaStatusFilter"),["All statuses",...SCBA_STATUSES]);

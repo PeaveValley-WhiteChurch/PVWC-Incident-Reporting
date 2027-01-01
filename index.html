@@ -327,6 +327,8 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 
 .scba-panel{padding:14px}.scba-header{display:flex;align-items:center;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px}.scba-header h2{margin:0;border:0;padding:0;font-size:19px}.scba-sub{font-size:12px;color:var(--muted);margin:8px 0}.scba-toolbar{display:flex;gap:8px}.scba-mini{min-height:36px!important;padding:8px 12px!important;font-size:13px!important}.scba-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:5px;margin:12px 0}.scba-count{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border:1px solid var(--scba-border);border-radius:8px;background:var(--scba-bg);color:var(--scba-text);cursor:pointer;padding:4px}.scba-count[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}.scba-count strong{font-size:18px;line-height:1}.scba-count span{font-size:9px;font-weight:800;text-align:center;line-height:1.1}.scba-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 16px}.scba-filters select{min-height:38px;padding:6px;font-size:13px}.scba-heading{font-size:16px;color:var(--green);display:flex;align-items:baseline;justify-content:space-between;margin:14px 0 6px}.scba-heading span{font-size:11px;color:var(--muted);font-weight:500}.scba-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}.scba-tank{text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0;border:1px solid var(--scba-border);border-left:4px solid var(--scba-border);background:var(--scba-bg);color:var(--scba-text);border-radius:8px;padding:8px;cursor:pointer;line-height:1.2}.scba-tank:disabled{opacity:.65;cursor:default}.scba-tank strong{font-size:15px}.scba-tank span{font-size:11px;overflow-wrap:anywhere}.scba-tank .scba-state{font-size:11px;font-weight:850}.scba-unknown{--scba-bg:#f1f3f4;--scba-border:#89939b;--scba-text:#374750}.scba-full{--scba-bg:#e8f5e9;--scba-border:#388e3c;--scba-text:#205a2b}.scba-fill{--scba-bg:#fff0de;--scba-border:#d27a19;--scba-text:#854a00}.scba-oos{--scba-bg:#fde8e8;--scba-border:#b92a2a;--scba-text:#8f2020}.scba-inspect{--scba-bg:#fff8d9;--scba-border:#c49a17;--scba-text:#725500}.scba-missing{--scba-bg:#eee5f8;--scba-border:#8152ad;--scba-text:#63388c}.scba-use{--scba-bg:#e5efff;--scba-border:#3976c5;--scba-text:#28568e}.scba-dialog{width:min(440px,calc(100% - 24px));max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:18px;background:white;color:var(--ink)}.scba-dialog::backdrop{background:#14271eb0}.scba-dialog h2{color:var(--green);margin:0 0 12px}.scba-dialog .field{margin-bottom:12px}.scba-dialog #scbaToday{margin-top:5px}.scba-dialog .actions{margin-bottom:0}.scba-dialog .status-message{color:var(--red)}@media(max-width:380px){.scba-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.scba-counts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .scba-tank-head{display:flex;align-items:center;justify-content:space-between;gap:3px;width:100%;min-height:18px}.scba-tank .scba-airpack{font-size:9px;line-height:1.2;font-weight:900;letter-spacing:.02em;color:#fff;background:#174b32;border-radius:4px;padding:3px 4px;white-space:nowrap;flex-shrink:0}
+.eq-panel{padding:14px}.eq-toolbar,.eq-inline{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0}.eq-toolbar .btn{min-height:43px;flex:1 1 110px;padding:9px 12px;font-size:13px;width:auto}.eq-inline .btn{flex:1 1 100px;min-height:38px;width:auto}.eq-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:12px 0}.eq-stat{background:#edf5ef;border:1px solid var(--line);padding:9px 7px;border-radius:9px;text-align:center;font-size:11px;color:var(--muted)}.eq-stat strong{display:block;font-size:21px;color:var(--green)}.eq-stat.attention{background:#fff4db}.eq-stat.attention strong{color:#966000}.eq-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.eq-search{grid-column:1/-1}.eq-result{display:flex;align-items:center;justify-content:space-between;gap:7px;margin:13px 0 9px;font-size:13px}.eq-result .btn{width:auto}.eq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.eq-card{min-width:0;text-align:left;border:1px solid var(--line);border-left:4px solid #7c8980;background:#fbfdfb;color:var(--ink);border-radius:9px;padding:10px;cursor:pointer;font:inherit;overflow-wrap:anywhere}.eq-card.good{border-left-color:#32824c}.eq-card.bad{border-left-color:#b03939}.eq-card.warn{border-left-color:#bf861c}.eq-card:hover{background:#edf5ef}.eq-card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}.eq-card-title{font-weight:800;font-size:15px;color:var(--green)}.eq-card-meta{color:var(--muted);font-size:12px;margin:3px 0}.eq-pill{border-radius:5px;background:#e8eeea;color:#405348;font-size:10px;font-weight:800;padding:3px 5px;flex-shrink:0;max-width:47%;text-align:center}.eq-pill.good{background:#dff1e2;color:#176934}.eq-pill.bad{background:#fce7e7;color:#a12b2b}.eq-pill.warn{background:#fff0d5;color:#855900}.eq-card dl{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:9px 0 0;font-size:12px}.eq-card dt{font-size:11px;color:var(--muted);font-weight:600}.eq-card dd{margin:1px 0 0;font-weight:650;overflow-wrap:anywhere}.eq-dialog{max-width:680px;width:min(95vw,680px);max-height:92dvh;overflow:auto}.eq-dialog h3{font-size:15px;margin:18px 0 10px;border-bottom:1px solid var(--line);padding-bottom:6px;color:var(--green)}.eq-dialog .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eq-history{border:1px solid var(--line);border-radius:9px;padding:9px;margin-top:13px}.eq-history summary{cursor:pointer;font-weight:750;font-size:13px;color:var(--green)}.eq-history-entry{font-size:12px;border-top:1px solid var(--line);padding:8px 0;overflow-wrap:anywhere}.eq-history-entry strong{display:block}.eq-empty{grid-column:1/-1;padding:18px;border:1px dashed var(--line);border-radius:8px;color:var(--muted);text-align:center}.eq-card:disabled{cursor:default;opacity:.65}#inventoryPrint{display:none}@media(max-width:620px){.eq-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.eq-list{grid-template-columns:1fr}.eq-dialog .grid{grid-template-columns:repeat(2,minmax(0,1fr))}.eq-dialog input,.eq-dialog select{padding:8px 6px}.eq-stat strong{font-size:18px}}
+@media print{#inventorySection{display:none!important}body.inventory-printing > :not(#inventoryPrint){display:none!important}body.inventory-printing #inventoryPrint{display:block!important;color:#17231b;background:white;font:10pt/1.4 Arial,sans-serif;padding:0}#inventoryPrint h1{font-size:20pt;margin:0;color:#174b32}#inventoryPrint h2{font-size:14pt;border-bottom:2px solid #174b32;margin:18px 0 6px;break-after:avoid}#inventoryPrint h3{font-size:11pt;margin:10px 0 5px;break-after:avoid}#inventoryPrint p{margin:3px 0}#inventoryPrint table{width:100%;border-collapse:collapse;table-layout:fixed;overflow-wrap:anywhere;margin:6px 0 10px}#inventoryPrint th,#inventoryPrint td{border:1px solid #b4c3b8;text-align:left;padding:5px;vertical-align:top}#inventoryPrint th{background:#ebf2ed}#inventoryPrint thead{display:table-header-group}#inventoryPrint tr{break-inside:avoid}#inventoryPrint .eq-print-head{border-bottom:3px solid #174b32;padding-bottom:12px}#inventoryPrint .eq-print-item{break-before:auto;margin:13px 0}#inventoryPrint .eq-print-heading{break-after:avoid}}
 </style>
 </head>
 <body>
@@ -452,6 +454,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="quick-btn" type="button" id="showTruckBtn"><span class="quick-icon" aria-hidden="true">🚒</span><span>Truck Inspections</span></button>
   <button class="quick-btn" type="button" id="showRepairsBtn"><span class="quick-icon" aria-hidden="true">🛠️</span><span>Maintenance</span></button>
   <button class="quick-btn" type="button" id="showScbaBtn"><span class="quick-icon" aria-hidden="true">🫧</span><span>SCBA Inventory</span></button>
+  <button class="quick-btn quick-resource" type="button" id="showEquipmentAdminBtn"><span class="quick-icon" aria-hidden="true">🔐</span><span>Admin Tools</span></button>
   <button class="quick-btn quick-resource" type="button" id="showManualsQuickBtn"><span class="quick-icon" aria-hidden="true">📖</span><span>Operation Manuals</span></button>
   <button class="quick-btn quick-resource" type="button" id="showSopsQuickBtn"><span class="quick-icon" aria-hidden="true">📚</span><span>SOPs</span></button>
  </div>
@@ -478,6 +481,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="btn secondary" type="button" id="showUpdatesBtn">🆕 App Updates / What’s New</button>
    <button class="btn secondary" type="button" id="showUniformOrdersBtn">👕 Uniform Requests</button>
   <button class="btn secondary" type="button" id="showLoginRecordsBtn">🕒 Login Records</button>
+  <button class="btn secondary" type="button" id="showEquipmentAdminMoreBtn">🔐 Admin Tools</button>
   <button class="btn secondary" type="button" id="showMemberAccessBtn">🔐 Member Access Management</button>
  </div></section>
 </section>
@@ -787,6 +791,54 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 </section>
 
 
+<section id="inventorySection" class="hidden">
+ <section class="panel eq-panel">
+  <div class="scba-header"><h2>Department Equipment Inventory</h2><button class="btn secondary scba-mini" type="button" id="eqLock">Lock &amp; Exit</button></div>
+  <div class="eq-toolbar"><button class="btn primary" type="button" id="eqAdd">+ Add Equipment</button><button class="btn secondary" type="button" id="eqRefresh">Refresh</button><button class="btn secondary" type="button" id="eqExport">Full PDF Backup</button><button class="btn secondary" type="button" id="eqPrint">Print / Save PDF</button></div>
+  <p class="status-message" id="eqMessage" role="status" aria-live="polite"></p>
+  <div id="eqStats" class="eq-stats"></div>
+  <div class="eq-filters">
+   <div class="field eq-search"><label for="eqSearch">Search equipment, member, unit or asset ID</label><input type="search" id="eqSearch" placeholder="e.g. helmet, 1606, Engine"></div>
+   <div class="field"><label for="eqFilterCat">Category</label><select id="eqFilterCat"></select></div>
+   <div class="field"><label for="eqFilterStatus">Condition / service</label><select id="eqFilterStatus"></select></div>
+   <div class="field"><label for="eqFilterMember">Assigned member</label><select id="eqFilterMember"></select></div>
+   <div class="field"><label for="eqFilterLoc">Current location</label><select id="eqFilterLoc"></select></div>
+  </div>
+  <div class="eq-result"><strong id="eqResult"></strong><button type="button" class="btn secondary scba-mini" id="eqResetFilters">Clear Filters</button></div>
+  <div id="eqList" class="eq-list"></div>
+ </section>
+ <dialog id="eqDialog" class="scba-dialog eq-dialog" aria-labelledby="eqTitle">
+  <form id="eqForm">
+   <h2 id="eqTitle" tabindex="-1" autofocus>Equipment Details</h2>
+   <div class="grid">
+    <div class="field"><label for="eqCategory">Category *</label><select id="eqCategory" required></select></div>
+    <div class="field"><label for="eqName">Equipment type / name *</label><input id="eqName" maxlength="100" list="eqItemChoices" placeholder="Select or enter equipment" required><datalist id="eqItemChoices"></datalist></div>
+    <div class="field"><label for="eqAssetTag">Department asset ID / tag</label><input id="eqAssetTag" maxlength="60" placeholder="Optional"></div>
+    <div class="field"><label for="eqSerial">Serial number</label><input id="eqSerial" maxlength="90"></div>
+    <div class="field"><label for="eqMakeModel">Make / model</label><input id="eqMakeModel" maxlength="100"></div>
+    <div class="field"><label for="eqSize">Size / specification</label><input id="eqSize" maxlength="80" placeholder="e.g. 1¾ in × 50 ft, XL"></div>
+    <div class="field"><label for="eqQty">Quantity *</label><input id="eqQty" type="number" min="1" max="1000" step="1" value="1" required><small class="help">Group only identical items in the same location and condition.</small></div>
+    <div class="field"><label for="eqRadioMic">Radio microphone</label><select id="eqRadioMic"></select></div>
+   </div>
+   <h3>Custody &amp; condition</h3>
+   <div class="grid">
+    <div class="field"><label for="eqAssignee">Assigned member / unit</label><select id="eqAssignee"></select></div>
+    <div class="field"><label for="eqLocation">Current physical location *</label><select id="eqLocation" required></select></div>
+    <div class="field"><label for="eqCompartment">Compartment / shelf / locker</label><input id="eqCompartment" maxlength="100"></div>
+    <div class="field"><label for="eqStatus">Condition / service status *</label><select id="eqStatus" required></select></div>
+    <div class="field"><label for="eqIssuedDate">Last issued / transferred</label><input id="eqIssuedDate" type="date"></div>
+    <div class="field"><label for="eqCheckedDate">Last checked</label><input id="eqCheckedDate" type="date"></div>
+    <div class="field"><label for="eqReturnedDate">Last returned</label><input id="eqReturnedDate" type="date"></div>
+   </div>
+   <div class="eq-inline"><button class="btn secondary scba-mini" type="button" id="eqMarkIssued">Issued Today</button><button class="btn secondary scba-mini" type="button" id="eqMarkChecked">Checked Today</button><button class="btn secondary scba-mini" type="button" id="eqMarkReturned">Return to Station</button></div>
+   <small class="help">Return to Station clears the member assignment and sets the return date. Verify the location and condition before saving.</small>
+   <details id="eqHistoryBox" class="eq-history hidden"><summary>Assignment &amp; inspection history</summary><div id="eqHistory"></div></details>
+   <p class="status-message" id="eqEditMessage" role="alert"></p>
+   <div class="eq-toolbar"><button class="btn secondary" type="button" id="eqCancel">Cancel</button><button class="btn primary" type="submit" id="eqSave">Save Equipment</button></div>
+  </form>
+ </dialog>
+</section>
+
 <section id="scbaSection" class="hidden">
  <section class="panel scba-panel">
   <div class="scba-header"><h2>SCBA Cylinder Inventory</h2><button class="btn secondary scba-mini" type="button" id="scbaBack">Back</button></div>
@@ -934,7 +986,7 @@ function showMemberSession(){
  overlay.classList.toggle("hidden",signedIn);label.classList.toggle("hidden",!signedIn);
  document.querySelector("header").inert=!signedIn;
  for(const child of document.querySelector("main").children)if(child.id!=="quickDispatchOverlay")child.inert=!signedIn;
- if(signedIn){label.textContent="Signed in: "+session.unitNumber;const out=document.createElement("button");out.type="button";out.textContent="Sign Out";out.addEventListener("click",async()=>{out.disabled=true;const token=memberSession()?.token;clearDraftSyncCredentials();verifiedMemberSession=null;sessionStorage.removeItem(MEMBER_SESSION_KEY);showMemberSession();try{if(token)await memberRequest({action:"logout",token});}catch{}finally{location.reload();}});label.append(out);refreshDashboard();}
+ if(signedIn){label.textContent="Signed in: "+session.unitNumber;const out=document.createElement("button");out.type="button";out.textContent="Sign Out";out.addEventListener("click",async()=>{out.disabled=true;const token=memberSession()?.token;eqLock();clearDraftSyncCredentials();verifiedMemberSession=null;sessionStorage.removeItem(MEMBER_SESSION_KEY);showMemberSession();try{if(token)await memberRequest({action:"logout",token});}catch{}finally{location.reload();}});label.append(out);refreshDashboard();}
 }
 function setEnrollMode(active){
  memberEnrollMode=active;$("memberEnrollmentFields").classList.toggle("hidden",!active);
@@ -1267,7 +1319,7 @@ function updateType(){
  updateInternalCategory();
  syncMvaPatientUI();syncMvaOwnerUI();previousReportType=type;
 }
-function showForm(which){$("scbaSection").classList.toggle("hidden",which!=="scba");if(which==="scba")loadScba();else scbaLock();$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals"||which==="policies")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"});hidePinPad()}
+function showForm(which){$("inventorySection").classList.toggle("hidden",which!=="inventory");if(which!=="inventory")eqLock();$("scbaSection").classList.toggle("hidden",which!=="scba");if(which==="scba")loadScba();else scbaLock();$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals"||which==="policies")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"});hidePinPad()}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
@@ -1366,6 +1418,7 @@ pullRefreshStyle.textContent="#pullRefreshIndicator{position:fixed;z-index:10020
 document.head.appendChild(pullRefreshStyle);
 function currentRefreshView(){
  if(!$("homeDashboard").classList.contains("hidden"))return "home";
+ if(!$("inventorySection").classList.contains("hidden"))return "inventory";
  if(!$("scbaSection").classList.contains("hidden"))return "scba";
  if(!$("statusBoard").classList.contains("hidden"))return "status";
  if(!$("calendarSection").classList.contains("hidden"))return "calendar";
@@ -1381,6 +1434,7 @@ async function refreshCurrentView(){
  try{
   const view=currentRefreshView();
   if(view==="home")await refreshDashboard();
+  else if(view==="inventory")await eqLoad();
   else if(view==="scba")await loadScba();
   else if(view==="status")await loadUnitStatus();
   else if(view==="calendar")await loadCalendar();
@@ -1986,7 +2040,7 @@ $("internalCategory").addEventListener("change",updateInternalCategory);
 $("internalThirdParty").addEventListener("change",updateInternalCategory);
 let photoUrls=[];
 const printTextareas=[];
-window.addEventListener("beforeprint",()=>{positionPatientSection(false);document.querySelectorAll("#reportForm textarea,#truckForm textarea").forEach(el=>{const out=document.createElement("div");out.className="print-value";out.textContent=el.value||" ";el.insertAdjacentElement("afterend",out);printTextareas.push(out)})});
+window.addEventListener("beforeprint",()=>{if(document.body.classList.contains("inventory-printing"))return;positionPatientSection(false);document.querySelectorAll("#reportForm textarea,#truckForm textarea").forEach(el=>{const out=document.createElement("div");out.className="print-value";out.textContent=el.value||" ";el.insertAdjacentElement("afterend",out);printTextareas.push(out)})});
 window.addEventListener("afterprint",()=>{printTextareas.splice(0).forEach(el=>el.remove());positionPatientSection($("type").value==="Patient / Medical Incident");});
 $("attachments").addEventListener("change",e=>{photoUrls.forEach(URL.revokeObjectURL);photoUrls=[];$("photoList").replaceChildren();Array.from(e.target.files||[]).forEach(file=>{if(!file.type.startsWith("image/"))return;const url=URL.createObjectURL(file);photoUrls.push(url);const img=document.createElement("img");img.src=url;img.alt="Attached incident photo";$("photoList").append(img)})});
 function pdfEscape(value){
@@ -2213,7 +2267,7 @@ function prepareMvaPatientPrint(){
  }
  $("medicalSection").append(container);
 }
-window.addEventListener("beforeprint",prepareMvaPatientPrint);
+window.addEventListener("beforeprint",()=>{if(!document.body.classList.contains("inventory-printing"))prepareMvaPatientPrint();});
 window.addEventListener("afterprint",()=>$("medicalSection").querySelector(".mva-patient-print")?.remove());
 function collectMvaOwners(){
  captureActiveMvaOwner();
@@ -2226,7 +2280,7 @@ function prepareMvaOwnerPrint(){
  for(const group of collectMvaOwners()){const article=document.createElement("article"),heading=document.createElement("h3");heading.textContent=group.title;article.append(heading);for(const row of group.rows){const p=document.createElement("p");p.textContent=row.label+": "+row.value;article.append(p);}container.append(article);}
  $("ownerSection").append(container);
 }
-window.addEventListener("beforeprint",prepareMvaOwnerPrint);
+window.addEventListener("beforeprint",()=>{if(!document.body.classList.contains("inventory-printing"))prepareMvaOwnerPrint();});
 window.addEventListener("afterprint",()=>$("ownerSection").querySelector(".mva-owner-print")?.remove());
 
 const destinationInput=$("destination"),destinationChoices=[...$("destinationChoices").querySelectorAll("button")];
@@ -2822,6 +2876,220 @@ $("repairPassForm").addEventListener("submit",event=>{event.preventDefault();res
 $("repairPassCancel").addEventListener("click",()=>resolveRepairPass(null));
 $("repairPassDialog").addEventListener("cancel",event=>{event.preventDefault();resolveRepairPass(null);});
 $("repairPassDialog").addEventListener("close",()=>resolveRepairPass(null));
+
+// Admin equipment register. All records and the passcode remain in page memory only.
+const EQ_API="https://pvwc-unit-status-live.onrender.com/api/equipment-inventory";
+const EQ_CATALOG={
+ "Turnout Gear":["Turnout boots","Turnout pants","Turnout jacket","Structural helmet","Structural gloves","Protective hood","Suspenders"],
+ "Wildland Gear":["Wildland boots","Wildland pants","Wildland jacket","Nomex shirt","Nomex pants","Wildland helmet","Wildland gloves","Fire shelter"],
+ "Communications":["Portable radio","Mobile radio","Radio speaker microphone","Radio charger","Radio battery"],
+ "SCBA / PPE":["SCBA mask","SCBA airpack","Face shield","Safety glasses","Hearing protection","Personal accountability tag"],
+ "Hand Tools":["Axe","Flat-head axe","Pick-head axe","Spud bar","Halligan bar","Pike pole","Sledgehammer","Bolt cutters","Shovel","Rake","McLeod","Pulaski","Wrench","Spanner wrench","Chain saw","Rescue saw"],
+ "Traffic / Scene Safety":["Stop/slow sign","Traffic cone","Traffic vest","Wheel chock","Cribbing block","Barrier tape","Road flare"],
+ "Lighting / Power":["Flashlight","Hand light","Scene light","Generator","Extension cord"],
+ "Ventilation":["Fan","Positive pressure fan","Blower","Smoke ejector"],
+ "Water Supply / Hose":["Attack hose","Fill hose","Supply hose","Hard suction hose","Booster hose","Forestry hose","Hydrant wrench","Porta pond / portable tank","Hose clamp","Hose bridge","Hose strap"],
+ "Nozzles / Appliances":["Nozzle","Fog nozzle","Smooth bore nozzle","Foam nozzle","Gated wye","Siamese","Adapter","Reducer","Intake valve","Portable monitor"],
+ "Detection / Monitoring":["Thermal imaging camera / scanner","CO detector","Multi-gas detector","Laser thermometer"],
+ "Medical Equipment":["Medical bag","First aid kit","Trauma bag","AED","Oxygen bag","Suction unit","BVM","Stretcher"],
+ "Other":["Other equipment"]
+};
+const EQ_STATES=["Not verified","In service","Out of service","Damaged","Needs repair","Needs replacement","Needs inspection","Missing","Retired"];
+const EQ_LOCATIONS=["Unassigned","Member possession","Station","Repair / vendor","Unknown",...APPARATUS_UNITS,...PERSONNEL_UNITS];
+const EQ_FIELDS={category:"eqCategory",name:"eqName",assetTag:"eqAssetTag",serial:"eqSerial",makeModel:"eqMakeModel",size:"eqSize",quantity:"eqQty",radioMic:"eqRadioMic",assignee:"eqAssignee",location:"eqLocation",compartment:"eqCompartment",status:"eqStatus",issuedDate:"eqIssuedDate",checkedDate:"eqCheckedDate",returnedDate:"eqReturnedDate"};
+let eqPin="",eqRecords=[],eqEditing=null,eqGeneration=0,eqBusy=false,eqFresh=false,eqUnlocking=false,eqActivity=0;
+const eqEscape=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+const eqMember=value=>value?(reportingMembers.find(m=>m.unit===value)?.label||"Unit "+value):"None";
+const eqLocation=value=>value.startsWith("POV-")?"POV — "+eqMember(value.slice(4)):value;
+const eqTone=status=>status==="In service"?"good":["Out of service","Damaged","Needs replacement","Missing","Retired"].includes(status)?"bad":status==="Not verified"?"":"warn";
+const eqDate=value=>value||"Not recorded";
+const eqTimestamp=value=>new Date(value).toLocaleString("en-US",{timeZone:"America/Chicago"});
+function eqOptions(id,values){
+ $(id).replaceChildren(...values.map(value=>Array.isArray(value)?new Option(value[1],value[0]):new Option(value,value)));
+}
+function eqUpdateChoices(){
+ $("eqItemChoices").replaceChildren(...(EQ_CATALOG[$("eqCategory").value]||[]).map(v=>{const o=document.createElement("option");o.value=v;return o;}));
+}
+function eqFiltersReset(){
+ for(const id of ["eqSearch","eqFilterCat","eqFilterStatus","eqFilterMember","eqFilterLoc"])$(id).value="";
+}
+function eqSetBusy(value){
+ eqBusy=value;for(const id of ["eqAdd","eqRefresh","eqExport","eqPrint","eqSave","eqCancel"])$(id).disabled=value||(!eqFresh&&["eqAdd","eqExport","eqPrint"].includes(id));
+ for(const card of $("eqList").querySelectorAll("button"))card.disabled=value||!eqFresh;
+}
+function eqClearPrint(){document.body.classList.remove("inventory-printing");$("inventoryPrint")?.remove();}
+function eqLock(){
+ eqGeneration++;eqPin="";eqRecords=[];eqEditing=null;eqBusy=false;eqFresh=false;eqActivity=0;
+ if($("eqDialog").open)$("eqDialog").close();
+ $("eqForm").reset();$("eqHistory").replaceChildren();$("eqEditMessage").textContent="";
+ $("eqList").replaceChildren();$("eqStats").replaceChildren();$("eqMessage").textContent="";
+ $("eqResult").textContent="";eqFiltersReset();eqClearPrint();
+}
+function eqFail(error){
+ if(error.status===401||error.status===403||error.status===429){eqLock();showForm("home");alert(error.message);return;}
+ $("eqMessage").textContent=error.message;
+}
+async function eqRequest(pin,payload){
+ const response=await memberFetch(EQ_API,{method:"POST",cache:"no-store",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,pin})});
+ const data=await response.json().catch(()=>({}));
+ if(!response.ok){const e=new Error(data.error||"Equipment inventory unavailable. Try again shortly.");e.status=response.status;throw e;}
+ return data;
+}
+function eqAccept(records){
+ if(!Array.isArray(records))throw new Error("Inventory response not ready. Try again shortly.");
+ eqRecords=records;eqFresh=true;eqActivity=Date.now();eqRender();
+}
+async function eqOpenAdmin(){
+ if(eqUnlocking||!memberSession())return;
+ eqUnlocking=true;const session=memberSession()?.token;
+ const buttons=[$("showEquipmentAdminBtn"),$("showEquipmentAdminMoreBtn")];buttons.forEach(b=>b.disabled=true);
+ try{
+  const pin=await requestRepairPasscode("Enter the department admin passcode to open Admin Tools.");
+  if(!pin)return;
+  const data=await eqRequest(pin,{action:"list"});
+  if(memberSession()?.token!==session)return;
+  eqPin=pin;eqAccept(data.records);eqSetBusy(false);showForm("inventory");
+  $("eqMessage").textContent="Admin access • Shared inventory updated "+eqTimestamp(new Date());
+ }catch(error){alert(error.message);}finally{eqUnlocking=false;buttons.forEach(b=>b.disabled=false);}
+}
+async function eqLoad(){
+ if(!eqPin||eqBusy||$("eqDialog").open)return;
+ const gen=eqGeneration;eqFresh=false;eqSetBusy(true);$("eqMessage").textContent="Refreshing shared inventory…";
+ try{const data=await eqRequest(eqPin,{action:"list"});if(gen!==eqGeneration)return;eqAccept(data.records);$("eqMessage").textContent="Shared inventory updated "+eqTimestamp(new Date());}
+ catch(error){if(gen===eqGeneration){eqFresh=false;eqFail(error);}}
+ finally{if(gen===eqGeneration)eqSetBusy(false);}
+}
+function eqRender(){
+ const stats=[["Total items",eqRecords.reduce((n,r)=>n+r.quantity,0)],["Assigned to members",eqRecords.filter(r=>r.assignee).reduce((n,r)=>n+r.quantity,0)],["On apparatus",eqRecords.filter(r=>APPARATUS_UNITS.includes(r.location)).reduce((n,r)=>n+r.quantity,0)],["Needs attention",eqRecords.filter(r=>r.status!=="In service"&&r.status!=="Retired").reduce((n,r)=>n+r.quantity,0)]];
+ $("eqStats").innerHTML=stats.map(([label,n],i)=>'<div class="eq-stat '+(i===3?'attention':'')+'"><strong>'+n+'</strong>'+label+'</div>').join("");
+ const query=$("eqSearch").value.toLowerCase().trim(),cat=$("eqFilterCat").value,status=$("eqFilterStatus").value,who=$("eqFilterMember").value,loc=$("eqFilterLoc").value;
+ const records=eqRecords.filter(r=>(!cat||r.category===cat)&&(!status||r.status===status)&&(!who||(who==="__none"?!r.assignee:r.assignee===who))&&(!loc||r.location===loc)&&(!query||[r.name,r.category,r.assetTag,r.serial,r.makeModel,r.size,r.quantity,r.radioMic,r.status,eqMember(r.assignee),eqLocation(r.location),r.compartment].join(" ").toLowerCase().includes(query))).sort((a,b)=>a.category.localeCompare(b.category)||a.name.localeCompare(b.name)||a.assetTag.localeCompare(b.assetTag));
+ $("eqResult").textContent=records.length+" of "+eqRecords.length+" equipment records";
+ const list=$("eqList");list.replaceChildren();
+ for(const r of records){
+  const b=document.createElement("button");b.type="button";b.className="eq-card "+eqTone(r.status);b.disabled=eqBusy||!eqFresh;
+  const detail=(label,v)=>'<div><dt>'+label+'</dt><dd>'+eqEscape(v)+'</dd></div>';
+  b.innerHTML='<div class="eq-card-top"><span class="eq-card-title">'+eqEscape(r.name)+(r.quantity>1?' × '+r.quantity:'')+'</span><span class="eq-pill '+eqTone(r.status)+'">'+eqEscape(r.status)+'</span></div><div class="eq-card-meta">'+eqEscape([r.category,r.assetTag,r.size,r.radioMic!=="Not applicable"?r.radioMic:""].filter(Boolean).join(" • "))+'</div><dl>'+detail("Assigned to",eqMember(r.assignee))+detail("Location",eqLocation(r.location)+(r.compartment?" · "+r.compartment:""))+detail("Last checked",eqDate(r.checkedDate))+detail("Last returned",eqDate(r.returnedDate))+'</dl>';
+  b.onclick=()=>eqOpen(r);list.append(b);
+ }
+ if(!records.length){const p=document.createElement("div");p.className="eq-empty";p.textContent=eqRecords.length?"No records match the selected filters.":"No equipment logged yet. Add your first item to begin.";list.append(p);}
+}
+function eqHistoryText(h){
+ const r=h.item;return [r.name+" × "+r.quantity,r.category,r.assetTag?"Tag: "+r.assetTag:"",r.serial?"Serial: "+r.serial:"",r.makeModel,r.size,r.radioMic!=="Not applicable"?r.radioMic:"","Assigned: "+eqMember(r.assignee),"Location: "+eqLocation(r.location)+(r.compartment?" / "+r.compartment:""),"Status: "+r.status,"Issued: "+eqDate(r.issuedDate),"Checked: "+eqDate(r.checkedDate),"Returned: "+eqDate(r.returnedDate)].filter(Boolean).join(" • ");
+}
+function eqOpen(record){
+ if(!eqPin||!eqFresh||eqBusy)return;
+ eqEditing=record||null;const defaults={category:"Turnout Gear",name:"",assetTag:"",serial:"",makeModel:"",size:"",quantity:1,radioMic:"Not applicable",assignee:"",location:"Unassigned",compartment:"",status:"Not verified",issuedDate:"",checkedDate:"",returnedDate:""};
+ for(const [key,id] of Object.entries(EQ_FIELDS))$(id).value=(record||defaults)[key];
+ for(const id of ["eqIssuedDate","eqCheckedDate","eqReturnedDate"]){$(id).max=localCalendarDate();$(id).min="1900-01-01";}
+ eqUpdateChoices();$("eqEditMessage").textContent="";$("eqTitle").textContent=record?record.name:"Add Equipment";
+ $("eqHistoryBox").classList.toggle("hidden",!record);$("eqHistoryBox").open=false;$("eqHistory").replaceChildren();
+ for(const h of [...(record?.history||[])].reverse()){
+  const entry=document.createElement("div");entry.className="eq-history-entry";
+  const title=document.createElement("strong");title.textContent=eqTimestamp(h.at)+" — "+eqMember(h.by)+" — "+h.action;
+  const body=document.createElement("div");body.textContent=eqHistoryText(h);entry.append(title,body);$("eqHistory").append(entry);
+ }
+ $("eqDialog").showModal();$("eqTitle").focus({preventScroll:true});
+}
+async function eqSave(event){
+ event.preventDefault();if(!eqPin||eqBusy||!eqFresh)return;
+ const item=Object.fromEntries(Object.entries(EQ_FIELDS).map(([key,id])=>[key,key==="quantity"?Number($(id).value):$(id).value.trim()]));
+ if(item.location==="Member possession"&&!item.assignee){$("eqEditMessage").textContent="Select the member who has possession of this equipment.";return;}
+ if(!item.name){$("eqEditMessage").textContent="Enter an equipment name.";return;}
+ const gen=eqGeneration,editing=eqEditing;
+ eqSetBusy(true);$("eqEditMessage").textContent="Saving to shared inventory…";
+ try{
+  const data=await eqRequest(eqPin,{action:"save",id:editing?.id||"",revision:editing?.revision||"",item});
+  if(gen!==eqGeneration)return;
+  const saved=data.record;if(!saved?.id||!saved.revision)throw new Error("Unable to confirm the save. Refresh before retrying.");
+  eqAccept([...eqRecords.filter(r=>r.id!==saved.id),saved]);$("eqDialog").close();eqEditing=null;
+  $("eqMessage").textContent=saved.name+" saved by "+eqMember(saved.updatedBy)+".";
+ }catch(error){
+  if(gen!==eqGeneration)return;
+  if([401,403,429].includes(error.status)){eqFail(error);return;}
+  if(error.status===409){eqFresh=false;$("eqDialog").close();eqEditing=null;$("eqMessage").textContent=error.message;return;}
+  $("eqEditMessage").textContent=error.message;
+ }finally{if(gen===eqGeneration)eqSetBusy(false);}
+}
+function eqBuildPdf(records){
+ const enc=new TextEncoder(),pages=[];let lines=[],y=706;
+ const normalize=v=>String(v??"").replace(/[–—]/g,"-").replace(/•/g," | ").replace(/×/g," x ").replace(/[\r\n\t]/g," ").replace(/[^\x20-\xff]/g,c=>c.normalize("NFKD").replace(/[\u0300-\u036f]/g,"").replace(/[^\x20-\xff]/g,"?"));
+ const pdfString=v=>Array.from(normalize(v),c=>c.charCodeAt(0)>126?"\\"+c.charCodeAt(0).toString(8).padStart(3,"0"):c==="("||c===")"||c==="\\"?"\\"+c:c).join("");
+ // Conservative fixed-width wrapping prevents long tags or history records clipping.
+ const wrap=(text,max=56)=>{const result=[];let line="";for(let word of normalize(text).split(/\s+/)){while(word.length>max){if(line){result.push(line);line="";}result.push(word.slice(0,max));word=word.slice(max);}if(line&&line.length+word.length+1>max){result.push(line);line=word;}else line+=(line?" ":"")+word;}if(line)result.push(line);return result;};
+ function newPage(){if(lines.length)pages.push(lines);lines=[];y=706;}
+ function write(text,heading=false){const parts=wrap(text,heading?48:56);if(heading&&y<85)newPage();for(const part of parts){if(y<54)newPage();lines.push({part,y,heading});y-=heading?18:13;}}
+ const ordered=[...records].sort((a,b)=>a.category.localeCompare(b.category)||a.name.localeCompare(b.name)||a.assetTag.localeCompare(b.assetTag));
+ write("Full backup: "+ordered.length+" records / "+ordered.reduce((n,r)=>n+r.quantity,0)+" pieces");
+ write("Generated "+eqTimestamp(new Date())+" Central Time | Admin-only department record");
+ if(!ordered.length)write("No equipment records have been entered.");
+ for(const [i,r] of ordered.entries()){
+  if(y<175)newPage();y-=10;write((i+1)+". "+r.name+" (Qty "+r.quantity+")",true);
+  write("Record ID: "+r.id+" | Category: "+r.category);
+  write("Asset tag: "+(r.assetTag||"Not recorded")+" | Serial: "+(r.serial||"Not recorded"));
+  write("Make/model: "+(r.makeModel||"Not recorded")+" | Size: "+(r.size||"Not recorded")+" | Mic: "+r.radioMic);
+  write("Assigned to: "+eqMember(r.assignee)+" | Location: "+eqLocation(r.location)+(r.compartment?" / "+r.compartment:""));
+  write("Condition: "+r.status+" | Last issued: "+eqDate(r.issuedDate)+" | Last checked: "+eqDate(r.checkedDate)+" | Last returned: "+eqDate(r.returnedDate));
+  write("Last updated: "+eqTimestamp(r.updatedAt)+" by "+eqMember(r.updatedBy));y-=5;
+  write("Complete Change History ("+r.history.length+")",true);
+  for(const h of r.history){if(y<90)newPage();write(eqTimestamp(h.at)+" | "+eqMember(h.by)+" | "+h.action,true);write(eqHistoryText(h));y-=5;}
+ }
+ newPage();
+ const objects=[],add=value=>(objects.push(value),objects.length),catalog=add(""),pageRoot=add(""),regular=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),bold=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>"),ids=[];
+ for(const [i,page] of pages.entries()){
+  let stream="0.09 0.29 0.20 rg 36 745 540 31 re f\n1 1 1 rg BT /F2 15 Tf 48 756 Td (DEPARTMENT EQUIPMENT INVENTORY) Tj ET\n0.09 0.29 0.20 rg BT /F2 10 Tf 36 728 Td (PEACE VALLEY-WHITE CHURCH FIRE DEPARTMENT) Tj ET\n";
+  for(const row of page)stream+=(row.heading?"0.09 0.29 0.20 rg BT /F2 10.5 Tf ":"0.08 0.12 0.09 rg BT /F1 9.5 Tf ")+"36 "+row.y+" Td ("+pdfString(row.part)+") Tj ET\n";
+  stream+="0.38 0.44 0.39 rg BT /F1 8 Tf 36 29 Td (PVWC Inventory Backup | Page "+(i+1)+" of "+pages.length+") Tj ET\n";
+  const contents=add("<< /Length "+enc.encode(stream).length+" >>\nstream\n"+stream+"endstream");
+  ids.push(add("<< /Type /Page /Parent "+pageRoot+" 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 "+regular+" 0 R /F2 "+bold+" 0 R >> >> /Contents "+contents+" 0 R >>"));
+ }
+ objects[catalog-1]="<< /Type /Catalog /Pages "+pageRoot+" 0 R >>";objects[pageRoot-1]="<< /Type /Pages /Kids ["+ids.map(id=>id+" 0 R").join(" ")+"] /Count "+ids.length+" >>";
+ const chunks=[enc.encode("%PDF-1.4\n")],offsets=[0];let total=chunks[0].length;
+ objects.forEach((o,i)=>{offsets.push(total);const bytes=enc.encode((i+1)+" 0 obj\n"+o+"\nendobj\n");chunks.push(bytes);total+=bytes.length;});
+ let xref="xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";
+ for(let i=1;i<offsets.length;i++)xref+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
+ chunks.push(enc.encode(xref+"trailer\n<< /Size "+(objects.length+1)+" /Root "+catalog+" 0 R >>\nstartxref\n"+total+"\n%%EOF"));
+ return new Blob(chunks,{type:"application/pdf"});
+}
+function eqDownload(){
+ if(!eqPin||!eqFresh||eqBusy)return;
+ try{
+  const blob=eqBuildPdf(eqRecords),url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download="PVWC-Equipment-Inventory-"+localCalendarDate()+".pdf";link.style.display="none";document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  $("eqMessage").textContent="Full inventory PDF prepared, including every record and its history.";
+ }catch{$("eqMessage").textContent="Unable to prepare download. Try Print / Save PDF instead.";}
+}
+
+function eqPrint(){
+ if(!eqPin||!eqFresh||eqBusy)return;
+ eqClearPrint();const output=document.createElement("section");output.id="inventoryPrint";
+ const esc=eqEscape,ordered=[...eqRecords].sort((a,b)=>a.category.localeCompare(b.category)||a.name.localeCompare(b.name)||a.assetTag.localeCompare(b.assetTag));
+ const itemTable=r=>'<table><tbody>'+[
+ ["Category",r.category,"Quantity",r.quantity],["Asset ID / tag",r.assetTag||"—","Serial number",r.serial||"—"],["Make / model",r.makeModel||"—","Size / specification",r.size||"—"],["Radio microphone",r.radioMic,"Status",r.status],["Assigned member",eqMember(r.assignee),"Location",eqLocation(r.location)],["Compartment / shelf",r.compartment||"—","Last issued",eqDate(r.issuedDate)],["Checked",eqDate(r.checkedDate),"Returned",eqDate(r.returnedDate)],["Last updated",eqTimestamp(r.updatedAt),"Updated by",eqMember(r.updatedBy)]
+ ].map(row=>"<tr>"+row.map((cell,i)=>i%2?"<td>"+esc(cell)+"</td>":"<th>"+esc(cell)+"</th>").join("")+"</tr>").join("")+"</tbody></table>";
+ output.innerHTML='<div class="eq-print-head"><h1>Peace Valley–White Church Fire Department</h1><h2>Department Equipment Inventory — Full Backup</h2><p>Generated '+esc(eqTimestamp(new Date()))+' Central Time • Admin-only department record</p><p>'+ordered.length+' records • '+ordered.reduce((n,r)=>n+r.quantity,0)+' total pieces • Includes all locations, statuses and recorded history.</p></div>'+
+ (ordered.length?ordered.map(r=>'<article class="eq-print-item"><div class="eq-print-heading"><h2>'+esc(r.name)+' — '+esc(r.assetTag||r.id)+'</h2>'+itemTable(r)+'</div><h3>Complete Change History ('+r.history.length+')</h3><table><thead><tr><th style="width:25%">Recorded / administrator</th><th style="width:20%">Action</th><th>Equipment record at time of entry</th></tr></thead><tbody>'+r.history.map(h=>'<tr><td>'+esc(eqTimestamp(h.at))+'<br>'+esc(eqMember(h.by))+'</td><td>'+esc(h.action)+'</td><td>'+esc(eqHistoryText(h))+'</td></tr>').join("")+'</tbody></table></article>').join(""):'<p>No equipment records have been entered.</p>');
+ document.body.append(output);document.body.classList.add("inventory-printing");window.print();
+}
+eqOptions("eqCategory",Object.keys(EQ_CATALOG));eqOptions("eqStatus",EQ_STATES);
+eqOptions("eqRadioMic",["Not applicable","With mic","Without mic","Not recorded"]);
+const eqMemberChoices=reportingMembers.map(m=>[m.unit,m.label]);
+const eqLocationChoices=EQ_LOCATIONS.map(l=>[l,eqLocation(l)]);
+eqOptions("eqAssignee",[["","None / not assigned"],...eqMemberChoices]);eqOptions("eqLocation",eqLocationChoices);
+eqOptions("eqFilterCat",[["","All categories"],...Object.keys(EQ_CATALOG)]);eqOptions("eqFilterStatus",[["","All conditions"],...EQ_STATES]);eqOptions("eqFilterMember",[["","All members"],["__none","Not assigned"],...eqMemberChoices]);eqOptions("eqFilterLoc",[["","All locations"],...eqLocationChoices]);
+$("eqCategory").onchange=eqUpdateChoices;$("eqSearch").oninput=eqRender;
+for(const id of ["eqFilterCat","eqFilterStatus","eqFilterMember","eqFilterLoc"])$(id).onchange=eqRender;
+$("eqResetFilters").onclick=()=>{eqFiltersReset();eqRender();};
+$("showEquipmentAdminBtn").onclick=eqOpenAdmin;$("showEquipmentAdminMoreBtn").onclick=eqOpenAdmin;
+$("eqLock").onclick=()=>showForm("home");$("eqAdd").onclick=()=>eqOpen(null);$("eqRefresh").onclick=eqLoad;$("eqExport").onclick=eqDownload;$("eqPrint").onclick=eqPrint;
+$("eqForm").addEventListener("submit",eqSave);$("eqCancel").onclick=()=>{if(!eqBusy){eqEditing=null;$("eqDialog").close();}};
+$("eqDialog").addEventListener("cancel",e=>{if(eqBusy)e.preventDefault();else eqEditing=null;});
+$("eqMarkIssued").onclick=()=>{$("eqIssuedDate").value=localCalendarDate();};
+$("eqMarkChecked").onclick=()=>{$("eqCheckedDate").value=localCalendarDate();};
+$("eqMarkReturned").onclick=()=>{$("eqReturnedDate").value=localCalendarDate();$("eqAssignee").value="";$("eqLocation").value="Station";$("eqCompartment").value="";};
+for(const event of ["pointerdown","keydown","input"])$("inventorySection").addEventListener(event,()=>{if(eqPin)eqActivity=Date.now();});
+setInterval(()=>{if(eqPin&&Date.now()-eqActivity>10*60*1000){showForm("home");alert("Admin Tools locked due to inactivity.");}},30000);
+window.addEventListener("afterprint",eqClearPrint);
+window.addEventListener("pagehide",()=>{if(eqPin){eqLock();$("inventorySection").classList.add("hidden");$("homeDashboard").classList.remove("hidden");}});
 
 showForm("home");
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});

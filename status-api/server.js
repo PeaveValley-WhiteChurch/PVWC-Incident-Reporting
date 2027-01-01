@@ -338,6 +338,70 @@ async function handleScba(req,res,origin){
  }catch{return send(res,503,{error:"Unable to access shared SCBA inventory. Try again shortly."},origin);}
 }
 
+// Department-owned equipment register; no incident or patient information is accepted.
+const INVENTORY_HASH="pvwc:equipment-register:v1";
+const INVENTORY_CATEGORIES=["Turnout Gear","Wildland Gear","Communications","SCBA / PPE","Hand Tools","Traffic / Scene Safety","Lighting / Power","Ventilation","Water Supply / Hose","Nozzles / Appliances","Detection / Monitoring","Medical Equipment","Other"];
+const INVENTORY_STATES=["Not verified","In service","Out of service","Damaged","Needs repair","Needs replacement","Needs inspection","Missing","Retired"];
+const INVENTORY_LOCATIONS=["Unassigned","Member possession","Station","Repair / vendor","Unknown",...UNITS];
+const INVENTORY_FIELDS=["category","name","assetTag","serial","makeModel","size","quantity","radioMic","assignee","location","compartment","status","issuedDate","checkedDate","returnedDate"];
+const inventoryText=(value,max)=>typeof value==="string"&&value.trim().length<=max&&!/[\u0000-\u001f\u007f]/.test(value);
+const inventoryUuid=value=>typeof value==="string"&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value);
+// The object and its history are committed together; no lost updates across admins.
+const INVENTORY_CAS=`
+local current=redis.call('HGET',KEYS[1],ARGV[1])
+if (current or '')~=ARGV[2] then return 0 end
+if not current and redis.call('HLEN',KEYS[1])>=2500 then return -1 end
+redis.call('HSET',KEYS[1],ARGV[1],ARGV[3])
+return 1`;
+function validateInventoryItem(item){
+ if(!item||typeof item!=="object"||Array.isArray(item)||Object.keys(item).some(key=>!INVENTORY_FIELDS.includes(key)))return false;
+ return INVENTORY_CATEGORIES.includes(item.category)&&INVENTORY_STATES.includes(item.status)&&INVENTORY_LOCATIONS.includes(item.location)
+ &&inventoryText(item.name,100)&&!!item.name.trim()&&inventoryText(item.assetTag,60)&&inventoryText(item.serial,90)&&inventoryText(item.makeModel,100)&&inventoryText(item.size,80)&&inventoryText(item.compartment,100)
+ &&Number.isSafeInteger(item.quantity)&&item.quantity>=1&&item.quantity<=1000&&["Not applicable","With mic","Without mic","Not recorded"].includes(item.radioMic)
+ &&(item.assignee===""||MEMBER_NUMBERS.includes(item.assignee))&&(item.location!=="Member possession"||item.assignee!=="")
+ &&[item.issuedDate,item.checkedDate,item.returnedDate].every(validScbaDate);
+}
+async function handleEquipmentInventory(req,res,origin){
+ if(origin&&origin!==ORIGIN)return send(res,403,{error:"Origin not allowed."},origin);
+ if(req.method!=="POST")return send(res,405,{error:"Admin access required."},origin);
+ if(!redis.isReady)return send(res,503,{error:"Shared inventory storage is starting. Try again shortly."},origin);
+ try{
+  const member=await memberSessionRecord((req.headers.authorization||"").replace(/^Bearer\s+/i,""));
+  if(!member)return send(res,401,{error:"Member sign-in required."},origin);
+  let body;try{body=await readBody(req,8192);}catch{return send(res,400,{error:"Invalid inventory request."},origin);}
+  if(!body||typeof body!=="object"||Array.isArray(body))return send(res,400,{error:"Invalid inventory request."},origin);
+  const attemptKey="pvwc:equipment-admin-attempt:v1:"+member.unitNumber;
+  const count=await redis.eval(MEMBER_RATE,{keys:[attemptKey],arguments:[]});
+  if(Number(count)>10)return send(res,429,{error:"Too many incorrect attempts. Try again later."},origin);
+  if(!pinMatches(body.pin))return send(res,403,{error:"Incorrect department admin passcode."},origin);
+  await redis.del(attemptKey);
+  if(body.action==="list"){
+   const records=(await redis.hVals(INVENTORY_HASH)).map(raw=>JSON.parse(raw));
+   return send(res,200,{records});
+  }
+  if(body.action!=="save"||!validateInventoryItem(body.item)||typeof body.revision!=="string"||typeof body.id!=="string"||(!body.id&&body.revision!=="")||(body.id&&(!inventoryUuid(body.id)||!inventoryUuid(body.revision))))return send(res,400,{error:"Enter valid equipment details, location, condition and dates."},origin);
+  const id=body.id||randomUUID(),raw=await redis.hGet(INVENTORY_HASH,id),previous=raw?JSON.parse(raw):null;
+  if((body.id&&!previous)||(previous&&previous.revision!==body.revision))return send(res,409,{error:"This record changed on another device. Refresh and reopen it."},origin);
+  const item=Object.fromEntries(INVENTORY_FIELDS.map(key=>[key,typeof body.item[key]==="string"?body.item[key].trim():body.item[key]]));
+  const now=new Date().toISOString(),changes=[];
+  if(!previous)changes.push("Added");
+  else{
+   if(item.assignee!==previous.assignee||item.location!==previous.location||item.compartment!==previous.compartment||item.issuedDate!==previous.issuedDate)changes.push("Assignment / location");
+   if(item.checkedDate!==previous.checkedDate)changes.push("Inspection");
+   if(item.returnedDate!==previous.returnedDate)changes.push("Return");
+   if(item.status!==previous.status)changes.push("Condition / service status");
+   if(INVENTORY_FIELDS.some(k=>!["assignee","location","compartment","issuedDate","checkedDate","returnedDate","status"].includes(k)&&item[k]!==previous[k]))changes.push("Equipment details");
+   if(!changes.length)changes.push("Verified / saved");
+  }
+  const history=[...(previous?.history||[]),{at:now,by:member.unitNumber,action:changes.join(" • "),item}];
+  const record={...item,id,revision:randomUUID(),updatedAt:now,updatedBy:member.unitNumber,history};
+  const changed=Number(await redis.eval(INVENTORY_CAS,{keys:[INVENTORY_HASH],arguments:[id,raw||"",JSON.stringify(record)]}));
+  if(changed===-1)return send(res,409,{error:"Inventory record capacity reached. Contact department administration."},origin);
+  if(changed!==1)return send(res,409,{error:"This record changed on another device. Refresh and reopen it."},origin);
+  return send(res,200,{record},origin);
+ }catch{return send(res,503,{error:"Unable to access shared equipment inventory. Try again shortly."},origin);}
+}
+
 const app = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (req.method === "OPTIONS") {
@@ -352,6 +416,7 @@ const app = http.createServer(async (req, res) => {
   }
   const url = new URL(req.url, "http://localhost");
   const memberBearer=()=>memberSessionRecord((req.headers.authorization||"").replace(/^Bearer\s+/i,""));
+  if (url.pathname === "/api/equipment-inventory") return handleEquipmentInventory(req,res,origin);
   if (url.pathname === "/api/scba") return handleScba(req,res,origin);
   if (url.pathname === "/health") return send(res, 200, { ok: true, storageReady: redis.isReady }, origin);
   if (url.pathname === "/api/operation-manuals" || url.pathname.startsWith("/api/operation-manuals/")) return handleOperationManuals(req,res,origin,url);

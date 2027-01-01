@@ -324,6 +324,8 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 #patientHandoffStatus{margin:8px 0 0;font-size:13px;color:var(--green)}
 @media(max-width:480px){.patient-handoff-dialog{width:calc(100% - 12px);max-height:calc(100% - 12px)}.handoff-controls button{flex:1 1 104px;font-size:13px}.handoff-body{padding:12px}.handoff-cell{padding:9px}}
 @media print{body.handoff-print-only > :not(#patientHandoffDialog){display:none!important}body.handoff-print-only #patientHandoffDialog{display:block!important;position:static!important;inset:auto!important;margin:0!important;padding:0!important;width:100%!important;max-width:none!important;height:auto!important;max-height:none!important;overflow:visible!important;border:0!important;border-radius:0!important;box-shadow:none!important}body.handoff-print-only #patientHandoffDialog::backdrop{display:none}body.handoff-print-only .handoff-top{position:static!important;background:white!important;color:#174b32!important;box-shadow:none;padding:0 0 7px;border-bottom:2px solid #174b32}body.handoff-print-only .handoff-title-row h2,body.handoff-print-only .handoff-brand{color:#174b32!important}body.handoff-print-only .handoff-no-print{display:none!important}body.handoff-print-only .handoff-body{padding:9px 0}body.handoff-print-only .handoff-group{break-inside:auto}body.handoff-print-only .handoff-group h3{break-after:avoid}body.handoff-print-only .handoff-cell{break-inside:avoid}body.handoff-print-only .handoff-cell dd{font-size:11pt;font-weight:400}}
+
+.scba-panel{padding:14px}.scba-header{display:flex;align-items:center;gap:10px;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px}.scba-header h2{margin:0;border:0;padding:0;font-size:19px}.scba-sub{font-size:12px;color:var(--muted);margin:8px 0}.scba-toolbar{display:flex;gap:8px}.scba-mini{min-height:36px!important;padding:8px 12px!important;font-size:13px!important}.scba-counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(76px,1fr));gap:5px;margin:12px 0}.scba-count{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border:1px solid var(--scba-border);border-radius:8px;background:var(--scba-bg);color:var(--scba-text);cursor:pointer;padding:4px}.scba-count[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}.scba-count strong{font-size:18px;line-height:1}.scba-count span{font-size:9px;font-weight:800;text-align:center;line-height:1.1}.scba-filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 16px}.scba-filters select{min-height:38px;padding:6px;font-size:13px}.scba-heading{font-size:16px;color:var(--green);display:flex;align-items:baseline;justify-content:space-between;margin:14px 0 6px}.scba-heading span{font-size:11px;color:var(--muted);font-weight:500}.scba-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}.scba-tank{text-align:left;display:flex;flex-direction:column;gap:2px;min-width:0;border:1px solid var(--scba-border);border-left:4px solid var(--scba-border);background:var(--scba-bg);color:var(--scba-text);border-radius:8px;padding:8px;cursor:pointer;line-height:1.2}.scba-tank:disabled{opacity:.65;cursor:default}.scba-tank strong{font-size:15px}.scba-tank span{font-size:11px;overflow-wrap:anywhere}.scba-tank .scba-state{font-size:11px;font-weight:850}.scba-unknown{--scba-bg:#f1f3f4;--scba-border:#89939b;--scba-text:#374750}.scba-full{--scba-bg:#e8f5e9;--scba-border:#388e3c;--scba-text:#205a2b}.scba-fill{--scba-bg:#fff0de;--scba-border:#d27a19;--scba-text:#854a00}.scba-oos{--scba-bg:#fde8e8;--scba-border:#b92a2a;--scba-text:#8f2020}.scba-inspect{--scba-bg:#fff8d9;--scba-border:#c49a17;--scba-text:#725500}.scba-missing{--scba-bg:#eee5f8;--scba-border:#8152ad;--scba-text:#63388c}.scba-use{--scba-bg:#e5efff;--scba-border:#3976c5;--scba-text:#28568e}.scba-dialog{width:min(440px,calc(100% - 24px));max-height:90vh;overflow:auto;border:1px solid var(--line);border-radius:14px;padding:18px;background:white;color:var(--ink)}.scba-dialog::backdrop{background:#14271eb0}.scba-dialog h2{color:var(--green);margin:0 0 12px}.scba-dialog .field{margin-bottom:12px}.scba-dialog #scbaToday{margin-top:5px}.scba-dialog .actions{margin-bottom:0}.scba-dialog .status-message{color:var(--red)}@media(max-width:380px){.scba-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.scba-counts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -448,6 +450,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="quick-btn" type="button" id="showStatusBtn"><span class="quick-icon" aria-hidden="true">📡</span><span>Unit Status</span></button>
   <button class="quick-btn" type="button" id="showTruckBtn"><span class="quick-icon" aria-hidden="true">🚒</span><span>Truck Inspections</span></button>
   <button class="quick-btn" type="button" id="showRepairsBtn"><span class="quick-icon" aria-hidden="true">🛠️</span><span>Maintenance</span></button>
+  <button class="quick-btn" type="button" id="showScbaBtn"><span class="quick-icon" aria-hidden="true">🫧</span><span>SCBA Inventory</span></button>
   <button class="quick-btn quick-resource" type="button" id="showManualsQuickBtn"><span class="quick-icon" aria-hidden="true">📖</span><span>Operation Manuals</span></button>
   <button class="quick-btn quick-resource" type="button" id="showSopsQuickBtn"><span class="quick-icon" aria-hidden="true">📚</span><span>SOPs</span></button>
  </div>
@@ -468,6 +471,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="btn secondary" type="button" id="showCalendarBtn">📅 Department Calendar</button>
   <button class="btn secondary" type="button" id="showPoliciesBtn">📚 SOPs</button>
   <button class="btn secondary" type="button" id="showOperationManualsBtn">📖 Operation Manuals</button>
+  <button class="btn secondary" type="button" id="showScbaMoreBtn">SCBA Cylinder Inventory</button>
   <button class="btn secondary" type="button" id="showRepairsMoreBtn">🛠️ Repair Requests</button>
   <button class="btn secondary" type="button" id="showTruckMoreBtn">🚒 Monthly Truck Check</button>
   <button class="btn secondary" type="button" id="showUpdatesBtn">🆕 App Updates / What’s New</button>
@@ -779,6 +783,32 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 <div class="actions"><button class="btn secondary" type="button" id="lockCalendarBtn">Lock Calendar Editing</button></div>
 </div>
 </section>
+</section>
+
+
+<section id="scbaSection" class="hidden">
+ <section class="panel scba-panel">
+  <div class="scba-header"><h2>SCBA Cylinder Inventory</h2><button class="btn secondary scba-mini" type="button" id="scbaBack">Back</button></div>
+  <p class="scba-sub">30 cylinders • Tap a tank to view or update it. Verify cylinder condition and pressure before use.</p>
+  <div class="scba-toolbar"><button class="btn secondary scba-mini" type="button" id="scbaRefresh">Refresh</button><button class="btn primary scba-mini" type="button" id="scbaUnlock">Unlock Editing</button></div>
+  <div id="scbaMessage" class="status-message" role="status" aria-live="polite">Loading shared SCBA inventory…</div>
+  <div class="scba-counts" id="scbaCounts"></div>
+  <div class="scba-filters"><div><label for="scbaStatusFilter">Status</label><select id="scbaStatusFilter"></select></div><div><label for="scbaLocationFilter">Location</label><select id="scbaLocationFilter"></select></div></div>
+  <div id="scbaScottGroup" class="hidden"><h3 class="scba-heading">Scott <span>18 cylinders</span></h3><div id="scbaScott" class="scba-grid"></div></div>
+  <div id="scbaDragerGroup" class="hidden"><h3 class="scba-heading">Dräger <span>12 cylinders</span></h3><div id="scbaDrager" class="scba-grid"></div></div>
+  <p id="scbaEmpty" class="hidden">No cylinders match these filters.</p>
+ </section>
+ <dialog id="scbaDialog" class="scba-dialog" aria-labelledby="scbaDialogTitle">
+  <form id="scbaEditForm">
+   <h2 id="scbaDialogTitle">Cylinder</h2>
+   <div class="field"><label for="scbaTankStatus">Current status</label><select id="scbaTankStatus"></select></div>
+   <div class="field"><label for="scbaTankLocation">Apparatus / location</label><select id="scbaTankLocation"></select></div>
+   <div class="field"><label for="scbaLastFilled">Last filled date</label><input id="scbaLastFilled" type="date"><button class="btn secondary scba-mini" type="button" id="scbaToday">Filled today</button></div>
+   <small class="help">Record the actual fill date; leave blank if unknown.</small>
+   <p id="scbaDialogMessage" role="alert" class="status-message"></p>
+   <div class="actions"><button type="button" class="btn secondary" id="scbaCancel">Cancel</button><button type="submit" class="btn primary" id="scbaSave">Save Changes</button></div>
+  </form>
+ </dialog>
 </section>
 
 <section id="statusBoard" class="hidden">
@@ -1235,10 +1265,12 @@ function updateType(){
  updateInternalCategory();
  syncMvaPatientUI();syncMvaOwnerUI();previousReportType=type;
 }
-function showForm(which){$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals"||which==="policies")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"});hidePinPad()}
+function showForm(which){$("scbaSection").classList.toggle("hidden",which!=="scba");if(which==="scba")loadScba();else scbaLock();$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals"||which==="policies")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"});hidePinPad()}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
+$("showScbaBtn").addEventListener("click",()=>showForm("scba"));
+$("showScbaMoreBtn").addEventListener("click",()=>showForm("scba"));
 $("showRepairsBtn").addEventListener("click",()=>showForm("repairs"));
 $("showCalendarBtn").addEventListener("click",()=>showForm("calendar"));
 $("showPoliciesBtn").addEventListener("click",()=>showForm("policies"));
@@ -1332,6 +1364,7 @@ pullRefreshStyle.textContent="#pullRefreshIndicator{position:fixed;z-index:10020
 document.head.appendChild(pullRefreshStyle);
 function currentRefreshView(){
  if(!$("homeDashboard").classList.contains("hidden"))return "home";
+ if(!$("scbaSection").classList.contains("hidden"))return "scba";
  if(!$("statusBoard").classList.contains("hidden"))return "status";
  if(!$("calendarSection").classList.contains("hidden"))return "calendar";
  if(!$("repairsSection").classList.contains("hidden"))return "repairs";
@@ -1346,6 +1379,7 @@ async function refreshCurrentView(){
  try{
   const view=currentRefreshView();
   if(view==="home")await refreshDashboard();
+  else if(view==="scba")await loadScba();
   else if(view==="status")await loadUnitStatus();
   else if(view==="calendar")await loadCalendar();
   else if(view==="repairs")await loadRepairs();
@@ -1541,6 +1575,111 @@ const PERSONNEL_UNITS=["POV-1601","POV-1605","POV-1606","POV-1610","POV-1611","P
 const APPARATUS_UNITS=["Engine","Tanker","Brush Truck 1","Brush Truck 2"];
 const UNIT_NAMES=[...APPARATUS_UNITS,...PERSONNEL_UNITS];
 const STATUS_GROUPS=[APPARATUS_UNITS,PERSONNEL_UNITS];
+
+const SCBA_API="https://pvwc-unit-status-live.onrender.com/api/scba";
+const SCBA_STATUSES=["NOT VERIFIED","FULL","NEEDS FILLED","OUT OF SERVICE","NEEDS INSPECTION","MISSING","IN USE"];
+const SCBA_IDS=[...Array.from({length:18},(_,i)=>"S"+String(i+1).padStart(2,"0")),...Array.from({length:12},(_,i)=>"D"+String(i+1).padStart(2,"0"))];
+const SCBA_LOCATIONS=["Unassigned","Engine","Tanker","Station","POV",...PERSONNEL_UNITS];
+const SCBA_COLORS={"NOT VERIFIED":"unknown","FULL":"full","NEEDS FILLED":"fill","OUT OF SERVICE":"oos","NEEDS INSPECTION":"inspect","MISSING":"missing","IN USE":"use"};
+let scbaRecords=[],scbaPin="",scbaLoading=false,scbaFresh=false,scbaEditing=null,scbaSaving=false;
+function scbaName(id){return (id.startsWith("S")?"Scott ":"Dräger ")+id;}
+function scbaOptions(select,values){select.replaceChildren(...values.map(value=>new Option(value,value)));}
+function scbaDate(value){return value?new Date(value+"T12:00:00").toLocaleDateString([],{month:"short",day:"numeric",year:"numeric"}):"Not recorded";}
+function scbaRender(){
+ const status=$("scbaStatusFilter").value,loc=$("scbaLocationFilter").value;
+ $("scbaCounts").replaceChildren();
+ for(const name of SCBA_STATUSES){
+  const b=document.createElement("button");b.type="button";b.className="scba-count scba-"+SCBA_COLORS[name];b.setAttribute("aria-pressed",String(status===name));
+  const count=document.createElement("strong");count.textContent=scbaRecords.filter(t=>t.status===name).length;
+  const label=document.createElement("span");label.textContent=name;b.append(count,label);
+  b.onclick=()=>{$("scbaStatusFilter").value=status===name?"All statuses":name;scbaRender();};$("scbaCounts").append(b);
+ }
+ for(const [prefix,listId,groupId] of [["S","scbaScott","scbaScottGroup"],["D","scbaDrager","scbaDragerGroup"]]){
+  const list=$(listId);list.replaceChildren();
+  const filtered=scbaRecords.filter(t=>t.id.startsWith(prefix)&&(status==="All statuses"||t.status===status)&&(loc==="All locations"||(loc==="All POVs"?t.location==="POV"||t.location.startsWith("POV-"):t.location===loc)));
+  $(groupId).classList.toggle("hidden",filtered.length===0);
+  for(const tank of filtered){
+   const b=document.createElement("button");b.type="button";b.className="scba-tank scba-"+SCBA_COLORS[tank.status];
+   const name=document.createElement("strong");name.textContent=tank.id;
+   const state=document.createElement("span");state.className="scba-state";state.textContent=tank.status;
+   const place=document.createElement("span");place.textContent=tank.location;
+   const fill=document.createElement("span");fill.textContent="Filled: "+scbaDate(tank.lastFilled);
+   b.append(name,state,place,fill);b.disabled=!scbaFresh;
+   b.setAttribute("aria-label",scbaName(tank.id)+", "+tank.status+", "+tank.location+", last filled "+scbaDate(tank.lastFilled)+". View or edit.");
+   b.onclick=()=>scbaOpen(tank.id);list.append(b);
+  }
+ }
+ $("scbaEmpty").classList.toggle("hidden",scbaRecords.length===0||!$("scbaScottGroup").classList.contains("hidden")||!$("scbaDragerGroup").classList.contains("hidden"));
+}
+async function scbaRequest(payload){
+ const response=await memberFetch(SCBA_API,{cache:"no-store",...(payload?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}:{})});
+ const data=await response.json().catch(()=>({}));if(!response.ok){const error=new Error(data.error||"SCBA inventory is unavailable. Try again shortly.");error.status=response.status;throw error;}return data;
+}
+function scbaAccept(data){
+ if(!Array.isArray(data.tanks)||data.tanks.length!==30||!SCBA_IDS.every(id=>data.tanks.some(t=>t.id===id&&SCBA_STATUSES.includes(t.status)&&SCBA_LOCATIONS.includes(t.location))))throw new Error("Incomplete inventory received. Refresh before using it.");
+ scbaRecords=SCBA_IDS.map(id=>data.tanks.find(t=>t.id===id));scbaFresh=true;scbaRender();
+}
+async function loadScba(){
+ if(scbaLoading||scbaSaving||$("scbaDialog").open||!memberSession())return;
+ scbaLoading=true;$("scbaRefresh").disabled=true;
+ if(!scbaFresh)$("scbaMessage").textContent="Loading shared SCBA inventory…";
+ try{scbaAccept(await scbaRequest());$("scbaMessage").textContent="Live inventory • Last refreshed "+new Date().toLocaleTimeString([],{hour:"numeric",minute:"2-digit"});}
+ catch(error){scbaFresh=false;scbaRender();$("scbaMessage").textContent="Inventory not current — "+error.message;}
+ finally{scbaLoading=false;$("scbaRefresh").disabled=false;}
+}
+function scbaLock(){
+ scbaPin="";$("scbaUnlock").textContent="Unlock Editing";scbaEditing=null;
+ if($("scbaDialog").open)$("scbaDialog").close();
+}
+async function scbaUnlock(){
+ if(scbaPin){scbaLock();return true;}
+ const pin=await requestRepairPasscode("Enter the department passcode to update SCBA cylinders.");
+ if(!pin)return false;
+ try{await scbaRequest({action:"verify",pin});if($("scbaSection").classList.contains("hidden"))return false;scbaPin=pin;$("scbaUnlock").textContent="Lock Editing";return true;}
+ catch(error){$("scbaMessage").textContent=error.message;return false;}
+}
+function scbaOpen(id){
+ if(!scbaFresh||scbaLoading||scbaSaving)return;
+ const tank=scbaRecords.find(t=>t.id===id);if(!tank)return;
+ scbaEditing=tank;$("scbaDialogTitle").textContent=scbaName(id);
+ $("scbaTankStatus").value=tank.status;$("scbaTankLocation").value=tank.location;$("scbaLastFilled").value=tank.lastFilled||"";
+ $("scbaLastFilled").max=localCalendarDate();$("scbaDialogMessage").textContent="";
+ $("scbaSave").textContent=scbaPin?"Save Changes":"Unlock & Save";
+ $("scbaDialog").showModal();
+}
+async function scbaSave(event){
+ event.preventDefault();if(scbaSaving||!scbaEditing)return;
+ const editing=scbaEditing, payload={action:"update",id:editing.id,revision:editing.revision,status:$("scbaTankStatus").value,location:$("scbaTankLocation").value,lastFilled:$("scbaLastFilled").value};
+ scbaSaving=true;$("scbaSave").disabled=true;$("scbaCancel").disabled=true;
+ try{
+  if(!scbaPin){
+   // Close before the department-passcode dialog to avoid stacked modal focus issues.
+   $("scbaDialog").close();
+   if(!await scbaUnlock()){if(!$("scbaSection").classList.contains("hidden"))$("scbaDialog").showModal();return;}
+  }
+  if($("scbaSection").classList.contains("hidden"))return;
+  scbaAccept(await scbaRequest({...payload,pin:scbaPin}));
+  if($("scbaDialog").open)$("scbaDialog").close();
+  scbaEditing=null;$("scbaMessage").textContent=scbaName(editing.id)+" saved to the shared inventory.";
+ }catch(error){
+  if(error.status===409){scbaFresh=false;scbaRender();scbaEditing=null;if($("scbaDialog").open)$("scbaDialog").close();$("scbaMessage").textContent="This tank was changed by another member. Refresh and reopen it.";return;}
+  if(error.status===401){scbaPin="";$("scbaUnlock").textContent="Unlock Editing";}
+  $("scbaDialogMessage").textContent=error.message;
+  if(!$("scbaSection").classList.contains("hidden")&&!$("scbaDialog").open)$("scbaDialog").showModal();
+ }finally{scbaSaving=false;$("scbaSave").disabled=false;$("scbaCancel").disabled=false;$("scbaSave").textContent=scbaPin?"Save Changes":"Unlock & Save";}
+}
+scbaOptions($("scbaStatusFilter"),["All statuses",...SCBA_STATUSES]);
+scbaOptions($("scbaLocationFilter"),["All locations","All POVs",...SCBA_LOCATIONS]);
+scbaOptions($("scbaTankStatus"),SCBA_STATUSES);scbaOptions($("scbaTankLocation"),SCBA_LOCATIONS);
+$("scbaStatusFilter").onchange=scbaRender;$("scbaLocationFilter").onchange=scbaRender;
+$("scbaRefresh").onclick=loadScba;$("scbaUnlock").onclick=scbaUnlock;
+$("scbaEditForm").addEventListener("submit",scbaSave);
+$("scbaCancel").onclick=()=>{if(!scbaSaving){scbaEditing=null;$("scbaDialog").close();}};
+$("scbaDialog").addEventListener("cancel",event=>{if(scbaSaving)event.preventDefault();else scbaEditing=null;});
+$("scbaToday").onclick=()=>{$("scbaLastFilled").value=localCalendarDate();};
+$("scbaBack").onclick=()=>showForm("home");
+setInterval(()=>{if(!$("scbaSection").classList.contains("hidden"))loadScba();},15000);
+
 let departmentPin="";
 let statusPoll=null;
 let latestUnitStatuses={};
@@ -2560,7 +2699,7 @@ window.addEventListener("beforeunload",()=>photoUrls.forEach(URL.revokeObjectURL
 const tourSteps=[
  {title:"Your department dashboard",description:"This is the home screen. It gives members a quick overview of department activity and provides shortcuts to the main tools.",screen:"home",target:".system-strip"},
  {title:"Operational overview cards",description:"Tap a card to expand it and see more detail about trucks in service, units on calls, upcoming events and training, or open deficiencies.",screen:"home",target:".dashboard-grid"},
- {title:"Quick Access",description:"These shortcuts take you directly to Incident Reports, Unit Status, Truck Inspections, Maintenance, Operation Manuals, and SOPs.",screen:"home",target:".quick-grid"},
+ {title:"Quick Access",description:"These shortcuts take you directly to Incident Reports, Unit Status, Truck Inspections, Maintenance, SCBA Inventory, Operation Manuals, and SOPs.",screen:"home",target:".quick-grid"},
  {title:"Unit Status Board",description:"View the current status of department units and apparatus. Authorized members can unlock the controls to update a unit's status. Check the displayed status before relying on it operationally.",screen:"status",target:"#statusBoard"},
  {title:"Incident Reports",description:"Use this form to document a department incident and generate a PDF. Complete it according to department procedures, then distribute it through the approved process. This tour will not enter or submit any information.",screen:"incident",target:"#reportForm"},
  {title:"Truck Inspections",description:"Use the monthly truck check to record inspection results. Document failed items and deficiencies before generating the inspection PDF.",screen:"truck",target:"#truckForm"},

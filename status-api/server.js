@@ -287,6 +287,54 @@ async function handleMemberAccess(body,ip,res,origin){
  return send(res,200,{member:memberSummary(unit,next),...(code?{code,expiresAt:new Date(next.enrollmentExpires).toISOString()}: {})},origin);
 }
 
+
+const SCBA_HASH="pvwc:scba-inventory:v1";
+const SCBA_IDS=[...Array.from({length:18},(_,i)=>"S"+String(i+1).padStart(2,"0")),...Array.from({length:12},(_,i)=>"D"+String(i+1).padStart(2,"0"))];
+const SCBA_STATUSES=["NOT VERIFIED","FULL","NEEDS FILLED","OUT OF SERVICE","NEEDS INSPECTION","MISSING","IN USE"];
+const SCBA_LOCATIONS=["Unassigned","Engine","Tanker","Station","POV",...UNITS.filter(unit=>unit.startsWith("POV-"))];
+const SCBA_CAS="local current=redis.call('HGET',KEYS[1],ARGV[1]); local revision=''; if current then revision=cjson.decode(current).revision end; if revision~=ARGV[2] then return 0 end; redis.call('HSET',KEYS[1],ARGV[1],ARGV[3]); return 1";
+function validScbaDate(value){
+ if(value==="")return true;
+ if(typeof value!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;
+ const date=new Date(value+"T12:00:00Z");
+ const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/Chicago",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+ const today=Object.fromEntries(parts.map(p=>[p.type,p.value]));
+ return Number.isFinite(date.getTime())&&date.toISOString().slice(0,10)===value&&value>="1900-01-01"&&value<=today.year+"-"+today.month+"-"+today.day;
+}
+async function readScba(){
+ const stored=await redis.hGetAll(SCBA_HASH);
+ return SCBA_IDS.map(id=>{
+  const raw=stored[id];if(!raw)return {id,status:"NOT VERIFIED",location:"Unassigned",lastFilled:"",revision:"",updatedAt:null};
+  const value=JSON.parse(raw);
+  if(!SCBA_STATUSES.includes(value.status)||!SCBA_LOCATIONS.includes(value.location)||typeof value.lastFilled!=="string"||typeof value.revision!=="string")throw new Error("Invalid inventory record");
+  return {id,status:value.status,location:value.location,lastFilled:value.lastFilled,revision:value.revision,updatedAt:value.updatedAt};
+ });
+}
+async function handleScba(req,res,origin){
+ if(origin&&origin!==ORIGIN)return send(res,403,{error:"Origin not allowed."},origin);
+ if(!redis.isReady)return send(res,503,{error:"Shared inventory storage is starting. Try again shortly."},origin);
+ try{
+  const member=await memberSessionRecord((req.headers.authorization||"").replace(/^Bearer\s+/i,""));
+  if(!member)return send(res,401,{error:"Member sign-in required."},origin);
+  if(req.method==="GET")return send(res,200,{tanks:await readScba()},origin);
+  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."},origin);
+  let body;
+  try{body=await readBody(req,2048);}catch{return send(res,400,{error:"Invalid inventory request."},origin);}
+  if(!body||typeof body!=="object"||Array.isArray(body))return send(res,400,{error:"Invalid inventory request."},origin);
+  const ip=req.headers["x-forwarded-for"]?.split(",")[0]?.trim()||req.socket.remoteAddress||"unknown";
+  if(!pinMatches(body.pin)){
+   if(!rateAllowed("scba:"+ip))return send(res,429,{error:"Too many incorrect attempts. Try again later."},origin);
+   return send(res,401,{error:"Incorrect department passcode."},origin);
+  }
+  if(body.action==="verify")return send(res,200,{success:true},origin);
+  if(body.action!=="update"||!SCBA_IDS.includes(body.id)||!SCBA_STATUSES.includes(body.status)||!SCBA_LOCATIONS.includes(body.location)||!validScbaDate(body.lastFilled)||typeof body.revision!=="string"||!(/^(?:[a-f0-9-]{36})?$/.test(body.revision)))return send(res,400,{error:"Select a valid cylinder, status, location, and past or current fill date."},origin);
+  const record={status:body.status,location:body.location,lastFilled:body.lastFilled,revision:randomUUID(),updatedAt:new Date().toISOString()};
+  const changed=await redis.eval(SCBA_CAS,{keys:[SCBA_HASH],arguments:[body.id,body.revision,JSON.stringify(record)]});
+  if(Number(changed)!==1)return send(res,409,{error:"This cylinder changed on another device. Refresh and retry."},origin);
+  return send(res,200,{success:true,tanks:await readScba()},origin);
+ }catch{return send(res,503,{error:"Unable to access shared SCBA inventory. Try again shortly."},origin);}
+}
+
 const app = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (req.method === "OPTIONS") {
@@ -301,6 +349,7 @@ const app = http.createServer(async (req, res) => {
   }
   const url = new URL(req.url, "http://localhost");
   const memberBearer=()=>memberSessionRecord((req.headers.authorization||"").replace(/^Bearer\s+/i,""));
+  if (url.pathname === "/api/scba") return handleScba(req,res,origin);
   if (url.pathname === "/health") return send(res, 200, { ok: true, storageReady: redis.isReady }, origin);
   if (url.pathname === "/api/operation-manuals" || url.pathname.startsWith("/api/operation-manuals/")) return handleOperationManuals(req,res,origin,url);
   if (url.pathname === "/api/report-drafts") return handleDraftVault(req,res,origin);

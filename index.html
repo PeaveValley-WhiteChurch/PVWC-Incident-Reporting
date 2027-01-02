@@ -347,6 +347,9 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 .training-list{display:grid;gap:10px;margin-top:12px}.training-card{border:1px solid var(--line);border-radius:12px;background:white;padding:13px;min-width:0;overflow-wrap:anywhere}.training-card h3{font-size:16px;color:var(--green);line-height:1.3}.training-meta{font-size:13px;color:var(--muted);margin:4px 0}.training-editor{margin:18px 0 12px;border-top:1px solid var(--line);padding-top:16px}
 .training-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:7px}.training-roster label{display:flex;gap:9px;align-items:center;min-height:43px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--pale);font-size:13px}.training-roster input{width:20px;height:20px;flex:none;margin:0}
 .training-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.training-stat{background:var(--pale);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;color:var(--muted)}.training-stat strong{display:block;font-size:23px;color:var(--green);line-height:1.2}
+.training-visual-dialog{max-width:min(720px,94vw);width:94vw;border:1px solid var(--line);border-radius:14px;padding:16px;background:#fff;color:var(--ink)}
+.training-visual-dialog::backdrop{background:#1b2d26aa}.training-visual-dialog img{display:block;max-width:100%;width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}.training-visual-dialog h2{font-size:18px;margin:0}.training-visual-dialog .help{font-size:13px;margin:10px 0}.training-visual-dialog .training-toolbar{justify-content:flex-end}.training-visual-dialog .btn{width:auto;flex:0 1 auto}
+/* Built-in course resources use the same training-card layout as uploaded material. */
 </style>
 </head>
 <body>
@@ -555,6 +558,12 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
  </section>
 </section>
 
+<dialog id="trainingVisualDialog" class="training-visual-dialog" aria-labelledby="trainingVisualTitle">
+ <div class="training-heading"><h2 id="trainingVisualTitle">Visual walkthrough</h2><button type="button" class="btn secondary training-small" id="trainingVisualClose">Close</button></div>
+ <p class="help">Animated overview of the four illustrated steps. Use the complete PDF and qualified instructor supervision for practice.</p>
+ <img id="trainingVisualImage" alt="Illustrated skill sequence">
+ <p class="help">To stop the animation, close this window. Still illustrations and complete step-by-step instructions are included in both PDFs.</p>
+</dialog>
 <section id="operationManualsSection" class="hidden" aria-labelledby="operationManualsTitle">
  <section class="panel">
   <button class="btn secondary" type="button" id="manualsBackBtn">‹ More</button>
@@ -1596,7 +1605,7 @@ async function unlockUpdates(){
   const verify=await fetch(POLICY_API+"/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin})});
   const result=await verify.json();
   if(!verify.ok)throw new Error(result.error||"Password verification failed.");
-  $("updatesSection").innerHTML=`<div class="actions" style="position:static"><button class="btn secondary" type="button" id="lockUpdatesBtn">Lock App Updates</button></div><div class="panel"><h2>🆕 App Updates / What’s New</h2><p>See what has recently changed in the PVWC app. New entries will be added here as app improvements are released.</p><article class="update-entry"><time datetime="2027-01-02">January 2, 2027</time><h3>Training Center</h3><p>Access training materials and instructor guides, view your training record, and manage department attendance and PDF/CSV backups with the admin passcode.</p></article><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Uniform Requests added</h3><p>Members can submit uniform item, size and quantity requests without a password. Viewing submitted orders requires the department password; prices are provided individually.</p></article>
+  $("updatesSection").innerHTML=`<div class="actions" style="position:static"><button class="btn secondary" type="button" id="lockUpdatesBtn">Lock App Updates</button></div><div class="panel"><h2>🆕 App Updates / What’s New</h2><p>See what has recently changed in the PVWC app. New entries will be added here as app improvements are released.</p><article class="update-entry"><time datetime="2027-01-02">January 2, 2027</time><h3>Training Center</h3><p>Access training materials and instructor guides, view your training record, and manage department attendance and PDF/CSV backups with the admin passcode.</p><p>Four starter courses are now included with member handouts, instructor lesson plans, animated skill walkthroughs, competency checklists, and references.</p></article><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Uniform Requests added</h3><p>Members can submit uniform item, size and quantity requests without a password. Viewing submitted orders requires the department password; prices are provided individually.</p></article>
   <article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Interactive App Tour added</h3><p>Members can now select App Tour on the Home dashboard for a guided walkthrough of the main sections, what they do, and how to use them. The tour can be started again at any time.</p></article><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Dashboard outlines improved</h3><p>Dashboard cards and Quick Access buttons now have more defined borders to make each section easier to distinguish.</p></article><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Green-and-white department theme restored</h3><p>The original PVWC green-and-white appearance and department branding were restored for a cleaner, consistent look.</p></article></div>`;
   $("lockUpdatesBtn").addEventListener("click",lockUpdates);
  }catch(error){
@@ -3281,6 +3290,7 @@ window.addEventListener("pagehide",()=>{if(eqPin){eqLock();$("inventorySection")
 // Shared training library and attendance register. Never includes patient information or incident narratives.
 const TRAIN_API="https://pvwc-unit-status-live.onrender.com/api/training";
 const TRAIN_CATS=["Fire Operations","Wildland","Apparatus / Pump Operations","SCBA / PPE","EMS / First Aid","Rescue / Vehicle Extrication","Incident Command / Safety","Department Orientation","Other"];
+let trainVisualUrl="";
 let trainTab="material",trainPin="",trainDocs=[],trainRecords=[],trainFresh=false,trainBusy=false,trainGeneration=0,trainEdit=null,trainActivity=0;
 const trainVisible=()=>!$("trainingSection").classList.contains("hidden");
 function trainMessage(message){$("trainingMessage").textContent=message;}
@@ -3302,6 +3312,7 @@ function trainResetRecord(){
  $("trainingDate").value=localCalendarDate();$("trainingDate").max=localCalendarDate();
 }
 function trainLeave(){
+ if($("trainingVisualDialog").open)$("trainingVisualDialog").close();
  trainGeneration++;trainPin="";trainDocs=[];trainRecords=[];trainFresh=false;trainBusy=false;trainActivity=0;trainTab="material";
  trainResetRecord();$("trainingDocumentForm").reset();$("trainingSearch").value="";$("trainingDocumentList").replaceChildren();$("trainingRecordList").replaceChildren();$("trainingStats").replaceChildren();trainMessage("");trainRender();
 }
@@ -3344,9 +3355,12 @@ function trainRenderDocs(){
  if(!items.length){list.append(trainElement("p","calendar-empty",trainFresh?(trainTab==="guide"?"No instructor guides uploaded yet.":"No training materials uploaded yet."):"Training documents will appear here."));return;}
  for(const item of items){
   const card=trainElement("article","training-card");card.append(trainElement("h3","",item.title),trainElement("p","training-meta",item.category+" • PDF • "+Math.max(1,Math.round(item.size/1024))+" KB"));
+  if(item.bundled)card.append(trainElement("p","training-meta","Starter class • "+item.minutes+" minutes • Instructor review required"));
   const row=trainElement("div","training-toolbar");
   const open=trainButton("Open PDF",()=>trainOpenDocument(item,open),"primary");row.append(open,trainButton("Download PDF",()=>trainOpenDocument(item,null)));
-  if(trainPin)row.append(trainButton("Remove",()=>trainDeleteDocument(item),"danger"));
+  if(item.visual)row.append(trainButton("▶ Visual walkthrough",()=>trainPlayVisual(item)));
+  if(trainPin&&item.bundled)row.append(trainButton("Record this class",()=>trainRecordCourse(item)));
+  if(trainPin&&!item.bundled)row.append(trainButton("Remove",()=>trainDeleteDocument(item),"danger"));
   card.append(row);list.append(card);
  }
 }
@@ -3381,6 +3395,30 @@ async function trainAdminToggle(){
 function trainDownload(blob,name){
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.style.display="none";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
 }
+async function trainPlayVisual(item){
+ if(!trainFresh||trainBusy||!item.visual)return;
+ const gen=trainGeneration;trainSetBusy(true);trainMessage("Loading the visual walkthrough…");
+ try{
+  const response=await memberFetch(TRAIN_API+"/"+encodeURIComponent(item.id)+"/visual",{cache:"no-store"});
+  if(!response.ok)throw new Error("Visual walkthrough is temporarily unavailable.");
+  const blob=await response.blob();if(gen!==trainGeneration||!trainVisible())return;
+  if(trainVisualUrl)URL.revokeObjectURL(trainVisualUrl);
+  trainVisualUrl=URL.createObjectURL(blob);
+  $("trainingVisualTitle").textContent=item.courseTitle+" - visual walkthrough";
+  $("trainingVisualImage").alt=item.courseTitle+": four illustrated steps. Full descriptions are in the PDF.";
+  $("trainingVisualImage").src=trainVisualUrl;$("trainingVisualDialog").showModal();trainMessage("Visual walkthrough ready.");
+ }catch(e){if(gen===trainGeneration)trainMessage(e.message);}
+ finally{if(gen===trainGeneration)trainSetBusy(false);}
+}
+function trainRecordCourse(item){
+ if(!trainPin||!trainFresh||trainBusy)return;
+ trainSwitch("records");trainOpenRecord(null);
+ $("trainingTopic").value=item.courseTitle||"";
+ $("trainingCategory").value=item.category||"";
+ $("trainingDuration").value=item.minutes||"";
+}
+$("trainingVisualClose").onclick=()=>$("trainingVisualDialog").close();
+$("trainingVisualDialog").addEventListener("close",()=>{if(trainVisualUrl){URL.revokeObjectURL(trainVisualUrl);trainVisualUrl="";}$("trainingVisualImage").removeAttribute("src");});
 async function trainOpenDocument(item,trigger){
  if(trainBusy||!trainFresh)return;
  const gen=trainGeneration;trainSetBusy(true);trainMessage("Loading PDF…");

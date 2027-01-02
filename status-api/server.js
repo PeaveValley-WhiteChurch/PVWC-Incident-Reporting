@@ -407,6 +407,14 @@ const TRAIN_CATEGORIES=["Fire Operations","Wildland","Apparatus / Pump Operation
 const trainUuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 const trainText=(v,max)=>typeof v==="string"&&!!v.trim()&&v.trim().length<=max&&!/[\u0000-\u001f\u007f]/.test(v);
 const trainList=async key=>(await redis.hVals(key)).map(JSON.parse);
+// Built-in instructional drafts are versioned alongside the app, not written into shared inventory.
+let TRAIN_STARTER=[];
+try{
+ const entries=JSON.parse(readFileSync(new URL("./training/catalog.json",import.meta.url),"utf8"));
+ TRAIN_STARTER=entries.filter(d=>trainUuid(d.id)&&["material","guide"].includes(d.kind)&&TRAIN_CATEGORIES.includes(d.category)&&/^PVWC-[0-9]{2}-[a-z-]+-(?:member|instructor)\.pdf$/.test(d.file)&&/^PVWC-[0-9]{2}-[a-z-]+-visual\.gif$/.test(d.visualFile));
+}catch{console.error("Starter training catalog unavailable");}
+const starterPublic=d=>({id:d.id,title:d.title,category:d.category,kind:d.kind,size:d.size,createdAt:d.createdAt,bundled:true,visual:true,minutes:d.minutes,courseTitle:d.courseTitle});
+const trainingDocuments=async()=>[...TRAIN_STARTER.map(starterPublic),...await trainList(TRAIN_DOCS)];
 const sortTrainingRecords=items=>items.sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
 const TRAIN_DELETE="local current=redis.call('HGET',KEYS[1],ARGV[1]); if not current or current~=ARGV[2] then return 0 end; return redis.call('HDEL',KEYS[1],ARGV[1])";
 async function handleTraining(req,res,origin,url){
@@ -417,8 +425,15 @@ async function handleTraining(req,res,origin,url){
   if(!member)return send(res,401,{error:"Member sign-in required."},origin);
   const path=url.pathname, root="/api/training";
   if(req.method==="GET"&&path.startsWith(root+"/")){
-   const id=path.slice(root.length+1);
-   if(!trainUuid(id))return send(res,404,{error:"Training document not found."},origin);
+   const parts=path.slice(root.length+1).split("/"),id=parts[0],visual=parts.length===2&&parts[1]==="visual";
+   if(!trainUuid(id)||(parts.length!==1&&!visual))return send(res,404,{error:"Training document not found."},origin);
+   const bundled=TRAIN_STARTER.find(item=>item.id===id);
+   if(bundled){
+    const file=visual?bundled.visualFile:bundled.file,bytes=readFileSync(new URL("./training/"+file,import.meta.url));
+    res.writeHead(200,{"Content-Type":visual?"image/gif":"application/pdf","Content-Length":bytes.length,"Content-Disposition":(visual?"inline":"attachment")+'; filename="'+file+'"',"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Access-Control-Allow-Origin":ORIGIN,"Vary":"Origin"});
+    return res.end(bytes);
+   }
+   if(visual)return send(res,404,{error:"Visual walkthrough not found."},origin);
    const [meta,pdf]=await Promise.all([redis.hGet(TRAIN_DOCS,id),redis.hGet(TRAIN_PDFS,id)]);
    if(!meta||!pdf)return send(res,404,{error:"Training document not found."},origin);
    const item=JSON.parse(meta),bytes=Buffer.from(pdf,"base64"),filename=(item.title.replace(/[^a-zA-Z0-9 _-]/g,"").trim()||"PVWC-training")+".pdf";
@@ -427,7 +442,7 @@ async function handleTraining(req,res,origin,url){
   }
   if(path!==root)return send(res,404,{error:"Not found."},origin);
   if(req.method==="GET"){
-   const [documents,records]=await Promise.all([trainList(TRAIN_DOCS),trainList(TRAIN_RECORDS)]);
+   const [documents,records]=await Promise.all([trainingDocuments(),trainList(TRAIN_RECORDS)]);
    const own=sortTrainingRecords(records.filter(r=>r.attendees.includes(member.unitNumber))).map(({id,title,category,date,minutes,instructor})=>({id,title,category,date,minutes,instructor}));
    return send(res,200,{documents,records:own},origin);
   }
@@ -440,7 +455,7 @@ async function handleTraining(req,res,origin,url){
   if(!pinMatches(body.pin))return send(res,403,{error:"Incorrect department admin passcode."},origin);
   await redis.del(attemptKey);
   if(body.action==="list"){
-   const [documents,records]=await Promise.all([trainList(TRAIN_DOCS),trainList(TRAIN_RECORDS)]);
+   const [documents,records]=await Promise.all([trainingDocuments(),trainList(TRAIN_RECORDS)]);
    return send(res,200,{documents,records:sortTrainingRecords(records)},origin);
   }
   if(body.action==="add-document"){

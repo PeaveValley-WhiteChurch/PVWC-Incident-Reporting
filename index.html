@@ -338,6 +338,15 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 #appStartupLoading .app-loading-spinner{width:22px;height:22px;border-width:3px}
 @media(prefers-reduced-motion:reduce){.app-loading-spinner{animation:none;border-right-color:transparent}}
 @media print{#appStartupLoading,#pullRefreshIndicator{display:none!important}}
+#trainingSection h2,#trainingSection h3{margin:0 0 6px}#trainingSection .help{margin:4px 0 12px}
+.training-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.training-heading .btn{flex:0 0 auto}
+.training-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:5px;background:var(--pale);border-radius:12px;margin:12px 0}
+.training-tabs button{min-height:54px;background:transparent;color:var(--green);border:0;border-radius:9px;font:700 13px/1.2 system-ui;padding:7px 4px;cursor:pointer}
+.training-tabs button[aria-pressed=true]{color:white;background:var(--green);box-shadow:0 2px 6px #174b3220}
+.training-toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.training-toolbar .btn{width:auto;flex:1 1 130px;min-height:42px}.training-small{width:auto!important;flex:0 1 auto!important;padding:8px 12px!important;min-height:42px!important;font-size:13px!important}
+.training-list{display:grid;gap:10px;margin-top:12px}.training-card{border:1px solid var(--line);border-radius:12px;background:white;padding:13px;min-width:0;overflow-wrap:anywhere}.training-card h3{font-size:16px;color:var(--green);line-height:1.3}.training-meta{font-size:13px;color:var(--muted);margin:4px 0}.training-editor{margin:18px 0 12px;border-top:1px solid var(--line);padding-top:16px}
+.training-roster{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:7px}.training-roster label{display:flex;gap:9px;align-items:center;min-height:43px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--pale);font-size:13px}.training-roster input{width:20px;height:20px;flex:none;margin:0}
+.training-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}.training-stat{background:var(--pale);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:13px;color:var(--muted)}.training-stat strong{display:block;font-size:23px;color:var(--green);line-height:1.2}
 </style>
 </head>
 <body>
@@ -466,6 +475,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="quick-btn" type="button" id="showScbaBtn"><span class="quick-icon" aria-hidden="true">🫧</span><span>SCBA Inventory</span></button>
   <button class="quick-btn quick-resource" type="button" id="showEquipmentAdminBtn"><span class="quick-icon" aria-hidden="true">🔐</span><span>Equipment Inventory</span></button>
   <button class="quick-btn quick-resource" type="button" id="showManualsQuickBtn"><span class="quick-icon" aria-hidden="true">📖</span><span>Operation Manuals</span></button>
+  <button class="quick-btn quick-resource" type="button" id="showTrainingQuickBtn"><span class="quick-icon" aria-hidden="true">🎓</span><span>Training</span></button>
   <button class="quick-btn quick-resource" type="button" id="showSopsQuickBtn"><span class="quick-icon" aria-hidden="true">📚</span><span>SOPs</span></button>
  </div>
  <div class="system-strip"><div class="system-check" aria-hidden="true">✓</div><div class="system-copy"><strong>Department Dashboard</strong><span id="dashboardUpdated">Live operational information • updates automatically</span></div></div>
@@ -482,6 +492,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 </section>
 <section id="moreSection" class="hidden">
  <section class="panel"><h2>More Department Tools</h2><p>Additional department forms and resources.</p><div class="more-grid">
+  <button class="btn secondary" type="button" id="showTrainingMoreBtn">🎓 Training</button>
   <button class="btn secondary" type="button" id="showCalendarBtn">📅 Department Calendar</button>
   <button class="btn secondary" type="button" id="showPoliciesBtn">📚 SOPs</button>
   <button class="btn secondary" type="button" id="showOperationManualsBtn">📖 Operation Manuals</button>
@@ -495,6 +506,55 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="btn secondary" type="button" id="showMemberAccessBtn">🔐 Member Access Management</button>
  </div></section>
 </section>
+<section id="trainingSection" class="hidden" aria-labelledby="trainingTitle">
+ <section class="panel">
+  <div class="training-heading"><div><h2 id="trainingTitle">Training</h2><p class="help">Department learning resources and training attendance.</p></div><button class="btn secondary training-small" id="trainingBack" type="button">‹ Home</button></div>
+  <div class="training-tabs" aria-label="Training sections">
+   <button type="button" data-training-tab="material" aria-pressed="true">Materials</button>
+   <button type="button" data-training-tab="guide" aria-pressed="false">Instructor Guides</button>
+   <button type="button" data-training-tab="records" aria-pressed="false">Records</button>
+  </div>
+  <div class="training-toolbar"><button type="button" class="btn secondary training-small" id="trainingRefresh">Refresh</button><button type="button" class="btn secondary training-small" id="trainingAdmin">🔒 Manage Training</button></div>
+  <p class="status-message" id="trainingMessage" role="status" aria-live="polite"></p>
+ </section>
+ <section class="panel" id="trainingDocuments">
+  <h2 id="trainingDocsTitle">Training Materials</h2>
+  <p class="help" id="trainingDocsDescription">Review learning materials before department training.</p>
+  <div id="trainingResourceLinks" class="training-toolbar"><button class="btn secondary" type="button" id="trainingManualLink">Operation Manuals</button><button class="btn secondary" type="button" id="trainingSopLink">SOPs</button></div>
+  <div class="training-list" id="trainingDocumentList"></div>
+  <form class="hidden training-editor" id="trainingDocumentForm">
+   <h3 id="trainingUploadHeading">Upload Training Material</h3>
+   <div class="grid">
+    <div class="field full"><label for="trainingDocTitle">Document title</label><input id="trainingDocTitle" required maxlength="100" placeholder="e.g. Firefighter orientation"></div>
+    <div class="field full"><label for="trainingDocCategory">Category</label><select id="trainingDocCategory" required></select></div>
+    <div class="field full"><label for="trainingDocFile">PDF file (up to 2 MB)</label><input id="trainingDocFile" type="file" accept="application/pdf,.pdf" required><small class="help">Upload training-only documents. Do not include patient information or incident narratives.</small></div>
+   </div>
+   <button class="btn primary" type="submit" id="trainingDocSave">Upload PDF</button>
+  </form>
+ </section>
+ <section class="panel hidden" id="trainingRecords">
+  <h2 id="trainingRecordsTitle">My Training Record</h2>
+  <p class="help" id="trainingRecordsDescription">Sessions credited to your unit by department training administrators.</p>
+  <div class="training-stats" id="trainingStats"></div>
+  <div class="field"><label for="trainingSearch">Search records</label><input id="trainingSearch" placeholder="Topic, instructor or date"></div>
+  <div class="training-toolbar hidden" id="trainingExportActions"><button class="btn secondary" type="button" id="trainingPDF">Download PDF Backup</button><button class="btn secondary" type="button" id="trainingCSV">Download CSV Backup</button></div>
+  <div class="training-toolbar hidden" id="trainingRecordActions"><button class="btn primary" type="button" id="trainingRecordAdd">+ Record Training</button></div>
+  <form class="training-editor hidden" id="trainingRecordForm">
+   <h3 id="trainingRecordFormTitle">Record Training</h3>
+   <div class="grid">
+    <div class="field full"><label for="trainingTopic">Training topic / class</label><input id="trainingTopic" required maxlength="100" placeholder="e.g. Pump operations refresher"></div>
+    <div class="field"><label for="trainingCategory">Category</label><select id="trainingCategory" required></select></div>
+    <div class="field"><label for="trainingDate">Training date</label><input id="trainingDate" type="date" required></div>
+    <div class="field"><label for="trainingDuration">Duration (minutes)</label><input id="trainingDuration" type="number" inputmode="numeric" required min="1" max="1440" step="1" placeholder="120"></div>
+    <div class="field"><label for="trainingInstructor">Instructor name</label><input id="trainingInstructor" maxlength="80" required placeholder="Instructor name"></div>
+    <div class="field full"><label>Attending members</label><div class="training-toolbar"><button class="btn secondary training-small" id="trainingSelectAll" type="button">Select all</button><button class="btn secondary training-small" id="trainingClearAll" type="button">Clear</button></div><div id="trainingAttendees" class="training-roster"></div></div>
+   </div>
+   <div class="actions"><button class="btn primary" type="submit" id="trainingRecordSave">Save Training Record</button><button class="btn secondary" type="button" id="trainingRecordCancel">Cancel</button></div>
+  </form>
+  <div id="trainingRecordList" class="training-list"></div>
+ </section>
+</section>
+
 <section id="operationManualsSection" class="hidden" aria-labelledby="operationManualsTitle">
  <section class="panel">
   <button class="btn secondary" type="button" id="manualsBackBtn">‹ More</button>
@@ -1149,9 +1209,9 @@ const BASE_MANUAL={id:"pvwc-pump",title:"Apparatus Pump Operations Manual",size:
 const MANUAL_MAX=2*1024*1024;
 let operationManuals=[BASE_MANUAL],currentManual=BASE_MANUAL.id,manualPin="",manualGeneration=0;
 function manualLink(manual,download=false){
- return manual.sopUrl|| (manual.bundled?manual.url:MANUAL_API+"/"+encodeURIComponent(manual.id)+(download?"?download=1":""));
+ return manual.trainingUrl||manual.sopUrl|| (manual.bundled?manual.url:MANUAL_API+"/"+encodeURIComponent(manual.id)+(download?"?download=1":""));
 }
-let manualViewerGeneration=0,manualViewerDoc=null,manualViewerLoad=null,manualViewerRender=null,manualViewerPage=1,manualViewerZoom=1,manualViewerReturn=null,manualViewerPreviousOverflow="",manualViewerHistory=false;
+let manualViewerTrainingUrl="",manualViewerGeneration=0,manualViewerDoc=null,manualViewerLoad=null,manualViewerRender=null,manualViewerPage=1,manualViewerZoom=1,manualViewerReturn=null,manualViewerPreviousOverflow="",manualViewerHistory=false;
 function manualViewerButtons(){
  const ready=!!manualViewerDoc;
  $("manualPrevPage").disabled=!ready||manualViewerPage<=1;
@@ -1184,7 +1244,7 @@ async function drawManualViewerPage(){
  }catch(e){if(gen===manualViewerGeneration&&e.name!=="RenderingCancelledException"){$("manualViewerStatus").textContent="Unable to display this page. Use Download PDF to open the original.";}}
 }
 async function openManualViewer(manual,trigger){
- const gen=++manualViewerGeneration;manualViewerReturn=trigger;manualViewerPage=manual.startPage||1;manualViewerZoom=1;
+ const gen=++manualViewerGeneration;manualViewerTrainingUrl=manual.trainingUrl||"";manualViewerReturn=trigger;manualViewerPage=manual.startPage||1;manualViewerZoom=1;
  const overlay=$("manualViewer");
  manualViewerPreviousOverflow=document.body.style.overflow;document.body.style.overflow="hidden";
  // Leave the app and selected manual untouched; the fixed viewer sits above it.
@@ -1192,7 +1252,7 @@ async function openManualViewer(manual,trigger){
  $("manualViewerCanvas").classList.add("hidden");$("manualViewerFallback").classList.add("hidden");
  $("manualViewerStatus").textContent="Loading PDF…";$("manualViewerStatus").classList.remove("hidden");
  const link=$("manualViewerDownload");link.href=manualLink(manual,true);
- if(manual.sopUrl)link.download="PVWC_SOP_Manual_Draft_5.pdf";else if(manual.bundled)link.download="PVWC_Apparatus_Pump_Operations_Manual.pdf";else link.removeAttribute("download");
+ if(manual.trainingUrl)link.download=manual.title.replace(/[^a-zA-Z0-9 _-]/g,"").trim()+".pdf";else if(manual.sopUrl)link.download="PVWC_SOP_Manual_Draft_5.pdf";else if(manual.bundled)link.download="PVWC_Apparatus_Pump_Operations_Manual.pdf";else link.removeAttribute("download");
  overlay.classList.remove("hidden");manualViewerButtons();$("exitManualViewer").focus({preventScroll:true});
  try{history.pushState({pvwcManualViewer:true},"");manualViewerHistory=true;}catch{}
  try{
@@ -1215,7 +1275,7 @@ function closeManualViewer(fromHistory=false){
  ++manualViewerGeneration;
  if(manualViewerRender){manualViewerRender.cancel();manualViewerRender=null;}
  if(manualViewerLoad){manualViewerLoad.destroy().catch(()=>{});manualViewerLoad=null;}
- manualViewerDoc=null;
+ manualViewerDoc=null;if(manualViewerTrainingUrl){URL.revokeObjectURL(manualViewerTrainingUrl);manualViewerTrainingUrl="";}
  $("manualViewerFallback").removeAttribute("src");$("manualViewerFallback").classList.add("hidden");
  const canvas=$("manualViewerCanvas");canvas.width=1;canvas.height=1;canvas.classList.add("hidden");
  $("manualViewer").classList.add("hidden");document.body.style.overflow=manualViewerPreviousOverflow;
@@ -1350,7 +1410,7 @@ function updateType(){
  updateInternalCategory();
  syncMvaPatientUI();syncMvaOwnerUI();previousReportType=type;
 }
-function showForm(which){$("inventorySection").classList.toggle("hidden",which!=="inventory");if(which!=="inventory")eqLock();$("scbaSection").classList.toggle("hidden",which!=="scba");if(which==="scba")loadScba();else scbaLock();$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals"||which==="policies")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"});hidePinPad()}
+function showForm(which){$("trainingSection").classList.toggle("hidden",which!=="training");if(which==="training")trainLoad();else trainLeave();$("inventorySection").classList.toggle("hidden",which!=="inventory");if(which!=="inventory")eqLock();$("scbaSection").classList.toggle("hidden",which!=="scba");if(which==="scba")loadScba();else scbaLock();$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals"||which==="policies"||which==="training")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"});hidePinPad()}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
@@ -1449,6 +1509,7 @@ pullRefreshStyle.textContent="#pullRefreshIndicator{position:fixed;z-index:10020
 document.head.appendChild(pullRefreshStyle);
 function currentRefreshView(){
  if(!$("homeDashboard").classList.contains("hidden"))return "home";
+ if(!$("trainingSection").classList.contains("hidden"))return "training";
  if(!$("inventorySection").classList.contains("hidden"))return "inventory";
  if(!$("scbaSection").classList.contains("hidden"))return "scba";
  if(!$("statusBoard").classList.contains("hidden"))return "status";
@@ -1482,6 +1543,7 @@ function refreshCurrentView(){
  return withScreenRefresh(async()=>{
   const view=currentRefreshView();
   if(view==="home")await refreshDashboard();
+  else if(view==="training")await trainLoad();
   else if(view==="inventory")await eqLoad();
   else if(view==="scba")await loadScba();
   else if(view==="status")await loadUnitStatus();
@@ -1534,7 +1596,7 @@ async function unlockUpdates(){
   const verify=await fetch(POLICY_API+"/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin})});
   const result=await verify.json();
   if(!verify.ok)throw new Error(result.error||"Password verification failed.");
-  $("updatesSection").innerHTML=`<div class="actions" style="position:static"><button class="btn secondary" type="button" id="lockUpdatesBtn">Lock App Updates</button></div><div class="panel"><h2>🆕 App Updates / What’s New</h2><p>See what has recently changed in the PVWC app. New entries will be added here as app improvements are released.</p><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Uniform Requests added</h3><p>Members can submit uniform item, size and quantity requests without a password. Viewing submitted orders requires the department password; prices are provided individually.</p></article>
+  $("updatesSection").innerHTML=`<div class="actions" style="position:static"><button class="btn secondary" type="button" id="lockUpdatesBtn">Lock App Updates</button></div><div class="panel"><h2>🆕 App Updates / What’s New</h2><p>See what has recently changed in the PVWC app. New entries will be added here as app improvements are released.</p><article class="update-entry"><time datetime="2027-01-02">January 2, 2027</time><h3>Training Center</h3><p>Access training materials and instructor guides, view your training record, and manage department attendance and PDF/CSV backups with the admin passcode.</p></article><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Uniform Requests added</h3><p>Members can submit uniform item, size and quantity requests without a password. Viewing submitted orders requires the department password; prices are provided individually.</p></article>
   <article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Interactive App Tour added</h3><p>Members can now select App Tour on the Home dashboard for a guided walkthrough of the main sections, what they do, and how to use them. The tour can be started again at any time.</p></article><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Dashboard outlines improved</h3><p>Dashboard cards and Quick Access buttons now have more defined borders to make each section easier to distinguish.</p></article><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Green-and-white department theme restored</h3><p>The original PVWC green-and-white appearance and department branding were restored for a cleaner, consistent look.</p></article></div>`;
   $("lockUpdatesBtn").addEventListener("click",lockUpdates);
  }catch(error){
@@ -3215,6 +3277,231 @@ for(const event of ["pointerdown","keydown","input"])$("inventorySection").addEv
 setInterval(()=>{if(eqPin&&Date.now()-eqActivity>10*60*1000){showForm("home");alert("Equipment Inventory locked due to inactivity.");}},30000);
 window.addEventListener("afterprint",eqClearPrint);
 window.addEventListener("pagehide",()=>{if(eqPin){eqLock();$("inventorySection").classList.add("hidden");$("homeDashboard").classList.remove("hidden");}});
+
+// Shared training library and attendance register. Never includes patient information or incident narratives.
+const TRAIN_API="https://pvwc-unit-status-live.onrender.com/api/training";
+const TRAIN_CATS=["Fire Operations","Wildland","Apparatus / Pump Operations","SCBA / PPE","EMS / First Aid","Rescue / Vehicle Extrication","Incident Command / Safety","Department Orientation","Other"];
+let trainTab="material",trainPin="",trainDocs=[],trainRecords=[],trainFresh=false,trainBusy=false,trainGeneration=0,trainEdit=null,trainActivity=0;
+const trainVisible=()=>!$("trainingSection").classList.contains("hidden");
+function trainMessage(message){$("trainingMessage").textContent=message;}
+function trainMinutes(min){return (Math.floor(min/60)?Math.floor(min/60)+" hr ":"")+(min%60?min%60+" min":(min<60?"0 min":"")).trim();}
+function trainName(unit){return reportingMembers.find(m=>m.unit===unit)?.label||"Unit "+unit;}
+function trainElement(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
+function trainButton(text,handler,kind="secondary"){const btn=trainElement("button","btn "+kind,text);btn.type="button";btn.disabled=trainBusy||!trainFresh;btn.addEventListener("click",handler);return btn;}
+function trainControls(){
+ for(const id of ["trainingRefresh","trainingAdmin","trainingDocSave","trainingRecordSave","trainingRecordAdd","trainingPDF","trainingCSV"])$(id).disabled=trainBusy||(!trainFresh&&["trainingDocSave","trainingRecordSave","trainingRecordAdd","trainingPDF","trainingCSV"].includes(id));
+ for(const btn of document.querySelectorAll("#trainingDocumentList button,#trainingRecordList button"))btn.disabled=trainBusy||!trainFresh;
+ $("trainingAdmin").textContent=trainPin?"🔓 Lock Management":"🔒 Manage Training";
+ $("trainingDocumentForm").classList.toggle("hidden",!trainPin);
+ $("trainingRecordActions").classList.toggle("hidden",!trainPin);
+ $("trainingExportActions").classList.remove("hidden");
+}
+function trainSetBusy(busy){trainBusy=busy;trainControls();}
+function trainResetRecord(){
+ trainEdit=null;$("trainingRecordForm").reset();$("trainingRecordForm").classList.add("hidden");$("trainingRecordFormTitle").textContent="Record Training";$("trainingRecordSave").textContent="Save Training Record";
+ $("trainingDate").value=localCalendarDate();$("trainingDate").max=localCalendarDate();
+}
+function trainLeave(){
+ trainGeneration++;trainPin="";trainDocs=[];trainRecords=[];trainFresh=false;trainBusy=false;trainActivity=0;trainTab="material";
+ trainResetRecord();$("trainingDocumentForm").reset();$("trainingSearch").value="";$("trainingDocumentList").replaceChildren();$("trainingRecordList").replaceChildren();$("trainingStats").replaceChildren();trainMessage("");trainRender();
+}
+async function trainRequest(payload){
+ const options=payload?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store"}:{cache:"no-store"};
+ const response=await memberFetch(TRAIN_API,options),data=await response.json().catch(()=>({}));
+ if(!response.ok){const e=new Error(data.error||"Training area is not available yet. Try again shortly.");e.status=response.status;throw e;}return data;
+}
+function trainAccept(data){
+ if(!Array.isArray(data.documents)||!Array.isArray(data.records))throw new Error("Training data unavailable.");
+ trainDocs=data.documents;trainRecords=data.records;trainFresh=true;trainActivity=Date.now();trainRender();
+}
+async function trainLoad(){
+ if(!trainVisible()||!memberSession()||trainBusy)return;
+ const gen=trainGeneration;trainFresh=false;trainSetBusy(true);trainMessage("Loading shared training resources…");
+ try{const data=await trainRequest(trainPin?{action:"list",pin:trainPin}:undefined);if(gen!==trainGeneration)return;trainAccept(data);trainMessage(trainPin?"Management unlocked • Training records are up to date.":"Training resources are up to date.");}
+ catch(e){if(gen!==trainGeneration)return;trainFresh=false;trainMessage(e.message);if(e.status===403||e.status===401){trainPin="";trainRecords=[];trainDocs=[];trainResetRecord();trainRender();}}
+ finally{if(gen===trainGeneration)trainSetBusy(false);}
+}
+function trainSwitch(tab){
+ if(!["material","guide","records"].includes(tab)||trainBusy)return;
+ if(tab!==trainTab){trainResetRecord();$("trainingDocumentForm").reset();$("trainingSearch").value="";}
+ trainTab=tab;trainRender();
+}
+function trainRender(){
+ const records=trainTab==="records",guide=trainTab==="guide";
+ document.querySelectorAll("[data-training-tab]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.trainingTab===trainTab)));
+ $("trainingDocuments").classList.toggle("hidden",records);$("trainingRecords").classList.toggle("hidden",!records);$("trainingResourceLinks").classList.toggle("hidden",guide);
+ $("trainingDocsTitle").textContent=guide?"Instructor Guides":"Training Materials";
+ $("trainingDocsDescription").textContent=guide?"Lesson plans, instructor references and drill guides.":"Review learning materials before department training.";
+ $("trainingUploadHeading").textContent=guide?"Upload Instructor Guide":"Upload Training Material";
+ $("trainingRecordsTitle").textContent=trainPin?"Department Training Records":"My Training Record";
+ $("trainingRecordsDescription").textContent=trainPin?"Record attendance and training hours. Backups include all department records, regardless of search.":"Sessions credited to your unit. Your personal backup contains only your own records.";
+ trainControls();
+ if(records)trainRenderRecords();else trainRenderDocs();
+}
+function trainRenderDocs(){
+ const list=$("trainingDocumentList");list.replaceChildren();
+ const items=trainDocs.filter(d=>d.kind===trainTab).sort((a,b)=>a.category.localeCompare(b.category)||a.title.localeCompare(b.title));
+ if(!items.length){list.append(trainElement("p","calendar-empty",trainFresh?(trainTab==="guide"?"No instructor guides uploaded yet.":"No training materials uploaded yet."):"Training documents will appear here."));return;}
+ for(const item of items){
+  const card=trainElement("article","training-card");card.append(trainElement("h3","",item.title),trainElement("p","training-meta",item.category+" • PDF • "+Math.max(1,Math.round(item.size/1024))+" KB"));
+  const row=trainElement("div","training-toolbar");
+  const open=trainButton("Open PDF",()=>trainOpenDocument(item,open),"primary");row.append(open,trainButton("Download PDF",()=>trainOpenDocument(item,null)));
+  if(trainPin)row.append(trainButton("Remove",()=>trainDeleteDocument(item),"danger"));
+  card.append(row);list.append(card);
+ }
+}
+function trainRenderRecords(){
+ const list=$("trainingRecordList"),stats=$("trainingStats"),q=$("trainingSearch").value.trim().toLowerCase();list.replaceChildren();stats.replaceChildren();
+ const total=trainRecords.reduce((sum,item)=>sum+item.minutes*(trainPin?item.attendees.length:1),0);
+ for(const [label,n] of [["Training sessions",trainRecords.length],[trainPin?"Member-hours":"Training hours",(total/60).toFixed(1)]]){const block=trainElement("div","training-stat");block.append(trainElement("strong","",String(n)),document.createTextNode(label));stats.append(block);}
+ const items=trainRecords.filter(r=>!q||[r.title,r.date,r.category,r.instructor,...(r.attendees||[]).map(trainName)].join(" ").toLowerCase().includes(q));
+ if(!items.length){list.append(trainElement("p","calendar-empty",trainFresh?(q?"No matching training records.":"No training has been recorded yet."):"Training records will appear here."));return;}
+ for(const r of items){
+  const card=trainElement("article","training-card");card.append(trainElement("h3","",r.title),trainElement("p","training-meta",calendarDate(r.date)+" • "+r.category),trainElement("p","training-meta",trainMinutes(r.minutes)+" • Instructor: "+r.instructor));
+  if(trainPin){
+   const details=trainElement("details","");details.append(trainElement("summary","",r.attendees.length+" attending member"+(r.attendees.length===1?"":"s")));
+   const ul=trainElement("ul","");for(const unit of r.attendees)ul.append(trainElement("li","",trainName(unit)));details.append(ul);card.append(details);
+   const row=trainElement("div","training-toolbar");row.append(trainButton("Edit",()=>trainOpenRecord(r)),trainButton("Delete",()=>trainDeleteRecord(r),"danger"));card.append(row);
+  }
+  list.append(card);
+ }
+}
+async function trainAdminToggle(){
+ if(trainBusy)return;
+ if(trainPin){trainGeneration++;trainPin="";trainFresh=false;trainRecords=[];trainResetRecord();$("trainingDocumentForm").reset();trainRender();return trainLoad();}
+ const gen=trainGeneration;trainSetBusy(true);
+ try{
+  const pin=await requestRepairPasscode("Enter the department admin passcode to manage training documents and attendance.");
+  if(!pin||gen!==trainGeneration||!trainVisible())return;
+  const data=await trainRequest({action:"list",pin});if(gen!==trainGeneration)return;
+  trainPin=pin;trainAccept(data);trainMessage("Management unlocked • Add materials, guides and attendance.");
+ }catch(e){if(gen===trainGeneration)trainMessage(e.message);}
+ finally{if(gen===trainGeneration)trainSetBusy(false);}
+}
+function trainDownload(blob,name){
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.style.display="none";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+async function trainOpenDocument(item,trigger){
+ if(trainBusy||!trainFresh)return;
+ const gen=trainGeneration;trainSetBusy(true);trainMessage("Loading PDF…");
+ try{const response=await memberFetch(TRAIN_API+"/"+encodeURIComponent(item.id),{cache:"no-store"});if(!response.ok)throw new Error("Unable to open training PDF.");const blob=await response.blob();if(gen!==trainGeneration)return;
+  if(trigger){const url=URL.createObjectURL(blob);await openManualViewer({...item,trainingUrl:url},trigger);}
+  else trainDownload(blob,(item.title.replace(/[^a-zA-Z0-9 _-]/g,"").trim()||"PVWC-training")+".pdf");
+  if(gen===trainGeneration)trainMessage("Training PDF ready.");
+ }catch(e){if(gen===trainGeneration)trainMessage(e.message);}
+ finally{if(gen===trainGeneration)trainSetBusy(false);}
+}
+async function trainUpdate(payload,success){
+ const gen=trainGeneration;if(!trainPin||trainBusy||!trainFresh)return false;trainSetBusy(true);trainMessage("Saving shared training information…");
+ try{
+  await trainRequest({...payload,pin:trainPin});
+  if(gen!==trainGeneration)return false;
+  const data=await trainRequest({action:"list",pin:trainPin});if(gen!==trainGeneration)return false;
+  trainAccept(data);trainMessage(success);return true;
+ }catch(e){if(gen===trainGeneration){trainMessage(e.message);if([401,403,429].includes(e.status)){trainPin="";trainRecords=[];trainFresh=false;trainResetRecord();trainRender();}else{trainFresh=false;trainControls();}}return false;}
+ finally{if(gen===trainGeneration)trainSetBusy(false);}
+}
+$("trainingDocumentForm").addEventListener("submit",async e=>{
+ e.preventDefault();if(!trainPin||trainBusy||!trainFresh)return;
+ const file=$("trainingDocFile").files[0];if(!file||file.size>2*1024*1024){trainMessage("Choose a PDF file no larger than 2 MB.");return;}
+ const gen=trainGeneration,payload={action:"add-document",kind:trainTab,title:$("trainingDocTitle").value.trim(),category:$("trainingDocCategory").value};
+ try{
+  trainSetBusy(true);const bytes=new Uint8Array(await file.arrayBuffer());let binary="";for(let i=0;i<bytes.length;i+=16384)binary+=String.fromCharCode(...bytes.subarray(i,i+16384));payload.pdf=btoa(binary);
+  if(gen!==trainGeneration||!trainPin)return;trainSetBusy(false);
+  if(await trainUpdate(payload,"Training PDF uploaded."))$("trainingDocumentForm").reset();
+ }catch(e){if(gen===trainGeneration){trainSetBusy(false);trainMessage("Unable to read the PDF.");}}
+});
+function trainDeleteDocument(item){if(trainPin&&confirm("Remove "+item.title+" from the shared training library?"))trainUpdate({action:"delete-document",id:item.id},"Training document removed.");}
+function trainOpenRecord(record){
+ if(!trainPin||trainBusy||!trainFresh)return;
+ trainResetRecord();trainEdit=record||null;
+ if(record){
+  $("trainingRecordFormTitle").textContent="Edit Training Record";$("trainingRecordSave").textContent="Save Changes";
+  $("trainingTopic").value=record.title;$("trainingCategory").value=record.category;$("trainingDate").value=record.date;$("trainingDuration").value=record.minutes;$("trainingInstructor").value=record.instructor;
+  for(const cb of $("trainingAttendees").querySelectorAll("input"))cb.checked=record.attendees.includes(cb.value);
+ }
+ $("trainingRecordForm").classList.remove("hidden");$("trainingRecordForm").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("trainingRecordForm").addEventListener("submit",async e=>{
+ e.preventDefault();const attendees=[...$("trainingAttendees").querySelectorAll("input:checked")].map(cb=>cb.value);
+ if(!attendees.length){trainMessage("Select at least one attending member.");return;}
+ const payload={action:"save-record",id:trainEdit?.id||"",revision:trainEdit?.revision||"",title:$("trainingTopic").value.trim(),category:$("trainingCategory").value,date:$("trainingDate").value,minutes:Number($("trainingDuration").value),instructor:$("trainingInstructor").value.trim(),attendees};
+ if(await trainUpdate(payload,"Training attendance saved to the shared record."))trainResetRecord();
+});
+function trainDeleteRecord(record){if(trainPin&&confirm("Permanently remove this training attendance record? Export a backup first if needed."))trainUpdate({action:"delete-record",id:record.id,revision:record.revision},"Training record removed.");}
+function trainCsv(records,admin,unit){
+ const quote=v=>{let value=String(v??"");if(/^[\s]*[=+@-]/.test(value))value="'"+value;return '"'+value.replaceAll('"','""')+'"';};
+ const rows=[["Record ID","Date","Training topic","Category","Instructor","Duration (minutes)","Member unit","Member name","Created at (UTC)","Updated at (UTC)"]];
+ for(const r of records)for(const u of admin?r.attendees:[unit])rows.push([r.id,r.date,r.title,r.category,r.instructor,r.minutes,u,reportingMembers.find(m=>m.unit===u)?.name||"Unit "+u,r.createdAt||"",r.updatedAt||""]);
+ return new Blob(["\uFEFF"+rows.map(row=>row.map(quote).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});
+}
+function trainPdf(records,admin,unit){
+ const enc=new TextEncoder(),objects=[],add=x=>(objects.push(x),objects.length);
+ const catalog=add(""),pages=add(""),normal=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>"),bold=add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>");
+ const escape=v=>Array.from(String(v??"").replace(/[–—]/g,"-").replace(/[^\x20-\xff]/g,"?"),c=>c.charCodeAt(0)>126?"\\"+c.charCodeAt(0).toString(8).padStart(3,"0"):"()\\".includes(c)?"\\"+c:c).join("");
+ const pageIds=[],sheets=[];let lines=[],used=0;
+ const addLine=(value,size=10,strong=false)=>{lines.push({value,size,strong});used+=size+5;};
+ const wrap=(value,max=84)=>{let out=[];for(let i=0;i<value.length;){let end=Math.min(i+max,value.length);if(end<value.length){let space=value.lastIndexOf(" ",end);if(space>i)end=space;}out.push(value.slice(i,end).trim());i=end;while(value[i]===" ")i++;}return out.length?out:[""];};
+ const flush=()=>{sheets.push(lines);lines=[];used=0;};
+ for(const r of records){
+  const people=admin?r.attendees:[unit],section=[
+   ...wrap(r.title,68).map(value=>({value,size:12,strong:true})),
+   ...wrap(r.date+" | "+r.category+" | "+r.minutes+" minutes").map(value=>({value,size:10})),
+   ...wrap("Instructor: "+r.instructor).map(value=>({value,size:10})),
+   {value:"Attendance ("+people.length+")",size:10,strong:true},
+   ...people.flatMap(u=>wrap("  "+trainName(u)).map(value=>({value,size:10}))),
+   {value:"Record ID: "+r.id,size:8},
+   ...(admin?[{value:"Updated: "+r.updatedAt.slice(0,19).replace("T"," ")+" UTC | Unit "+r.updatedBy,size:8}]:[]),
+   {value:"",size:6}
+  ];
+  const height=section.reduce((n,l)=>n+l.size+5,0);if(used+height>625&&lines.length)flush();
+  for(const l of section){if(used+l.size+5>625&&lines.length)flush();addLine(l.value,l.size,l.strong);}
+ }
+ if(!records.length)addLine("No training records currently available.");
+ if(lines.length||!sheets.length)flush();
+ const total=records.reduce((n,r)=>n+r.minutes*(admin?r.attendees.length:1),0),generated=new Date().toLocaleString("en-US",{timeZone:"America/Chicago"});
+ sheets.forEach((sheet,i)=>{
+  let stream="0.09 0.29 0.20 rg 36 733 540 34 re f\n";
+  const txt=(x,y,v,size,strong=false,color="0.08 0.13 0.10")=>{stream+=color+" rg BT /"+(strong?"F2":"F1")+" "+size+" Tf "+x+" "+y+" Td ("+escape(v)+") Tj ET\n";};
+  txt(47,745,admin?"DEPARTMENT TRAINING RECORDS - BACKUP":"MEMBER TRAINING RECORD - BACKUP",15,true,"1 1 1");
+  txt(36,716,"PEACE VALLEY-WHITE CHURCH FIRE DEPARTMENT",10,true);
+  txt(36,702,"Generated: "+generated+" CT",9);
+  txt(36,688,(admin?"All department sessions":"Member: "+trainName(unit))+" | "+records.length+" sessions | "+(total/60).toFixed(2)+(admin?" member-hours":" hours"),9);
+  let y=665;for(const l of sheet){txt(36,y,l.value,l.size,l.strong);y-=l.size+5;}
+  stream+="0.79 0.83 0.80 RG 0.5 w 36 35 m 576 35 l S\n";txt(36,22,"PVWC Training | Page "+(i+1)+" of "+sheets.length,8);
+  const content=add("<< /Length "+enc.encode(stream).length+" >>\nstream\n"+stream+"endstream");
+  pageIds.push(add("<< /Type /Page /Parent "+pages+" 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 "+normal+" 0 R /F2 "+bold+" 0 R >> >> /Contents "+content+" 0 R >>"));
+ });
+ objects[catalog-1]="<< /Type /Catalog /Pages "+pages+" 0 R >>";objects[pages-1]="<< /Type /Pages /Kids ["+pageIds.map(id=>id+" 0 R").join(" ")+"] /Count "+pageIds.length+" >>";
+ const chunks=[enc.encode("%PDF-1.4\n")],offsets=[0];let length=chunks[0].length;
+ objects.forEach((obj,i)=>{offsets.push(length);const data=enc.encode((i+1)+" 0 obj\n"+obj+"\nendobj\n");chunks.push(data);length+=data.length;});
+ let xref="xref\n0 "+(objects.length+1)+"\n0000000000 65535 f \n";for(let i=1;i<offsets.length;i++)xref+=String(offsets[i]).padStart(10,"0")+" 00000 n \n";
+ chunks.push(enc.encode(xref+"trailer\n<< /Size "+(objects.length+1)+" /Root "+catalog+" 0 R >>\nstartxref\n"+length+"\n%%EOF"));return new Blob(chunks,{type:"application/pdf"});
+}
+async function trainBackup(format){
+ if(trainBusy||!trainFresh||!memberSession())return;
+ const gen=trainGeneration,admin=!!trainPin,unit=memberSession().unitNumber;trainSetBusy(true);trainMessage("Preparing current training backup…");
+ try{
+  const data=await trainRequest(admin?{action:"list",pin:trainPin}:undefined);if(gen!==trainGeneration)return;trainAccept(data);
+  const blob=format==="pdf"?trainPdf(data.records,admin,unit):trainCsv(data.records,admin,unit);
+  trainDownload(blob,"PVWC-Training-"+(admin?"Department":"Unit-"+unit)+"-"+localCalendarDate()+"."+format);
+  trainMessage((admin?"Full department":"Personal")+" "+format.toUpperCase()+" training backup prepared.");
+ }catch(e){if(gen===trainGeneration){trainFresh=false;trainMessage(e.message);if(e.status===403||e.status===401){trainPin="";trainRecords=[];trainResetRecord();trainRender();}}}
+ finally{if(gen===trainGeneration)trainSetBusy(false);}
+}
+for(const id of ["trainingDocCategory","trainingCategory"]){$(id).append(new Option("Select category",""));for(const cat of TRAIN_CATS)$(id).append(new Option(cat,cat));}
+for(const member of reportingMembers){const label=trainElement("label","");const cb=document.createElement("input");cb.type="checkbox";cb.value=member.unit;label.append(cb,document.createTextNode(member.label));$("trainingAttendees").append(label);}
+document.querySelectorAll("[data-training-tab]").forEach(b=>b.onclick=()=>trainSwitch(b.dataset.trainingTab));
+$("showTrainingQuickBtn").onclick=()=>showForm("training");$("showTrainingMoreBtn").onclick=()=>showForm("training");$("trainingBack").onclick=()=>showForm("home");
+$("trainingManualLink").onclick=()=>showForm("operationManuals");$("trainingSopLink").onclick=()=>showForm("policies");
+$("trainingRefresh").onclick=()=>withScreenRefresh(trainLoad);$("trainingAdmin").onclick=trainAdminToggle;
+$("trainingSearch").oninput=trainRenderRecords;$("trainingRecordAdd").onclick=()=>trainOpenRecord(null);$("trainingRecordCancel").onclick=trainResetRecord;
+$("trainingSelectAll").onclick=()=>{$("trainingAttendees").querySelectorAll("input").forEach(cb=>cb.checked=true);};
+$("trainingClearAll").onclick=()=>{$("trainingAttendees").querySelectorAll("input").forEach(cb=>cb.checked=false);};
+$("trainingPDF").onclick=()=>trainBackup("pdf");$("trainingCSV").onclick=()=>trainBackup("csv");
+for(const ev of ["pointerdown","keydown","input"])$("trainingSection").addEventListener(ev,()=>{if(trainPin)trainActivity=Date.now();});
+setInterval(()=>{if(trainPin&&!trainBusy&&Date.now()-trainActivity>10*60*1000){trainAdminToggle();}},30000);
+window.addEventListener("pagehide",()=>{if(trainPin)trainLeave();});
 
 showForm("home");
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});

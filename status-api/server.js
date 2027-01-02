@@ -402,6 +402,85 @@ async function handleEquipmentInventory(req,res,origin){
  }catch{return send(res,503,{error:"Unable to access shared equipment inventory. Try again shortly."},origin);}
 }
 
+const TRAIN_DOCS="pvwc:training:documents:v1", TRAIN_PDFS="pvwc:training:pdfs:v1", TRAIN_BYTES="pvwc:training:bytes:v1", TRAIN_RECORDS="pvwc:training:records:v1";
+const TRAIN_CATEGORIES=["Fire Operations","Wildland","Apparatus / Pump Operations","SCBA / PPE","EMS / First Aid","Rescue / Vehicle Extrication","Incident Command / Safety","Department Orientation","Other"];
+const trainUuid=v=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
+const trainText=(v,max)=>typeof v==="string"&&!!v.trim()&&v.trim().length<=max&&!/[\u0000-\u001f\u007f]/.test(v);
+const trainList=async key=>(await redis.hVals(key)).map(JSON.parse);
+const sortTrainingRecords=items=>items.sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt.localeCompare(a.createdAt));
+const TRAIN_DELETE="local current=redis.call('HGET',KEYS[1],ARGV[1]); if not current or current~=ARGV[2] then return 0 end; return redis.call('HDEL',KEYS[1],ARGV[1])";
+async function handleTraining(req,res,origin,url){
+ if(origin&&origin!==ORIGIN)return send(res,403,{error:"Origin not allowed."},origin);
+ if(!redis.isReady)return send(res,503,{error:"Shared training storage is starting. Try again shortly."},origin);
+ try{
+  const member=await memberSessionRecord((req.headers.authorization||"").replace(/^Bearer\s+/i,""));
+  if(!member)return send(res,401,{error:"Member sign-in required."},origin);
+  const path=url.pathname, root="/api/training";
+  if(req.method==="GET"&&path.startsWith(root+"/")){
+   const id=path.slice(root.length+1);
+   if(!trainUuid(id))return send(res,404,{error:"Training document not found."},origin);
+   const [meta,pdf]=await Promise.all([redis.hGet(TRAIN_DOCS,id),redis.hGet(TRAIN_PDFS,id)]);
+   if(!meta||!pdf)return send(res,404,{error:"Training document not found."},origin);
+   const item=JSON.parse(meta),bytes=Buffer.from(pdf,"base64"),filename=(item.title.replace(/[^a-zA-Z0-9 _-]/g,"").trim()||"PVWC-training")+".pdf";
+   res.writeHead(200,{"Content-Type":"application/pdf","Content-Length":bytes.length,"Content-Disposition":'attachment; filename="'+filename+'"',"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Access-Control-Allow-Origin":ORIGIN,"Vary":"Origin"});
+   return res.end(bytes);
+  }
+  if(path!==root)return send(res,404,{error:"Not found."},origin);
+  if(req.method==="GET"){
+   const [documents,records]=await Promise.all([trainList(TRAIN_DOCS),trainList(TRAIN_RECORDS)]);
+   const own=sortTrainingRecords(records.filter(r=>r.attendees.includes(member.unitNumber))).map(({id,title,category,date,minutes,instructor})=>({id,title,category,date,minutes,instructor}));
+   return send(res,200,{documents,records:own},origin);
+  }
+  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."},origin);
+  let body;try{body=await readBody(req,MAX_MANUAL_BASE64+4096);}catch(e){return send(res,e.message==="Request too large"?413:400,{error:"Invalid training request or file too large."},origin);}
+  if(!body||typeof body!=="object"||Array.isArray(body))return send(res,400,{error:"Invalid training request."},origin);
+  const attemptKey="pvwc:training-admin-attempt:v1:"+member.unitNumber;
+  const count=await redis.eval(MEMBER_RATE,{keys:[attemptKey],arguments:[]});
+  if(Number(count)>10)return send(res,429,{error:"Too many attempts. Try again in 15 minutes."},origin);
+  if(!pinMatches(body.pin))return send(res,403,{error:"Incorrect department admin passcode."},origin);
+  await redis.del(attemptKey);
+  if(body.action==="list"){
+   const [documents,records]=await Promise.all([trainList(TRAIN_DOCS),trainList(TRAIN_RECORDS)]);
+   return send(res,200,{documents,records:sortTrainingRecords(records)},origin);
+  }
+  if(body.action==="add-document"){
+   const {title,category,kind,pdf}=body;
+   if(!trainText(title,100)||!TRAIN_CATEGORIES.includes(category)||!["material","guide"].includes(kind)||typeof pdf!=="string"||pdf.length>MAX_MANUAL_BASE64||pdf.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(pdf))
+    return send(res,400,{error:"Enter a title, category and PDF up to 2 MB."},origin);
+   const bytes=Buffer.from(pdf,"base64");
+   if(bytes.toString("base64")!==pdf||bytes.length<8||bytes.length>MAX_MANUAL_BYTES||bytes.subarray(0,5).toString()!=="%PDF-"||!bytes.subarray(-1024).toString().includes("%%EOF"))return send(res,400,{error:"Choose a complete PDF up to 2 MB."},origin);
+   const item={id:randomUUID(),title:title.trim(),category,kind,size:bytes.length,createdAt:new Date().toISOString(),createdBy:member.unitNumber};
+   const ok=await redis.eval(MANUAL_ADD,{keys:[TRAIN_DOCS,TRAIN_PDFS,TRAIN_BYTES],arguments:[item.id,JSON.stringify(item),pdf]});
+   return Number(ok)===1?send(res,201,{item},origin):send(res,409,{error:"Training document storage is full. Remove an unused PDF first."},origin);
+  }
+  if(body.action==="delete-document"&&trainUuid(body.id)){
+   const ok=await redis.eval(MANUAL_DELETE,{keys:[TRAIN_DOCS,TRAIN_PDFS,TRAIN_BYTES],arguments:[body.id]});
+   return Number(ok)===1?send(res,200,{success:true},origin):send(res,404,{error:"Training document not found."},origin);
+  }
+  if(body.action==="save-record"||body.action==="delete-record"){
+   // Only structured training and attendance information is persisted. No patient or incident narrative fields.
+   const edit=!!body.id;
+   if(typeof body.id!=="string"||typeof body.revision!=="string"||(edit&&(!trainUuid(body.id)||!trainUuid(body.revision)))||(!edit&&body.revision!==""))return send(res,400,{error:"Invalid training record."},origin);
+   const id=body.id||randomUUID(),raw=await redis.hGet(TRAIN_RECORDS,id),previous=raw?JSON.parse(raw):null;
+   if((edit&&!previous)||(previous&&previous.revision!==body.revision))return send(res,409,{error:"Record changed. Refresh before editing."},origin);
+   if(body.action==="delete-record"){
+    if(!previous)return send(res,404,{error:"Record not found."},origin);
+    const ok=await redis.eval(TRAIN_DELETE,{keys:[TRAIN_RECORDS],arguments:[id,raw]});
+    return Number(ok)===1?send(res,200,{success:true},origin):send(res,409,{error:"Record changed. Refresh before deleting."},origin);
+   }
+   const {title,category,date,minutes,instructor,attendees}=body;
+   if(!trainText(title,100)||!TRAIN_CATEGORIES.includes(category)||!date||!validScbaDate(date)||!Number.isInteger(minutes)||minutes<1||minutes>1440||!trainText(instructor,80)||!Array.isArray(attendees)||!attendees.length||attendees.length>MEMBER_NUMBERS.length||new Set(attendees).size!==attendees.length||!attendees.every(unit=>MEMBER_NUMBERS.includes(unit)))
+    return send(res,400,{error:"Enter a valid training topic, date, duration, instructor and at least one attendee."},origin);
+   const now=new Date().toISOString();
+   const record={id,revision:randomUUID(),title:title.trim(),category,date,minutes,instructor:instructor.trim(),attendees:attendees.slice().sort(),createdAt:previous?.createdAt||now,createdBy:previous?.createdBy||member.unitNumber,updatedAt:now,updatedBy:member.unitNumber};
+   const changed=Number(await redis.eval(INVENTORY_CAS,{keys:[TRAIN_RECORDS],arguments:[id,raw||"",JSON.stringify(record)]}));
+   if(changed===-1)return send(res,409,{error:"Training record capacity reached. Contact administration."},origin);
+   return changed===1?send(res,200,{record},origin):send(res,409,{error:"Record changed. Refresh before editing."},origin);
+  }
+  return send(res,400,{error:"Invalid training action."},origin);
+ }catch{return send(res,503,{error:"Unable to access shared training storage. Try again shortly."},origin);}
+}
+
 const app = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (req.method === "OPTIONS") {
@@ -416,6 +495,7 @@ const app = http.createServer(async (req, res) => {
   }
   const url = new URL(req.url, "http://localhost");
   const memberBearer=()=>memberSessionRecord((req.headers.authorization||"").replace(/^Bearer\s+/i,""));
+  if (url.pathname === "/api/training" || url.pathname.startsWith("/api/training/")) return handleTraining(req,res,origin,url);
   if (url.pathname === "/api/equipment-inventory") return handleEquipmentInventory(req,res,origin);
   if (url.pathname === "/api/scba") return handleScba(req,res,origin);
   if (url.pathname === "/health") return send(res, 200, { ok: true, storageReady: redis.isReady }, origin);

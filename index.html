@@ -350,6 +350,23 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
 .training-visual-dialog{max-width:min(720px,94vw);width:94vw;border:1px solid var(--line);border-radius:14px;padding:16px;background:#fff;color:var(--ink)}
 .training-visual-dialog::backdrop{background:#1b2d26aa}.training-visual-dialog img{display:block;max-width:100%;width:100%;height:auto;border-radius:8px;border:1px solid var(--line)}.training-visual-dialog h2{font-size:18px;margin:0}.training-visual-dialog .help{font-size:13px;margin:10px 0}.training-visual-dialog .training-toolbar{justify-content:flex-end}.training-visual-dialog .btn{width:auto;flex:0 1 auto}
 /* Built-in course resources use the same training-card layout as uploaded material. */
+#checklistSection h2,#checklistSection h3{margin:0 0 5px}#checklistSection p.help{margin:4px 0 9px}
+.checklist-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}.checklist-group-title{font-size:16px;color:var(--green);margin:16px 0 8px!important}
+.checklist-assets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.checklist-assets>.calendar-empty{grid-column:1/-1;margin:0}
+.checklist-asset{border:1px solid var(--line);border-radius:12px;padding:12px;min-height:106px;text-align:left;background:#fff;color:var(--ink);font:inherit;cursor:pointer;min-width:0}.checklist-asset[aria-pressed=true]{border:2px solid var(--green);background:var(--pale);padding:11px}
+.checklist-asset strong{display:block;font-size:15px;line-height:1.2;color:var(--green);overflow-wrap:anywhere}.checklist-asset small{display:block;font-size:12px;color:var(--muted);margin:5px 0 0}.checklist-pill{display:inline-block;font-size:11px;font-weight:750;color:#54635b;background:#edf1ed;border-radius:10px;padding:3px 7px;line-height:1.2;margin-top:7px}.checklist-pill.good{background:#dceee2;color:#235f3a}.checklist-pill.warn{background:#f9e7d1;color:#885015}
+.checklist-actions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.checklist-actions .btn{width:auto;flex:1 1 128px;min-height:42px}.checklist-small{width:auto!important;flex:0 1 auto!important;font-size:13px!important;min-height:40px!important;padding:8px 12px!important}
+.checklist-part{margin:12px 0;border:1px solid var(--line);background:white;border-radius:10px;overflow:hidden}
+.checklist-part>summary{padding:12px 13px;color:var(--green);font-weight:750;cursor:pointer;background:var(--pale);overflow-wrap:anywhere}
+.checklist-part-inner{padding:4px 12px 10px}
+.checklist-row{padding:10px 0;border-bottom:1px solid var(--line);min-width:0}.checklist-row:last-child{border-bottom:0}
+.checklist-row-name{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}.checklist-row-name strong{overflow-wrap:anywhere;font-size:14px}.checklist-qty{flex:none;font-size:13px;font-weight:750;color:var(--green);background:var(--pale);padding:3px 8px;border-radius:7px}
+.checklist-count-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;margin:8px 0}.checklist-count-grid label{display:block;font-size:12px;font-weight:700;color:var(--muted)}.checklist-count-grid input,.checklist-count-grid select{padding:9px 8px;width:100%;min-width:0}
+.checklist-row-ok{color:var(--green);font-weight:700;font-size:12px;margin-top:5px}.checklist-row-issue{color:#a04a21;font-weight:700;font-size:12px;margin-top:5px}.checklist-progress{border:1px solid var(--line);background:var(--pale);border-radius:10px;padding:12px;margin:12px 0}.checklist-progress progress{width:100%;height:10px;accent-color:var(--green);margin:5px 0}
+.checklist-editor{border:1px solid var(--line);border-radius:10px;padding:12px;background:#fafcfa;margin-top:12px}.checklist-editor .field{margin:5px 0 9px}.checklist-item-editor{display:grid;grid-template-columns:minmax(0,1fr) 74px auto;gap:6px;align-items:end;padding:9px 0;border-bottom:1px solid var(--line)}
+.checklist-item-editor label{font-size:12px;font-weight:700;color:var(--muted);display:block}.checklist-item-editor input{width:100%;padding:9px 7px;min-width:0}.checklist-item-editor .btn{min-height:43px;width:40px;padding:4px;font-size:17px}
+.checklist-last{background:#f7faf7;border:1px solid var(--line);border-radius:10px;padding:12px;margin:10px 0}.checklist-last summary{font-weight:700;color:var(--green);cursor:pointer}.checklist-last ul{margin:8px 0 0;padding-left:20px;font-size:13px}.checklist-last li{margin:5px 0;overflow-wrap:anywhere}
+@media(min-width:600px){.checklist-assets{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -476,6 +493,7 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="quick-btn" type="button" id="showTruckBtn"><span class="quick-icon" aria-hidden="true">🚒</span><span>Truck Inspections</span></button>
   <button class="quick-btn" type="button" id="showRepairsBtn"><span class="quick-icon" aria-hidden="true">🛠️</span><span>Maintenance</span></button>
   <button class="quick-btn" type="button" id="showScbaBtn"><span class="quick-icon" aria-hidden="true">🫧</span><span>SCBA Inventory</span></button>
+  <button class="quick-btn quick-resource" type="button" id="showChecklistQuickBtn"><span class="quick-icon" aria-hidden="true">☑️</span><span>Equipment Checklists</span></button>
   <button class="quick-btn quick-resource" type="button" id="showEquipmentAdminBtn"><span class="quick-icon" aria-hidden="true">🔐</span><span>Equipment Inventory</span></button>
   <button class="quick-btn quick-resource" type="button" id="showManualsQuickBtn"><span class="quick-icon" aria-hidden="true">📖</span><span>Operation Manuals</span></button>
   <button class="quick-btn quick-resource" type="button" id="showTrainingQuickBtn"><span class="quick-icon" aria-hidden="true">🎓</span><span>Training</span></button>
@@ -505,10 +523,26 @@ header > #startTourBtn{position:absolute!important;right:12px!important;left:aut
   <button class="btn secondary" type="button" id="showUpdatesBtn">🆕 App Updates / What’s New</button>
    <button class="btn secondary" type="button" id="showUniformOrdersBtn">👕 Uniform Requests</button>
   <button class="btn secondary" type="button" id="showLoginRecordsBtn">🕒 Login Records</button>
+  <button class="btn secondary" type="button" id="showChecklistMoreBtn">☑️ Equipment Checklists</button>
   <button class="btn secondary" type="button" id="showEquipmentAdminMoreBtn">🔐 Equipment Inventory</button>
   <button class="btn secondary" type="button" id="showMemberAccessBtn">🔐 Member Access Management</button>
  </div></section>
 </section>
+<section id="checklistSection" class="hidden" aria-labelledby="checklistTitle">
+ <section class="panel">
+  <div class="checklist-heading"><div><h2 id="checklistTitle">Equipment Checklists</h2><p class="help">Verify equipment quantities and condition by truck, bag or cabinet.</p></div><button class="btn secondary checklist-small" type="button" id="checklistBack">‹ Home</button></div>
+  <div class="checklist-actions"><button class="btn secondary checklist-small" type="button" id="checklistRefresh">Refresh</button><button class="btn secondary checklist-small" type="button" id="checklistAdmin">🔒 Manage Checklists</button></div>
+  <p class="status-message" id="checklistMessage" role="status" aria-live="polite"></p>
+  <h3 class="checklist-group-title">Apparatus</h3><div class="checklist-assets" id="checklistTrucks"></div>
+  <div class="checklist-heading checklist-group-title"><h3>Bags &amp; Cabinets</h3><button type="button" class="btn primary checklist-small hidden" id="checklistAddAsset">+ Add</button></div>
+  <div class="checklist-assets" id="checklistCustom"></div>
+ </section>
+ <section class="panel hidden" id="checklistDetail" aria-labelledby="checklistAssetTitle">
+  <div class="checklist-heading"><div><h2 id="checklistAssetTitle">Checklist</h2><p class="help" id="checklistAssetMeta"></p></div><button class="btn secondary checklist-small hidden" type="button" id="checklistEdit">Edit List</button></div>
+  <div id="checklistBody"></div>
+ </section>
+</section>
+
 <section id="trainingSection" class="hidden" aria-labelledby="trainingTitle">
  <section class="panel">
   <div class="training-heading"><div><h2 id="trainingTitle">Training</h2><p class="help">Department learning resources and training attendance.</p></div><button class="btn secondary training-small" id="trainingBack" type="button">‹ Home</button></div>
@@ -1419,7 +1453,7 @@ function updateType(){
  updateInternalCategory();
  syncMvaPatientUI();syncMvaOwnerUI();previousReportType=type;
 }
-function showForm(which){$("trainingSection").classList.toggle("hidden",which!=="training");if(which==="training")trainLoad();else trainLeave();$("inventorySection").classList.toggle("hidden",which!=="inventory");if(which!=="inventory")eqLock();$("scbaSection").classList.toggle("hidden",which!=="scba");if(which==="scba")loadScba();else scbaLock();$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals"||which==="policies"||which==="training")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"});hidePinPad()}
+function showForm(which){if(which!=="checklists"&&ckVisible()&&!ckCanLeave())return;$("checklistSection").classList.toggle("hidden",which!=="checklists");if(which==="checklists")ckLoad();else ckLeave();$("trainingSection").classList.toggle("hidden",which!=="training");if(which==="training")trainLoad();else trainLeave();$("inventorySection").classList.toggle("hidden",which!=="inventory");if(which!=="inventory")eqLock();$("scbaSection").classList.toggle("hidden",which!=="scba");if(which==="scba")loadScba();else scbaLock();$("operationManualsSection").classList.toggle("hidden",which!=="operationManuals");if(which!=="operationManuals")lockOperationManuals();else loadOperationManuals();$("loginRecordsSection").classList.toggle("hidden",which!=="loginRecords");if(which!=="policies")lockPolicies();if(which!=="updates")lockUpdates();if(which!=="uniformOrders")lockUniformOrders();$("homeDashboard").classList.toggle("hidden",which!=="home");$("moreSection").classList.toggle("hidden",which!=="more");$("reportForm").classList.toggle("hidden",which!=="incident");$("truckForm").classList.toggle("hidden",which!=="truck");$("statusBoard").classList.toggle("hidden",which!=="status");$("calendarSection").classList.toggle("hidden",which!=="calendar");$("repairsSection").classList.toggle("hidden",which!=="repairs");$("policiesSection").classList.toggle("hidden",which!=="policies");$("updatesSection").classList.toggle("hidden",which!=="updates");$("uniformOrdersSection").classList.toggle("hidden",which!=="uniformOrders");$("reportContact").classList.toggle("hidden",which!=="incident");$("reportPrivacyNotice").classList.toggle("hidden",which!=="incident");if(which!=="incident")$("reportPrivacyNotice").open=false;const activeNav=which==="home"?"navHome":which==="calendar"?"navCalendar":which==="status"?"navPersonnel":which==="incident"?"navReports":(which==="more"||which==="operationManuals"||which==="policies"||which==="training"||which==="checklists")?"navMore":"";document.querySelectorAll(".bottom-nav button").forEach(button=>button.classList.toggle("active",button.id===activeNav));if(which==="incident"){renderReportDrafts();loadDraftSyncOnEntry();}if(which==="status")loadUnitStatus();if(which==="calendar")loadCalendar();if(which==="repairs")loadRepairs();if(which==="home"){refreshDashboard();}window.scrollTo({top:0,behavior:"smooth"});hidePinPad()}
 $("showIncidentBtn").addEventListener("click",()=>showForm("incident"));
 $("showTruckBtn").addEventListener("click",()=>showForm("truck"));
 $("showStatusBtn").addEventListener("click",()=>showForm("status"));
@@ -1518,6 +1552,7 @@ pullRefreshStyle.textContent="#pullRefreshIndicator{position:fixed;z-index:10020
 document.head.appendChild(pullRefreshStyle);
 function currentRefreshView(){
  if(!$("homeDashboard").classList.contains("hidden"))return "home";
+ if(!$("checklistSection").classList.contains("hidden"))return "checklists";
  if(!$("trainingSection").classList.contains("hidden"))return "training";
  if(!$("inventorySection").classList.contains("hidden"))return "inventory";
  if(!$("scbaSection").classList.contains("hidden"))return "scba";
@@ -1552,6 +1587,7 @@ function refreshCurrentView(){
  return withScreenRefresh(async()=>{
   const view=currentRefreshView();
   if(view==="home")await refreshDashboard();
+  else if(view==="checklists")await ckLoad();
   else if(view==="training")await trainLoad();
   else if(view==="inventory")await eqLoad();
   else if(view==="scba")await loadScba();
@@ -1605,7 +1641,7 @@ async function unlockUpdates(){
   const verify=await fetch(POLICY_API+"/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({pin})});
   const result=await verify.json();
   if(!verify.ok)throw new Error(result.error||"Password verification failed.");
-  $("updatesSection").innerHTML=`<div class="actions" style="position:static"><button class="btn secondary" type="button" id="lockUpdatesBtn">Lock App Updates</button></div><div class="panel"><h2>🆕 App Updates / What’s New</h2><p>See what has recently changed in the PVWC app. New entries will be added here as app improvements are released.</p><article class="update-entry"><time datetime="2027-01-02">January 2, 2027</time><h3>Training Center</h3><p>Access training materials and instructor guides, view your training record, and manage department attendance and PDF/CSV backups with the admin passcode.</p><p>Four starter courses are now included with member handouts, instructor lesson plans, animated skill walkthroughs, competency checklists, and references.</p></article><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Uniform Requests added</h3><p>Members can submit uniform item, size and quantity requests without a password. Viewing submitted orders requires the department password; prices are provided individually.</p></article>
+  $("updatesSection").innerHTML=`<div class="actions" style="position:static"><button class="btn secondary" type="button" id="lockUpdatesBtn">Lock App Updates</button></div><div class="panel"><h2>🆕 App Updates / What’s New</h2><p>See what has recently changed in the PVWC app. New entries will be added here as app improvements are released.</p><article class="update-entry"><time datetime="2027-01-02">January 2, 2027</time><h3>Equipment Checklists</h3><p>Check equipment by apparatus, bag or cabinet. Administrators can configure compartments, items and expected quantities; members can record actual counts and equipment condition.</p></article><article class="update-entry"><time datetime="2027-01-02">January 2, 2027</time><h3>Training Center</h3><p>Access training materials and instructor guides, view your training record, and manage department attendance and PDF/CSV backups with the admin passcode.</p><p>Four starter courses are now included with member handouts, instructor lesson plans, animated skill walkthroughs, competency checklists, and references.</p></article><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Uniform Requests added</h3><p>Members can submit uniform item, size and quantity requests without a password. Viewing submitted orders requires the department password; prices are provided individually.</p></article>
   <article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Interactive App Tour added</h3><p>Members can now select App Tour on the Home dashboard for a guided walkthrough of the main sections, what they do, and how to use them. The tour can be started again at any time.</p></article><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Dashboard outlines improved</h3><p>Dashboard cards and Quick Access buttons now have more defined borders to make each section easier to distinguish.</p></article><article class="update-entry"><time datetime="2026-12-08">December 8, 2026</time><h3>Green-and-white department theme restored</h3><p>The original PVWC green-and-white appearance and department branding were restored for a cleaner, consistent look.</p></article></div>`;
   $("lockUpdatesBtn").addEventListener("click",lockUpdates);
  }catch(error){
@@ -3540,6 +3576,274 @@ $("trainingPDF").onclick=()=>trainBackup("pdf");$("trainingCSV").onclick=()=>tra
 for(const ev of ["pointerdown","keydown","input"])$("trainingSection").addEventListener(ev,()=>{if(trainPin)trainActivity=Date.now();});
 setInterval(()=>{if(trainPin&&!trainBusy&&Date.now()-trainActivity>10*60*1000){trainAdminToggle();}},30000);
 window.addEventListener("pagehide",()=>{if(trainPin)trainLeave();});
+
+// Shared equipment checklists are separate from inventory assignment and monthly apparatus inspection.
+const CK_API="https://pvwc-unit-status-live.onrender.com/api/equipment-checklists";
+const CK_LOCATIONS=["Unassigned","Station","Engine","Tanker","Brush Truck 1","Brush Truck 2"],CK_KINDS=["Compartment","Cabinet","Bag section","Other"];
+let ckAssets=[],ckSelected="",ckPin="",ckFresh=false,ckBusy=false,ckGeneration=0,ckActivity=0,ckEditor=null,ckCheck=null;
+const ckVisible=()=>!$("checklistSection").classList.contains("hidden");
+const ckAsset=()=>ckAssets.find(a=>a.id===ckSelected)||null;
+const ckItems=a=>a.sections.flatMap(s=>s.items);
+const ckMsg=msg=>$("checklistMessage").textContent=msg;
+function ckUuid(){return crypto.randomUUID();}
+function ckEl(tag,cls,txt){const el=document.createElement(tag);if(cls)el.className=cls;if(txt!==undefined)el.textContent=txt;return el;}
+function ckButton(txt,fn,style="secondary",small=false){const b=ckEl("button","btn "+style+(small?" checklist-small":""),txt);b.type="button";b.dataset.ckFresh="1";b.disabled=ckBusy||!ckFresh;b.onclick=fn;return b;}
+function ckCurrent(){
+ const a=ckAsset();return a&&a.latest&&a.latest.revision===a.revision?a.latest:null;
+}
+function ckStatus(a){
+ if(!ckItems(a).length)return {text:"Not configured",style:""};
+ if(!a.latest)return {text:"Never checked",style:""};
+ if(a.latest.revision!==a.revision)return {text:"Recheck needed",style:"warn"};
+ return {text:a.latest.issues?a.latest.issues+(a.latest.issues===1?" discrepancy":" discrepancies"):"Check complete",style:a.latest.issues?"warn":"good"};
+}
+function ckSetBusy(busy){
+ ckBusy=busy;
+ $("checklistRefresh").disabled=busy;
+ $("checklistAdmin").disabled=busy||!ckFresh;
+ $("checklistAddAsset").disabled=busy||!ckFresh;
+ $("checklistEdit").disabled=busy||!ckFresh;
+ for(const el of $("checklistSection").querySelectorAll("[data-ck-fresh],#checklistBody input,#checklistBody select"))el.disabled=busy||!ckFresh;
+ if(ckCheck)ckProgress();
+}
+function ckHasWork(){return !!ckEditor||!!(ckCheck&&[...ckCheck.rows.values()].some(r=>r.actual!==""||r.condition!==""));}
+function ckCanLeave(){
+ if(!ckHasWork())return true;
+ if(ckBusy){ckMsg("Please wait for the checklist to finish saving.");return false;}
+ return confirm("Discard the unsaved checklist changes?");
+}
+function ckLeave(){
+ ckGeneration++;ckAssets=[];ckSelected="";ckPin="";ckFresh=false;ckBusy=false;ckEditor=null;ckCheck=null;ckActivity=0;
+ $("checklistTrucks").replaceChildren();$("checklistCustom").replaceChildren();$("checklistBody").replaceChildren();$("checklistDetail").classList.add("hidden");ckMsg("");
+}
+async function ckRequest(payload){
+ const opts=payload?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),cache:"no-store"}:{cache:"no-store"};
+ const r=await memberFetch(CK_API,opts),data=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(data.error||"Checklists are temporarily unavailable.");e.status=r.status;throw e;}return data;
+}
+async function ckLoad(){
+ if(!ckVisible()||!memberSession()||ckBusy)return;
+ if((ckEditor||ckCheck)&&!ckCanLeave())return;
+ ckEditor=null;ckCheck=null;const gen=ckGeneration;
+ ckFresh=false;ckSetBusy(true);ckMsg("Loading shared equipment checklists…");
+ try{
+  const data=await ckRequest();if(gen!==ckGeneration)return;
+  if(!Array.isArray(data.assets))throw new Error("Checklist data unavailable.");
+  ckAssets=data.assets;ckFresh=true;ckActivity=Date.now();ckRender();
+  ckMsg("Equipment checklists are up to date.");
+ }catch(e){if(gen===ckGeneration){ckFresh=false;ckMsg(e.message);ckRender();}}
+ finally{if(gen===ckGeneration)ckSetBusy(false);}
+}
+function ckRenderCards(){
+ const trucks=$("checklistTrucks"),custom=$("checklistCustom");trucks.replaceChildren();custom.replaceChildren();
+ const make=a=>{
+  const button=ckEl("button","checklist-asset");button.type="button";button.dataset.ckFresh="1";button.setAttribute("aria-pressed",String(a.id===ckSelected&&!ckEditor?.isNew));button.disabled=ckBusy||!ckFresh;
+  const name=ckEl("strong","",(a.type==="truck"?"🚒 ":a.type==="bag"?"🎒 ":"🗄️ ")+a.name);
+  const subtitle=ckEl("small","",a.sections.length+" "+(a.sections.length===1?"section":"sections")+" • "+ckItems(a).length+" "+(ckItems(a).length===1?"item":"items"));
+  button.append(name,subtitle);
+  if(a.type!=="truck"&&a.location!=="Unassigned")button.append(ckEl("small","",a.location));
+  const status=ckStatus(a);button.append(ckEl("span","checklist-pill "+status.style,status.text));button.onclick=()=>ckOpen(a.id);
+  return button;
+ };
+ for(const a of ckAssets.filter(a=>a.type==="truck"))trucks.append(make(a));
+ for(const a of ckAssets.filter(a=>a.type!=="truck").sort((a,b)=>a.name.localeCompare(b.name)))custom.append(make(a));
+ if(!trucks.children.length)trucks.append(ckEl("p","calendar-empty",ckFresh?"No apparatus checklists.":"Loading apparatus…"));
+ if(!custom.children.length)custom.append(ckEl("p","calendar-empty",ckFresh?"No bags or cabinets added yet.":"Loading shared checklists…"));
+}
+function ckRender(){
+ $("checklistAdmin").textContent=ckPin?"🔓 Lock Management":"🔒 Manage Checklists";
+ $("checklistAddAsset").classList.toggle("hidden",!ckPin);
+ ckRenderCards();ckRenderDetail();ckSetBusy(ckBusy);
+}
+function ckOpen(id){
+ if(ckBusy||!ckFresh)return;
+ if(id===ckSelected&&!ckEditor?.isNew){$("checklistDetail").scrollIntoView({behavior:"smooth",block:"start"});return;}
+ if(!ckCanLeave())return;ckEditor=null;ckCheck=null;ckSelected=id;ckRender();
+ $("checklistDetail").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function ckLastView(asset){
+ if(!asset.latest)return ckEl("p","help","No completed equipment check has been recorded.");
+ const latest=asset.latest,current=latest.revision===asset.revision,outer=ckEl("details","checklist-last");
+ const member=reportingMembers.find(m=>m.unit===latest.checkedBy)?.label||"Unit "+latest.checkedBy;
+ const summary=ckEl("summary","",(current?"Last completed check":"Previous checklist version")+" • "+(latest.issues?latest.issues+" flagged":"No discrepancies"));
+ outer.append(summary,ckEl("p","help",new Date(latest.checkedAt).toLocaleString()+" • "+member));
+ if(!current)outer.append(ckEl("p","help","The checklist has changed since this check. Complete a new check for the current list."));
+ const ul=ckEl("ul","");
+ for(const row of latest.rows){const li=ckEl("li",row.issue?"checklist-row-issue":"",row.section+" / "+row.name+" — counted "+row.actual+" of "+row.quantity+" • "+row.condition);ul.append(li);}
+ outer.append(ul);return outer;
+}
+function ckRenderDetail(){
+ const asset=ckAsset(),body=$("checklistBody"),draft=ckEditor;
+ $("checklistDetail").classList.toggle("hidden",!asset&&!draft);
+ if(!asset&&!draft){body.replaceChildren();return;}
+ $("checklistAssetTitle").textContent=draft?.isNew?"New Bag or Cabinet":asset.name;
+ $("checklistAssetMeta").textContent=draft?.isNew?"Name it and add compartments or items now or later.":(asset.type==="truck"?"Apparatus checklist":(asset.type==="bag"?"Bag":"Cabinet")+" • "+asset.location)+" • "+asset.sections.length+" sections • "+ckItems(asset).length+" items";
+ $("checklistEdit").classList.toggle("hidden",!ckPin||!!draft||!!ckCheck);
+ body.replaceChildren();
+ if(draft){ckRenderEditor(body);return;}
+ if(ckCheck){ckRenderCheck(body,asset);return;}
+ body.append(ckLastView(asset));
+ if(!asset.sections.length){
+  body.append(ckEl("div","calendar-empty","No cabinets, compartments or items have been configured. "+(ckPin?"Choose Edit List to add them.":"This checklist is ready for an administrator to build.")));
+  return;
+ }
+ const itemCount=ckItems(asset).length;
+ if(itemCount){const row=ckEl("div","checklist-actions");row.append(ckButton("Start New Check",ckStartCheck,"primary"));body.append(row);}
+ else body.append(ckEl("p","help","Add at least one item to start a checklist."));
+ for(const s of asset.sections){
+  const part=ckEl("details","checklist-part");part.open=asset.sections.length===1;part.append(ckEl("summary","",s.kind+" • "+s.name+" ("+s.items.length+")"));
+  const contents=ckEl("div","checklist-part-inner");
+  if(!s.items.length)contents.append(ckEl("p","help","No items added yet."));
+  for(const item of s.items){const row=ckEl("div","checklist-row");const name=ckEl("div","checklist-row-name");name.append(ckEl("strong","",item.name),ckEl("span","checklist-qty","Qty "+item.quantity));row.append(name);contents.append(row);}
+  part.append(contents);body.append(part);
+ }
+}
+async function ckAdminToggle(){
+ if(ckBusy||!ckFresh)return;
+ if(ckPin){if(ckEditor&&!ckCanLeave())return;ckEditor=null;ckPin="";ckRender();ckMsg("Checklist management locked.");return;}
+ const gen=ckGeneration;ckSetBusy(true);
+ try{const pin=await requestRepairPasscode("Enter the department admin passcode to manage checklist names, compartments and items.");
+ if(!pin||gen!==ckGeneration||!ckVisible())return;
+ await ckRequest({action:"verify",pin});if(gen!==ckGeneration)return;
+ ckPin=pin;ckActivity=Date.now();ckRender();ckMsg("Management unlocked. Select a truck or add a bag/cabinet.");
+ }catch(e){if(gen===ckGeneration)ckMsg(e.message);}
+ finally{if(gen===ckGeneration)ckSetBusy(false);}
+}
+function ckStartEditor(isNew=false){
+ if(!ckPin||!ckFresh||ckBusy||!ckCanLeave())return;
+ const asset=ckAsset();ckCheck=null;
+ ckEditor=isNew?{isNew:true,id:"",revision:"",type:"bag",name:"",location:"Unassigned",sections:[]}:{isNew:false,id:asset.id,revision:asset.revision,type:asset.type,name:asset.name,location:asset.location,sections:JSON.parse(JSON.stringify(asset.sections))};
+ ckRender();$("checklistDetail").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function ckInput(label,value,onChange,{type="text",maxLength=100,placeholder="",key=""}={}){
+ const wrap=ckEl("label","",label),input=ckEl("input","");input.type=type;input.value=value??"";input.placeholder=placeholder;
+ if(type==="number"){input.min="1";input.max="9999";input.step="1";input.inputMode="numeric";}else input.maxLength=maxLength;
+ if(key)input.dataset.ckFocus=key;input.addEventListener("input",()=>onChange(type==="number"?input.value:input.value));wrap.append(input);return wrap;
+}
+function ckSelect(label,values,value,onChange){
+ const wrap=ckEl("label","",label),select=ckEl("select","");
+ for(const item of values){const [val,display]=Array.isArray(item)?item:[item,item];select.append(new Option(display,val));}
+ select.value=value;select.onchange=()=>onChange(select.value);wrap.append(select);return wrap;
+}
+function ckEditorRepaint(focus){
+ ckRenderDetail();ckSetBusy(ckBusy);
+ if(focus)$("checklistBody").querySelector("[data-ck-focus='"+focus+"']")?.focus();
+}
+function ckRenderEditor(body){
+ const draft=ckEditor;
+ const edit=ckEl("div","checklist-editor");
+ if(draft.type!=="truck"){
+  if(draft.isNew){const field=ckEl("div","field");field.append(ckSelect("Checklist type",[["bag","Bag"],["cabinet","Cabinet"]],draft.type,x=>{draft.type=x;}));edit.append(field);}
+  const name=ckEl("div","field");name.append(ckInput("Checklist name",draft.name,v=>draft.name=v,{maxLength:80,placeholder:"Enter bag or cabinet name",key:"asset-name"}));edit.append(name);
+  const place=ckEl("div","field");place.append(ckSelect("Located at",CK_LOCATIONS,draft.location,v=>draft.location=v));edit.append(place);
+ }
+ edit.append(ckEl("p","help","Add each compartment, cabinet or bag section, then enter items and their expected quantities. You can save an empty list and finish it later."));
+ const list=ckEl("div","");
+ for(const section of draft.sections){
+  const part=ckEl("div","checklist-editor");
+  const fields=ckEl("div","grid");
+  const kind=ckEl("div","field");kind.append(ckSelect("Section type",CK_KINDS,section.kind,v=>section.kind=v));fields.append(kind);
+  const name=ckEl("div","field");name.append(ckInput("Section name",section.name,v=>section.name=v,{maxLength:80,placeholder:"e.g. Driver side compartment",key:section.id}));fields.append(name);
+  part.append(fields);
+  for(const item of section.items){
+   const row=ckEl("div","checklist-item-editor");
+   row.append(ckInput("Item",item.name,v=>item.name=v,{placeholder:"Item name",key:item.id}),ckInput("Qty",item.quantity,v=>item.quantity=v,{type:"number"}));
+   const remove=ckButton("×",()=>{if(item.name&&!confirm("Remove "+item.name+" from this checklist?"))return;section.items=section.items.filter(x=>x.id!==item.id);ckEditorRepaint();},"secondary");
+   remove.setAttribute("aria-label","Remove item "+(item.name||""));row.append(remove);part.append(row);
+  }
+  const row=ckEl("div","checklist-actions");
+  row.append(ckButton("+ Add Item",()=>{if(ckItems(draft).length>=300||section.items.length>=150)return ckMsg("Checklist item capacity reached.");const id=ckUuid();section.items.push({id,name:"",quantity:1});ckEditorRepaint(id);},"secondary",true),
+   ckButton("Remove Section",()=>{if(section.items.length&&!confirm("Remove this section and its items?"))return;draft.sections=draft.sections.filter(x=>x.id!==section.id);ckEditorRepaint();},"danger",true));
+  part.append(row);list.append(part);
+ }
+ edit.append(list);
+ const add=ckButton("+ Add Compartment / Cabinet / Section",()=>{if(draft.sections.length>=40)return ckMsg("Section capacity reached.");const id=ckUuid();draft.sections.push({id,kind:draft.type==="truck"?"Compartment":draft.type==="cabinet"?"Cabinet":"Bag section",name:"",items:[]});ckEditorRepaint(id);});
+ edit.append(add);
+ const actions=ckEl("div","checklist-actions");
+ actions.append(ckButton("Save Checklist",ckSaveEditor,"primary"),ckButton("Cancel",()=>{if(!ckCanLeave())return;ckEditor=null;ckRender();}));
+ if(!draft.isNew&&draft.type!=="truck"&&!ckAsset()?.latest)actions.append(ckButton("Remove Checklist",ckRemoveAsset,"danger"));
+ edit.append(actions);body.append(edit);
+}
+function ckReplace(a){
+ const i=ckAssets.findIndex(x=>x.id===a.id);if(i>=0)ckAssets[i]=a;else ckAssets.push(a);
+}
+async function ckSaveEditor(){
+ if(!ckPin||!ckEditor||ckBusy||!ckFresh)return;
+ const d=ckEditor;
+ if(!d.name.trim()||d.sections.some(s=>!s.name.trim()||s.items.some(i=>!i.name.trim()||!Number.isSafeInteger(Number(i.quantity))||Number(i.quantity)<1||Number(i.quantity)>9999))){ckMsg("Enter a name for every section and item, and a quantity of 1 or more.");return;}
+ const payload={action:"save-template",pin:ckPin,id:d.id,revision:d.revision,type:d.type,name:d.name.trim(),location:d.location,sections:d.sections.map(s=>({id:s.id,name:s.name.trim(),kind:s.kind,items:s.items.map(i=>({id:i.id,name:i.name.trim(),quantity:Number(i.quantity)}))}))};
+ const gen=ckGeneration;ckSetBusy(true);ckMsg("Saving checklist…");
+ try{const data=await ckRequest(payload);if(gen!==ckGeneration)return;if(!data.asset)throw new Error("Checklist save could not be verified. Refresh.");ckReplace(data.asset);ckSelected=data.asset.id;ckEditor=null;ckFresh=true;ckRender();ckMsg("Checklist saved. Members can see the current list.");}
+ catch(e){if(gen===ckGeneration){ckMsg(e.message);if(e.status===409){ckFresh=false;ckMsg(e.message+" Refresh to reopen the latest version.");}if(e.status===401||e.status===403||e.status===429){ckPin="";ckEditor=null;ckRender();}}}
+ finally{if(gen===ckGeneration)ckSetBusy(false);}
+}
+async function ckRemoveAsset(){
+ const a=ckAsset();if(!ckPin||!a||a.type==="truck"||a.latest||ckBusy||!confirm("Remove "+a.name+" and its checklist?"))return;
+ const gen=ckGeneration;ckSetBusy(true);
+ try{await ckRequest({action:"remove-template",pin:ckPin,id:a.id,revision:a.revision});if(gen!==ckGeneration)return;ckAssets=ckAssets.filter(x=>x.id!==a.id);ckEditor=null;ckSelected="";ckRender();ckMsg("Checklist removed.");}
+ catch(e){if(gen===ckGeneration)ckMsg(e.message);}
+ finally{if(gen===ckGeneration)ckSetBusy(false);}
+}
+function ckStartCheck(){
+ const asset=ckAsset();if(!ckFresh||ckBusy||!asset||!ckItems(asset).length)return;
+ ckCheck={id:asset.id,revision:asset.revision,rows:new Map(ckItems(asset).map(i=>[i.id,{id:i.id,actual:"",condition:"",expected:i.quantity}]))};ckRender();
+ ckMsg("Count each item and verify its condition. Save when every item has been checked.");
+}
+function ckRowValid(row){
+ if(row.actual===""||!["OK","Damaged","Needs attention","Missing"].includes(row.condition))return false;
+ const n=Number(row.actual);return Number.isInteger(n)&&n>=0&&n<=9999&&(n===0)===(row.condition==="Missing");
+}
+function ckRowIssue(row){return ckRowValid(row)&&(Number(row.actual)!==row.expected||row.condition!=="OK");}
+function ckProgress(){
+ if(!ckCheck)return;
+ const rows=[...ckCheck.rows.values()],done=rows.filter(ckRowValid).length,issues=rows.filter(ckRowIssue).length;
+ const progress=$("ckProgressBar"),label=$("ckProgressLabel"),save=$("ckCompleteBtn");
+ if(progress){progress.max=rows.length;progress.value=done;}
+ if(label)label.textContent=done+" of "+rows.length+" items checked"+(issues?" • "+issues+" flagged":"");
+ if(save)save.disabled=ckBusy||!ckFresh||done!==rows.length;
+}
+function ckRenderCheck(body,asset){
+ const progress=ckEl("div","checklist-progress");
+ const label=ckEl("strong","","0 items checked");label.id="ckProgressLabel";const bar=ckEl("progress","");bar.id="ckProgressBar";bar.setAttribute("aria-label","Checklist completion");progress.append(label,bar,ckEl("p","help","Counts reflect your inspection, not automatic service approval."));body.append(progress);
+ for(const s of asset.sections){
+  const part=ckEl("details","checklist-part");part.open=true;part.append(ckEl("summary","",s.kind+" • "+s.name+" ("+s.items.length+")"));
+  const inside=ckEl("div","checklist-part-inner");
+  for(const item of s.items){
+   const row=ckCheck.rows.get(item.id),wrap=ckEl("div","checklist-row");
+   const title=ckEl("div","checklist-row-name");title.append(ckEl("strong","",item.name),ckEl("span","checklist-qty","Expected "+item.quantity));wrap.append(title);
+   const grid=ckEl("div","checklist-count-grid"),countLabel=ckEl("label","","Counted"),count=ckEl("input","");
+   count.type="number";count.min="0";count.max="9999";count.step="1";count.inputMode="numeric";count.placeholder="Enter count";count.value=row.actual;
+   countLabel.append(count);
+   const condLabel=ckEl("label","","Condition"),cond=ckEl("select","");
+   for(const [value,display] of [["","Select"],["OK","OK / Serviceable"],["Damaged","Damaged"],["Needs attention","Needs attention"],["Missing","Missing"]])cond.append(new Option(display,value));
+   cond.value=row.condition;condLabel.append(cond);grid.append(countLabel,condLabel);wrap.append(grid);
+   const result=ckEl("p","help","");
+   const update=()=>{const valid=ckRowValid(row);result.className=valid?(ckRowIssue(row)?"checklist-row-issue":"checklist-row-ok"):"help";result.textContent=valid?(ckRowIssue(row)?"Flagged for attention":"Count and condition verified"):"Not checked";ckProgress();};
+   count.oninput=()=>{row.actual=count.value;if(count.value!==""&&Number(count.value)===0){row.condition="Missing";cond.value="Missing";}else if(row.condition==="Missing"){row.condition="";cond.value="";}update();};
+   cond.onchange=()=>{row.condition=cond.value;if(row.condition==="Missing"){row.actual="0";count.value="0";}else if(row.actual==="0"){row.actual="";count.value="";}update();};
+   const match=ckButton("✓ Expected quantity & OK",()=>{row.actual=String(item.quantity);row.condition="OK";count.value=row.actual;cond.value="OK";update();},"secondary",true);
+   wrap.append(match,result);inside.append(wrap);update();
+  }
+  if(!s.items.length)inside.append(ckEl("p","help","No items in this section."));
+  part.append(inside);body.append(part);
+ }
+ const actions=ckEl("div","checklist-actions"),save=ckButton("Save Completed Check",ckSaveCheck,"primary");save.id="ckCompleteBtn";
+ actions.append(save,ckButton("Cancel Check",()=>{if(!ckCanLeave())return;ckCheck=null;ckRender();ckMsg("Check cancelled. No check was saved.");}));body.append(actions);ckProgress();
+}
+async function ckSaveCheck(){
+ if(!ckCheck||ckBusy||!ckFresh||![...ckCheck.rows.values()].every(ckRowValid))return;
+ const gen=ckGeneration,check=ckCheck,rows=[...check.rows.values()].map(r=>({id:r.id,actual:Number(r.actual),condition:r.condition}));
+ ckSetBusy(true);ckMsg("Saving completed equipment check…");
+ try{const data=await ckRequest({action:"complete",id:check.id,revision:check.revision,rows});if(gen!==ckGeneration)return;if(!data.result)throw new Error("Check save could not be verified.");
+ const asset=ckAsset();if(asset)asset.latest=data.result;ckCheck=null;ckRender();ckMsg(data.result.issues?"Check saved • "+data.result.issues+" flagged item(s). Notify the appropriate officer of actual deficiencies.":"Check saved • All listed counts and conditions verified.");}
+ catch(e){if(gen===ckGeneration){ckMsg(e.message);if(e.status===409){ckFresh=false;ckMsg(e.message+" Refresh to restart.");}}}
+ finally{if(gen===ckGeneration)ckSetBusy(false);}
+}
+$("showChecklistQuickBtn").onclick=()=>showForm("checklists");$("showChecklistMoreBtn").onclick=()=>showForm("checklists");$("checklistBack").onclick=()=>showForm("home");
+$("checklistRefresh").onclick=()=>withScreenRefresh(ckLoad);$("checklistAdmin").onclick=ckAdminToggle;
+$("checklistAddAsset").onclick=()=>ckStartEditor(true);$("checklistEdit").onclick=()=>ckStartEditor(false);
+for(const event of ["pointerdown","keydown","input"])$("checklistSection").addEventListener(event,()=>{if(ckPin)ckActivity=Date.now();});
+setInterval(()=>{if(ckPin&&!ckBusy&&Date.now()-ckActivity>10*60*1000){ckPin="";ckEditor=null;ckRender();ckMsg("Management locked due to inactivity.");}},30000);
+window.addEventListener("pagehide",()=>{if(ckVisible())ckLeave();});
 
 showForm("home");
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});

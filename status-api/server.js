@@ -496,6 +496,109 @@ async function handleTraining(req,res,origin,url){
  }catch{return send(res,503,{error:"Unable to access shared training storage. Try again shortly."},origin);}
 }
 
+// Configurable apparatus, bag and cabinet checklists. Only item counts and condition are persisted.
+const CHECK_TEMPLATE_KEY="pvwc:equipment-checklists:templates:v1";
+const CHECK_RESULT_KEY="pvwc:equipment-checklists:latest:v1";
+const CHECK_TRUCKS=[["engine","Engine"],["tanker","Tanker"],["brush-1","Brush Truck 1"],["brush-2","Brush Truck 2"]].map(([id,name])=>({id,name,type:"truck",location:"",sections:[],revision:"",updatedAt:null}));
+const CHECK_LOCATIONS=["Unassigned","Station",...CHECK_TRUCKS.map(t=>t.name)];
+const CHECK_KINDS=["Compartment","Cabinet","Bag section","Other"];
+const CHECK_CONDITIONS=["OK","Damaged","Needs attention","Missing"];
+const checkId=id=>typeof id==="string"&&(CHECK_TRUCKS.some(t=>t.id===id)||inventoryUuid(id));
+const checkName=(v,max=100)=>inventoryText(v,max)&&!!v.trim();
+const CHECK_CAS=`
+local current=redis.call('HGET',KEYS[1],ARGV[1])
+if (current or '')~=ARGV[2] then return 0 end
+if not current and redis.call('HLEN',KEYS[1])>=100 then return -1 end
+redis.call('HSET',KEYS[1],ARGV[1],ARGV[3])
+return 1
+`;
+const CHECK_SAVE_RESULT=`
+local current=redis.call('HGET',KEYS[1],ARGV[1])
+if (current or '')~=ARGV[2] then return 0 end
+redis.call('HSET',KEYS[2],ARGV[1],ARGV[3])
+return 1
+`;
+const CHECK_REMOVE=`
+local current=redis.call('HGET',KEYS[1],ARGV[1])
+if not current or current~=ARGV[2] then return 0 end
+if redis.call('HEXISTS',KEYS[2],ARGV[1])==1 then return -1 end
+return redis.call('HDEL',KEYS[1],ARGV[1])
+`;
+async function checkAssets(){
+ const [rawTemplates,rawResults]=await Promise.all([redis.hGetAll(CHECK_TEMPLATE_KEY),redis.hGetAll(CHECK_RESULT_KEY)]);
+ const stored=Object.values(rawTemplates).map(JSON.parse);
+ const assets=[...CHECK_TRUCKS.map(t=>stored.find(r=>r.id===t.id)||t),...stored.filter(a=>a.type!=="truck").sort((a,b)=>a.name.localeCompare(b.name))];
+ return assets.map(a=>({...a,latest:rawResults[a.id]?JSON.parse(rawResults[a.id]):null}));
+}
+function normalizeChecklistSections(sections){
+ if(!Array.isArray(sections)||sections.length>40)return null;
+ const ids=new Set();let total=0;const normalized=[];
+ for(const section of sections){
+  if(!section||!inventoryUuid(section.id)||ids.has(section.id)||!CHECK_KINDS.includes(section.kind)||!checkName(section.name,80)||!Array.isArray(section.items)||section.items.length>150)return null;
+  ids.add(section.id);const items=[];
+  for(const item of section.items){
+   if(!item||!inventoryUuid(item.id)||ids.has(item.id)||!checkName(item.name,100)||!Number.isSafeInteger(item.quantity)||item.quantity<1||item.quantity>9999||++total>300)return null;
+   ids.add(item.id);items.push({id:item.id,name:item.name.trim(),quantity:item.quantity});
+  }
+  normalized.push({id:section.id,name:section.name.trim(),kind:section.kind,items});
+ }
+ return normalized;
+}
+async function handleEquipmentChecklists(req,res,origin){
+ if(origin&&origin!==ORIGIN)return send(res,403,{error:"Origin not allowed."},origin);
+ if(!redis.isReady)return send(res,503,{error:"Checklist storage is starting. Try again shortly."},origin);
+ try{
+  const member=await memberSessionRecord((req.headers.authorization||"").replace(/^Bearer\s+/i,""));
+  if(!member)return send(res,401,{error:"Member sign-in required."},origin);
+  if(req.method==="GET")return send(res,200,{assets:await checkAssets()},origin);
+  if(req.method!=="POST")return send(res,405,{error:"Method not allowed."},origin);
+  let body;try{body=await readBody(req,160000);}catch{return send(res,400,{error:"Invalid checklist request."},origin);}
+  if(!body||typeof body!=="object"||Array.isArray(body))return send(res,400,{error:"Invalid checklist request."},origin);
+  if(body.action==="complete"){
+   if(!checkId(body.id)||typeof body.revision!=="string"||!Array.isArray(body.rows))return send(res,400,{error:"Invalid checklist check."},origin);
+   const raw=await redis.hGet(CHECK_TEMPLATE_KEY,body.id),asset=raw?JSON.parse(raw):CHECK_TRUCKS.find(t=>t.id===body.id);
+   if(!asset||asset.revision!==body.revision)return send(res,409,{error:"This checklist changed. Refresh and start a new check."},origin);
+   const expected=asset.sections.flatMap(s=>s.items.map(i=>({id:i.id,name:i.name,quantity:i.quantity,section:s.name,kind:s.kind})));
+   if(!expected.length||expected.length!==body.rows.length)return send(res,400,{error:"Complete every item before saving."},origin);
+   const rowMap=new Map();
+   for(const row of body.rows){
+    if(!row||!inventoryUuid(row.id)||rowMap.has(row.id)||!Number.isSafeInteger(row.actual)||row.actual<0||row.actual>9999||!CHECK_CONDITIONS.includes(row.condition)||(row.actual===0)!==(row.condition==="Missing"))return send(res,400,{error:"Enter a valid count and condition for every item."},origin);
+    rowMap.set(row.id,row);
+   }
+   if(!expected.every(item=>rowMap.has(item.id)))return send(res,400,{error:"Complete every listed item."},origin);
+   const rows=expected.map(i=>{const row=rowMap.get(i.id);return {...i,actual:row.actual,condition:row.condition,issue:row.actual!==i.quantity||row.condition!=="OK"};});
+   const result={id:randomUUID(),assetId:asset.id,assetName:asset.name,revision:asset.revision,checkedAt:new Date().toISOString(),checkedBy:member.unitNumber,rows,issues:rows.filter(r=>r.issue).length};
+   const saved=Number(await redis.eval(CHECK_SAVE_RESULT,{keys:[CHECK_TEMPLATE_KEY,CHECK_RESULT_KEY],arguments:[asset.id,raw||"",JSON.stringify(result)]}));
+   return saved===1?send(res,200,{result},origin):send(res,409,{error:"This checklist changed. Refresh and restart the check."},origin);
+  }
+  if(!["verify","save-template","remove-template"].includes(body.action))return send(res,400,{error:"Invalid checklist action."},origin);
+  const attemptKey="pvwc:checklists-admin-attempt:v1:"+member.unitNumber;
+  const attempts=Number(await redis.eval(MEMBER_RATE,{keys:[attemptKey],arguments:[]}));
+  if(attempts>10)return send(res,429,{error:"Too many attempts. Try again in 15 minutes."},origin);
+  if(!pinMatches(body.pin))return send(res,403,{error:"Incorrect department admin passcode."},origin);
+  await redis.del(attemptKey);
+  if(body.action==="verify")return send(res,200,{success:true},origin);
+  if(typeof body.id!=="string"||typeof body.revision!=="string"||(body.id&&!checkId(body.id)))return send(res,400,{error:"Invalid checklist template."},origin);
+  const id=body.id||randomUUID(),fixed=CHECK_TRUCKS.find(t=>t.id===id),raw=await redis.hGet(CHECK_TEMPLATE_KEY,id),existing=raw?JSON.parse(raw):fixed;
+  if((body.id&&!existing)||(existing&&existing.revision!==body.revision)||(!body.id&&body.revision!==""))return send(res,409,{error:"Checklist changed on another device. Refresh before editing."},origin);
+  if(body.action==="remove-template"){
+   if(fixed||!raw)return send(res,400,{error:"The default truck checklists cannot be removed."},origin);
+   const removed=Number(await redis.eval(CHECK_REMOVE,{keys:[CHECK_TEMPLATE_KEY,CHECK_RESULT_KEY],arguments:[id,raw]}));
+   if(removed===-1)return send(res,409,{error:"This checklist has a completed check. Rename it rather than deleting it."},origin);
+   return removed===1?send(res,200,{success:true},origin):send(res,409,{error:"Checklist changed. Refresh before removing."},origin);
+  }
+  const sections=normalizeChecklistSections(body.sections),type=fixed?"truck":existing?.type||body.type;
+  const name=fixed?fixed.name:body.name,location=fixed?"":body.location;
+  if(!sections||!["truck","bag","cabinet"].includes(type)||(!fixed&&type==="truck")||!checkName(name,80)||(!fixed&&!CHECK_LOCATIONS.includes(location)))return send(res,400,{error:"Enter valid checklist names, compartments, items and quantities."},origin);
+  const record={id,type,name:name.trim(),location,sections,revision:randomUUID(),updatedAt:new Date().toISOString(),updatedBy:member.unitNumber};
+  const changed=Number(await redis.eval(CHECK_CAS,{keys:[CHECK_TEMPLATE_KEY],arguments:[id,raw||"",JSON.stringify(record)]}));
+  if(changed===-1)return send(res,409,{error:"Checklist capacity reached. Contact department administration."},origin);
+  if(changed!==1)return send(res,409,{error:"Checklist changed on another device. Refresh before editing."},origin);
+  const latest=await redis.hGet(CHECK_RESULT_KEY,id);
+  return send(res,200,{asset:{...record,latest:latest?JSON.parse(latest):null}},origin);
+ }catch{return send(res,503,{error:"Unable to access shared checklists. Try again shortly."},origin);}
+}
+
 const app = http.createServer(async (req, res) => {
   const origin = req.headers.origin;
   if (req.method === "OPTIONS") {
@@ -511,6 +614,7 @@ const app = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://localhost");
   const memberBearer=()=>memberSessionRecord((req.headers.authorization||"").replace(/^Bearer\s+/i,""));
   if (url.pathname === "/api/training" || url.pathname.startsWith("/api/training/")) return handleTraining(req,res,origin,url);
+  if (url.pathname === "/api/equipment-checklists") return handleEquipmentChecklists(req,res,origin);
   if (url.pathname === "/api/equipment-inventory") return handleEquipmentInventory(req,res,origin);
   if (url.pathname === "/api/scba") return handleScba(req,res,origin);
   if (url.pathname === "/health") return send(res, 200, { ok: true, storageReady: redis.isReady }, origin);
